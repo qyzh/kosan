@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { href: '/tenants', label: 'Tenants', icon: Users },
   { href: '/addons', label: 'Add-ons', icon: PackagePlus },
   { href: '/tickets', label: 'Tickets', icon: Wrench },
-  { href: '/payments', label: 'Payments', icon: CreditCard, badge: 'Next' },
+  { href: '/payments', label: 'Payments', icon: CreditCard },
 ] as const;
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -94,18 +94,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 <Icon className="size-4 shrink-0" />
                 {item.label}
               </span>
-              {'badge' in item && item.badge ? (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider',
-                    active
-                      ? 'bg-stone-700 text-stone-200'
-                      : 'bg-stone-200/80 text-stone-600'
-                  )}
-                >
-                  {item.badge}
-                </span>
-              ) : null}
             </Link>
           );
         })}

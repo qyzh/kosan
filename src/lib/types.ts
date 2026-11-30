@@ -18,6 +18,12 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+export const PAYMENT_METHODS = ['transfer', 'cash', 'other'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_DERIVED_STATUSES = ['paid', 'unpaid', 'overdue'] as const;
+export type PaymentDerivedStatus = (typeof PAYMENT_DERIVED_STATUSES)[number];
+
 export interface RoomRow extends Models.Row {
   number: string;
   floor?: number | null;
@@ -67,6 +73,7 @@ export interface TenantMutationInput {
   moveInDate: string;
   moveOutDate: string | null;
   dueDay: number;
+  idScanFileId: string | null;
   status: TenantStatus;
   room: string | null;
   userId: string | null;
@@ -74,6 +81,39 @@ export interface TenantMutationInput {
 }
 
 export type TenantRelationshipValue = string | TenantRow | null | undefined;
+
+export interface PaymentRow extends Models.Row {
+  tenant?: TenantRelationshipValue;
+  period: string;
+  amount: number;
+  dueDate: string;
+  paidDate?: string | null;
+  method?: PaymentMethod | null;
+  proofFileId?: string | null;
+  note?: string | null;
+}
+
+export interface PaymentCreateInput {
+  tenant: string;
+  period: string;
+  amount: number;
+  dueDate: string;
+  paidDate?: string | null;
+  method?: PaymentMethod | null;
+  proofFileId?: string | null;
+  note?: string | null;
+}
+
+/**
+ * Deliberately excludes `amount`, `tenant`, and `period` so billing-time snapshots
+ * cannot be overwritten after a bill has been issued.
+ */
+export interface PaymentUpdateInput {
+  paidDate: string | null;
+  method: PaymentMethod | null;
+  proofFileId: string | null;
+  note: string | null;
+}
 
 export interface TicketRow extends Models.Row {
   room?: RoomRelationshipValue;

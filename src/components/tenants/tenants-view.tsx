@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-table';
 import {
   ArrowUpDown,
+  FileCheck2,
   Pencil,
   Plus,
   RefreshCw,
@@ -49,6 +50,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { PrivateFilePreview } from '@/components/shared/private-file-preview';
 import { TenantFormDialog } from './tenant-form-dialog';
 import { DeleteTenantDialog } from './delete-tenant-dialog';
 
@@ -82,6 +91,7 @@ export function TenantsView() {
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingTenant, setEditingTenant] = React.useState<TenantRow | null>(null);
   const [deletingTenant, setDeletingTenant] = React.useState<TenantRow | null>(null);
+  const [previewingIdTenant, setPreviewingIdTenant] = React.useState<TenantRow | null>(null);
 
   const filteredTenants = React.useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -155,8 +165,20 @@ export function TenantsView() {
             return (
               <div className="space-y-0.5">
                 <div className="font-mono text-xs text-foreground">{row.phone}</div>
-                <div className="font-mono text-[11px] text-muted-foreground">
-                  NIK {row.idNumber}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    NIK {row.idNumber}
+                  </span>
+                  {row.idScanFileId ? (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewingIdTenant(row)}
+                      className="inline-flex items-center gap-1 rounded border border-teal-200 bg-teal-50/80 px-1.5 py-0.5 text-[10px] font-medium text-teal-800 transition-colors hover:bg-teal-100 cursor-pointer"
+                    >
+                      <FileCheck2 className="size-2.5" />
+                      ID Scan
+                    </button>
+                  ) : null}
                 </div>
               </div>
             );
@@ -444,6 +466,29 @@ export function TenantsView() {
           if (!open) setDeletingTenant(null);
         }}
       />
+      <Dialog
+        open={Boolean(previewingIdTenant)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewingIdTenant(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>ID Scan — {previewingIdTenant?.name}</DialogTitle>
+            <DialogDescription>
+              NIK {previewingIdTenant?.idNumber} · Stored in private bucket{' '}
+              <code className="font-mono text-xs">kos-files</code> (kos-admin only).
+            </DialogDescription>
+          </DialogHeader>
+          {previewingIdTenant?.idScanFileId ? (
+            <PrivateFilePreview
+              fileId={previewingIdTenant.idScanFileId}
+              fallbackLabel="ID Scan"
+              alt={`${previewingIdTenant.name} ID scan`}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteTenant } from '@/hooks/use-tenants';
+import { deleteKosFile } from '@/lib/api/storage';
 import type { TenantRow } from '@/lib/types';
 import { getAppwriteErrorMessage } from '@/lib/utils';
 import {
@@ -37,6 +38,9 @@ export function DeleteTenantDialog({ tenant, onOpenChange }: DeleteTenantDialogP
 
     try {
       await deleteTenant.mutateAsync(tenant.$id);
+      if (tenant.idScanFileId) {
+        void deleteKosFile(tenant.idScanFileId).catch(() => undefined);
+      }
       toast.success(`Tenant ${tenant.name} deleted.`);
       onOpenChange(false);
     } catch (error) {

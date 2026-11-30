@@ -7,26 +7,43 @@ import { useRooms } from '@/hooks/use-rooms';
 import { useTenants } from '@/hooks/use-tenants';
 import { useAddons } from '@/hooks/use-addons';
 import { useRoomAddons } from '@/hooks/use-room-addons';
+import { usePayments } from '@/hooks/use-payments';
+import {
+  getCurrentWibPeriod,
+  getTodayWibDateString,
+  summarizePayments,
+} from '@/lib/payments';
 import { computeRoomMonthlyPricing, groupRoomAddonsByRoomId } from '@/lib/pricing';
-import { extractRoomLabel, type RoomAddonRow } from '@/lib/types';
-import { formatIDR, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
+import { extractRoomLabel, type PaymentRow, type RoomAddonRow } from '@/lib/types';
+import { formatIDR, formatPeriodLabel, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
+const EMPTY_PAYMENTS: PaymentRow[] = [];
 
 export default function OverviewPage() {
   const roomsQuery = useRooms();
   const tenantsQuery = useTenants();
   const addonsQuery = useAddons();
   const roomAddonsQuery = useRoomAddons();
+  const paymentsQuery = usePayments();
 
   const rooms = roomsQuery.data ?? [];
   const tenants = tenantsQuery.data ?? [];
   const addons = addonsQuery.data ?? [];
   const roomAddons = roomAddonsQuery.data ?? EMPTY_ROOM_ADDONS;
+  const payments = paymentsQuery.data ?? EMPTY_PAYMENTS;
+
+  const currentPeriod = React.useMemo(() => getCurrentWibPeriod(), []);
+  const todayWib = React.useMemo(() => getTodayWibDateString(), []);
+
+  const currentPeriodSummary = React.useMemo(() => {
+    const periodPayments = payments.filter((p) => p.period === currentPeriod);
+    return summarizePayments(periodPayments, todayWib);
+  }, [payments, currentPeriod, todayWib]);
 
   const isLoading =
     roomsQuery.isLoading ||
@@ -326,21 +343,92 @@ export default function OverviewPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-dashed border-stone-300 bg-stone-50/70">
+          <Card>
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Payments & Billing</CardTitle>
-                <Badge variant="neutral">Next milestone</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm">Payments ({formatPeriodLabel(currentPeriod)})</CardTitle>
+                <Badge
+                  variant={
+                    currentPeriodSummary.overdueCount > 0
+                      ? 'destructive'
+                      : currentPeriodSummary.totalCount > 0 &&
+                          currentPeriodSummary.outstandingAmount === 0
+                        ? 'success'
+                        : 'neutral'
+                  }
+                >
+                  {currentPeriod}
+                </Badge>
               </div>
-              <CardDescription className="text-xs leading-relaxed">
-                Monthly bill generation, derived paid/overdue status, proof uploads (private bucket),
-                and due-date reminders will plug into the Payments section next.
+              <CardDescription className="text-xs">
+                Live collection summary for the current billing period.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              {paymentsQuery.isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : paymentsQuery.isError ? (
+                <p className="text-xs text-destructive">Failed to load payment summary.</p>
+              ) : currentPeriodSummary.totalCount === 0 ? (
+                <p className="rounded-lg border border-dashed border-border bg-stone-50/70 px-3 py-3 text-xs text-muted-foreground">
+                  No bills issued for <span className="font-mono">{currentPeriod}</span> yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-lg border border-border bg-stone-50/70 px-3 py-2">
+                      <div className="text-[11px] text-muted-foreground">Collected</div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-700">
+                        {formatIDR(currentPeriodSummary.collectedAmount)}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {currentPeriodSummary.paidCount} paid
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-border bg-stone-50/70 px-3 py-2">
+                      <div className="text-[11px] text-muted-foreground">Unpaid / Overdue</div>
+                      <div
+                        className={`mt-0.5 font-mono text-sm font-semibold tabular-nums ${
+                          currentPeriodSummary.overdueCount > 0
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                        }`}
+                      >
+                        {formatIDR(currentPeriodSummary.outstandingAmount)}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {currentPeriodSummary.unpaidCount} unpaid · {currentPeriodSummary.overdueCount}{' '}
+                        overdue
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>Collection progress</span>
+                      <span className="font-mono tabular-nums text-foreground">
+                        {currentPeriodSummary.collectionRatePct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                      <div
+                        className="h-full rounded-full bg-emerald-600 transition-all"
+                        style={{ width: `${currentPeriodSummary.collectionRatePct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <Button variant="outline" size="sm" className="w-full bg-card" asChild>
                 <Link href="/payments">
-                  Open Payments workspace
+                  {currentPeriodSummary.overdueCount > 0
+                    ? `Review ${currentPeriodSummary.overdueCount} overdue bill${currentPeriodSummary.overdueCount === 1 ? '' : 's'}`
+                    : 'Open Payments workspace'}
                   <ArrowRight className="size-3.5" />
                 </Link>
               </Button>

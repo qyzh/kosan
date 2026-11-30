@@ -1,4 +1,6 @@
 import type {
+  PaymentDerivedStatus,
+  PaymentMethod,
   RoomStatus,
   RoomType,
   TenantStatus,
@@ -87,3 +89,29 @@ export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   resolved: 'Resolved',
   closed: 'Closed',
 };
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  transfer: 'Bank Transfer',
+  cash: 'Cash',
+  other: 'Other',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentDerivedStatus, string> = {
+  paid: 'Paid',
+  unpaid: 'Unpaid',
+  overdue: 'Overdue',
+};
+
+const periodFormatter = new Intl.DateTimeFormat('en-GB', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function formatPeriodLabel(period: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+    return period;
+  }
+  const [year, month] = period.split('-').map(Number);
+  return periodFormatter.format(new Date(Date.UTC(year, month - 1, 1)));
+}

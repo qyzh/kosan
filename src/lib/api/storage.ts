@@ -3,22 +3,27 @@ import { APPWRITE_CONFIG, storage } from '@/lib/appwrite';
 
 const { adminTeamId, bucketId } = APPWRITE_CONFIG;
 
-export const MAX_TICKET_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MiB
-export const ALLOWED_TICKET_ATTACHMENT_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'] as const;
-export const TICKET_ATTACHMENT_ACCEPT =
+export const MAX_KOS_FILE_BYTES = 5 * 1024 * 1024; // 5 MiB
+export const ALLOWED_KOS_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'] as const;
+export const KOS_FILE_ACCEPT =
   'image/jpeg,image/png,image/webp,image/gif,application/pdf';
 
-export function validateTicketAttachment(file: File): string | null {
+// Aliases preserved for existing ticket attachment components
+export const MAX_TICKET_ATTACHMENT_BYTES = MAX_KOS_FILE_BYTES;
+export const ALLOWED_TICKET_ATTACHMENT_EXTENSIONS = ALLOWED_KOS_FILE_EXTENSIONS;
+export const TICKET_ATTACHMENT_ACCEPT = KOS_FILE_ACCEPT;
+
+export function validateKosFile(file: File): string | null {
   if (file.size <= 0) {
     return 'Selected file is empty.';
   }
-  if (file.size > MAX_TICKET_ATTACHMENT_BYTES) {
+  if (file.size > MAX_KOS_FILE_BYTES) {
     return 'File is too large. Maximum allowed size is 5 MB.';
   }
   const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (
-    !ALLOWED_TICKET_ATTACHMENT_EXTENSIONS.includes(
-      ext as (typeof ALLOWED_TICKET_ATTACHMENT_EXTENSIONS)[number]
+    !ALLOWED_KOS_FILE_EXTENSIONS.includes(
+      ext as (typeof ALLOWED_KOS_FILE_EXTENSIONS)[number]
     )
   ) {
     return 'Unsupported file type. Allowed formats: JPG, PNG, WEBP, GIF, or PDF.';
@@ -26,11 +31,35 @@ export function validateTicketAttachment(file: File): string | null {
   return null;
 }
 
+export const validateTicketAttachment = validateKosFile;
+
+/**
+ * Uploads an admin-only private file (payment transfer proof or tenant ID scan)
+ * to `kos-files` with permissions restricted strictly to `team:kos-admin`.
+ */
+export async function uploadAdminPrivateFile(file: File): Promise<Models.File> {
+  const validationError = validateKosFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  return storage.createFile({
+    bucketId,
+    fileId: ID.unique(),
+    file,
+    permissions: [
+      Permission.read(Role.team(adminTeamId)),
+      Permission.update(Role.team(adminTeamId)),
+      Permission.delete(Role.team(adminTeamId)),
+    ],
+  });
+}
+
 export async function uploadTicketAttachment(
   file: File,
   ownerUserId: string
 ): Promise<Models.File> {
-  const validationError = validateTicketAttachment(file);
+  const validationError = validateKosFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
@@ -48,18 +77,23 @@ export async function uploadTicketAttachment(
   });
 }
 
-export async function getTicketAttachmentFile(fileId: string): Promise<Models.File> {
+export async function getKosFile(fileId: string): Promise<Models.File> {
   return storage.getFile({ bucketId, fileId });
 }
 
-export function getTicketAttachmentViewUrl(fileId: string): string {
+export function getKosFileViewUrl(fileId: string): string {
   return storage.getFileView({ bucketId, fileId });
 }
 
-export function getTicketAttachmentDownloadUrl(fileId: string): string {
+export function getKosFileDownloadUrl(fileId: string): string {
   return storage.getFileDownload({ bucketId, fileId });
 }
 
-export async function deleteTicketAttachment(fileId: string): Promise<void> {
+export async function deleteKosFile(fileId: string): Promise<void> {
   await storage.deleteFile({ bucketId, fileId });
 }
+
+export const getTicketAttachmentFile = getKosFile;
+export const getTicketAttachmentViewUrl = getKosFileViewUrl;
+export const getTicketAttachmentDownloadUrl = getKosFileDownloadUrl;
+export const deleteTicketAttachment = deleteKosFile;

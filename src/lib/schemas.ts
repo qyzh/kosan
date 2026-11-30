@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  PAYMENT_METHODS,
   ROOM_STATUSES,
   ROOM_TYPES,
   TENANT_STATUSES,
@@ -163,3 +164,48 @@ export const ticketManageSchema = z.object({
 });
 
 export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;
+
+export const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export const paymentCreateSchema = z.object({
+  tenant: z.string().trim().min(1, 'Select a tenant'),
+  period: z
+    .string()
+    .trim()
+    .regex(PERIOD_REGEX, 'Period must be YYYY-MM (e.g. 2026-11)'),
+  amount: z
+    .string()
+    .trim()
+    .min(1, 'Bill amount is required')
+    .refine((v) => /^\d+$/.test(v), 'Amount must be a positive whole number')
+    .refine((v) => Number(v) > 0, 'Amount must be greater than 0'),
+  dueDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Due date must be YYYY-MM-DD'),
+  paidDate: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v),
+      'Paid date must be YYYY-MM-DD'
+    ),
+  method: z.union([z.literal(''), z.enum(PAYMENT_METHODS)]),
+  note: z.string().trim().max(2000, 'Note is too long'),
+});
+
+export type PaymentCreateFormValues = z.infer<typeof paymentCreateSchema>;
+
+export const paymentManageSchema = z.object({
+  paidDate: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v),
+      'Paid date must be YYYY-MM-DD'
+    ),
+  method: z.union([z.literal(''), z.enum(PAYMENT_METHODS)]),
+  note: z.string().trim().max(2000, 'Note is too long'),
+});
+
+export type PaymentManageFormValues = z.infer<typeof paymentManageSchema>;

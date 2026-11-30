@@ -1,9 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Paperclip, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCreateTenant, useUpdateTenant } from '@/hooks/use-tenants';
+import {
+  deleteKosFile,
+  KOS_FILE_ACCEPT,
+  uploadAdminPrivateFile,
+  validateKosFile,
+} from '@/lib/api/storage';
 import { tenantFormSchema, type TenantFormValues } from '@/lib/schemas';
 import {
   extractRoomId,
@@ -36,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PrivateFilePreview } from '@/components/shared/private-file-preview';
 
 const UNASSIGNED_ROOM = '__unassigned__';
 
@@ -90,18 +97,43 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
   const updateTenant = useUpdateTenant();
 
   const [values, setValues] = React.useState<TenantFormValues>(() => toFormValues(tenant));
+  const [selectedIdFile, setSelectedIdFile] = React.useState<File | null>(null);
+  const [removeExistingIdScan, setRemoveExistingIdScan] = React.useState(false);
+  const [idScanError, setIdScanError] = React.useState<string | null>(null);
+  const [uploadingFile, setUploadingFile] = React.useState(false);
   const [errors, setErrors] = React.useState<Partial<Record<keyof TenantFormValues, string>>>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (open) {
       setValues(toFormValues(tenant));
+      setSelectedIdFile(null);
+      setRemoveExistingIdScan(false);
+      setIdScanError(null);
       setErrors({});
       setSubmitError(null);
     }
   }, [open, tenant]);
 
-  const isPending = createTenant.isPending || updateTenant.isPending;
+  const isPending = uploadingFile || createTenant.isPending || updateTenant.isPending;
+
+  function handleIdFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedIdFile(null);
+      setIdScanError(null);
+      return;
+    }
+    const validationError = validateKosFile(file);
+    if (validationError) {
+      setSelectedIdFile(null);
+      setIdScanError(validationError);
+      return;
+    }
+    setSelectedIdFile(file);
+    setRemoveExistingIdScan(false);
+    setIdScanError(null);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,6 +153,29 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
     }
 
     setErrors({});
+    const existingIdScanFileId = tenant?.idScanFileId ?? null;
+    let nextIdScanFileId: string | null = removeExistingIdScan ? null : existingIdScanFileId;
+    let uploadedNewFileId: string | null = null;
+
+    if (selectedIdFile) {
+      setUploadingFile(true);
+      try {
+        const uploaded = await uploadAdminPrivateFile(selectedIdFile);
+        uploadedNewFileId = uploaded.$id;
+        nextIdScanFileId = uploaded.$id;
+      } catch (error) {
+        setUploadingFile(false);
+        setSubmitError(
+          getAppwriteErrorMessage(
+            error,
+            'Failed to upload ID scan to private bucket kos-files.'
+          )
+        );
+        return;
+      }
+      setUploadingFile(false);
+    }
+
     const roomId = parsed.data.room === '' ? null : parsed.data.room;
     const selectedRoom = roomId ? rooms.find((room) => room.$id === roomId) ?? null : null;
     const payload = {
@@ -131,6 +186,7 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
       moveInDate: parsed.data.moveInDate,
       moveOutDate: parsed.data.moveOutDate === '' ? null : parsed.data.moveOutDate,
       dueDay: Number(parsed.data.dueDay),
+      idScanFileId: nextIdScanFileId,
       status: parsed.data.status,
       room: roomId,
       userId: parsed.data.userId === '' ? null : parsed.data.userId,
@@ -145,8 +201,16 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
         await createTenant.mutateAsync(payload);
         toast.success(`Tenant ${payload.name} added.`);
       }
+
+      if (existingIdScanFileId && existingIdScanFileId !== nextIdScanFileId) {
+        void deleteKosFile(existingIdScanFileId).catch(() => undefined);
+      }
+
       onOpenChange(false);
     } catch (error) {
+      if (uploadedNewFileId) {
+        void deleteKosFile(uploadedNewFileId).catch(() => undefined);
+      }
       setSubmitError(getAppwriteErrorMessage(error, 'Failed to save tenant record.'));
     }
   }
@@ -329,6 +393,79 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
             </div>
           </div>
 
+          <div className="space-y-2.5 rounded-lg border border-border bg-stone-50/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="tenant-id-scan">ID Scan (KTP / Passport)</Label>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-800">
+                <ShieldCheck className="size-3" />
+                kos-admin only
+              </span>
+            </div>
+
+            {tenant?.idScanFileId && !removeExistingIdScan && !selectedIdFile ? (
+              <PrivateFilePreview
+                fileId={tenant.idScanFileId}
+                fallbackLabel="ID Scan"
+                alt={`${tenant.name} ID scan`}
+                onRemove={() => setRemoveExistingIdScan(true)}
+                removeLabel="Remove scan"
+                removing={isPending}
+              />
+            ) : null}
+
+            {removeExistingIdScan && !selectedIdFile ? (
+              <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <span>Current ID scan will be removed when you save.</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => setRemoveExistingIdScan(false)}
+                  disabled={isPending}
+                >
+                  Undo
+                </Button>
+              </div>
+            ) : null}
+
+            <div className="flex items-center gap-2">
+              <Input
+                id="tenant-id-scan"
+                type="file"
+                accept={KOS_FILE_ACCEPT}
+                onChange={handleIdFileChange}
+                disabled={isPending}
+                className="bg-card text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+              />
+              {selectedIdFile ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSelectedIdFile(null)}
+                  disabled={isPending}
+                  aria-label="Clear selected ID scan"
+                >
+                  <X className="size-4" />
+                </Button>
+              ) : null}
+            </div>
+
+            {selectedIdFile ? (
+              <p className="flex items-center gap-1.5 text-[11px] text-teal-800">
+                <Paperclip className="size-3" />
+                Ready to upload: {selectedIdFile.name} ({Math.round(selectedIdFile.size / 1024)} KB)
+              </p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
+                <code className="font-mono">kos-files</code> (never public).
+              </p>
+            )}
+            {idScanError ? <p className="text-xs text-destructive">{idScanError}</p> : null}
+          </div>
+
           <div className="space-y-1.5 rounded-lg border border-border bg-stone-50/70 p-3.5">
             <Label htmlFor="tenant-user-id">Appwrite User ID (Portal Access)</Label>
             <Input
@@ -360,7 +497,7 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
               {isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Saving...
+                  {uploadingFile ? 'Uploading ID scan...' : 'Saving...'}
                 </>
               ) : isEditing ? (
                 'Save changes'
