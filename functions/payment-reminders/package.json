@@ -1,0 +1,14 @@
+{
+  "name": "kosan-payment-reminders",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Appwrite scheduled function: sends H-3 and H-1 due-date reminders for unpaid bills",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "node-appwrite": "32.5.0"
+  }
+}

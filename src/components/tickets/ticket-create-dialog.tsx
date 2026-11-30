@@ -1,0 +1,433 @@
+'use client';
+
+import * as React from 'react';
+import { Loader2, Paperclip, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
+import { useCreateTicket } from '@/hooks/use-tickets';
+import {
+  TICKET_ATTACHMENT_ACCEPT,
+  uploadTicketAttachment,
+  validateTicketAttachment,
+} from '@/lib/api/storage';
+import { ticketCreateSchema, type TicketCreateFormValues } from '@/lib/schemas';
+import {
+  extractRoomId,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  type RoomRow,
+  type TenantRow,
+} from '@/lib/types';
+import {
+  ROOM_TYPE_LABELS,
+  TICKET_CATEGORY_LABELS,
+  TICKET_PRIORITY_LABELS,
+} from '@/lib/format';
+import { getAppwriteErrorMessage } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+
+const UNSELECTED = '__none__';
+
+interface TicketCreateDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  rooms: RoomRow[];
+  tenants: TenantRow[];
+}
+
+const DEFAULT_VALUES: TicketCreateFormValues = {
+  category: 'repair',
+  title: '',
+  description: '',
+  priority: 'medium',
+  room: '',
+  tenant: '',
+};
+
+export function TicketCreateDialog({
+  open,
+  onOpenChange,
+  rooms,
+  tenants,
+}: TicketCreateDialogProps) {
+  const { user } = useAuth();
+  const createTicket = useCreateTicket();
+
+  const [values, setValues] = React.useState<TicketCreateFormValues>(DEFAULT_VALUES);
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [errors, setErrors] = React.useState<
+    Partial<Record<keyof TicketCreateFormValues | 'attachment', string>>
+  >({});
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [uploading, setUploading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setValues(DEFAULT_VALUES);
+      setSelectedFile(null);
+      setErrors({});
+      setSubmitError(null);
+    }
+  }, [open]);
+
+  const isPending = uploading || createTicket.isPending;
+
+  function handleRoomChange(nextRoomId: string) {
+    const roomId = nextRoomId === UNSELECTED ? '' : nextRoomId;
+    setValues((prev) => {
+      if (!roomId || prev.tenant) {
+        return { ...prev, room: roomId };
+      }
+      const activeResident = tenants.find(
+        (t) => t.status === 'active' && extractRoomId(t.room) === roomId
+      );
+      return {
+        ...prev,
+        room: roomId,
+        tenant: activeResident ? activeResident.$id : prev.tenant,
+      };
+    });
+  }
+
+  function handleTenantChange(nextTenantId: string) {
+    const tenantId = nextTenantId === UNSELECTED ? '' : nextTenantId;
+    setValues((prev) => {
+      if (!tenantId) {
+        return { ...prev, tenant: '' };
+      }
+      const chosen = tenants.find((t) => t.$id === tenantId);
+      const residentRoomId = chosen ? extractRoomId(chosen.room) ?? '' : '';
+      return {
+        ...prev,
+        tenant: tenantId,
+        room: residentRoomId || prev.room,
+      };
+    });
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedFile(null);
+      setErrors((prev) => ({ ...prev, attachment: undefined }));
+      return;
+    }
+    const validationError = validateTicketAttachment(file);
+    if (validationError) {
+      setSelectedFile(null);
+      setErrors((prev) => ({ ...prev, attachment: validationError }));
+      return;
+    }
+    setSelectedFile(file);
+    setErrors((prev) => ({ ...prev, attachment: undefined }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitError(null);
+
+    const parsed = ticketCreateSchema.safeParse(values);
+    if (!parsed.success) {
+      const nextErrors: Partial<Record<keyof TicketCreateFormValues, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof TicketCreateFormValues | undefined;
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
+      return;
+    }
+
+    if (!user?.$id) {
+      setSubmitError('Signed-in session is missing. Please refresh and try again.');
+      return;
+    }
+
+    setErrors({});
+
+    const selectedTenant = parsed.data.tenant
+      ? tenants.find((t) => t.$id === parsed.data.tenant) ?? null
+      : null;
+    const selectedRoom = parsed.data.room
+      ? rooms.find((r) => r.$id === parsed.data.room) ?? null
+      : null;
+
+    // If the tenant has a linked Appwrite userId, assign reporterUserId to them
+    // so they can also track the ticket in /portal.
+    const reporterUserId = selectedTenant?.userId || user.$id;
+    const roomNumberSnapshot =
+      selectedRoom?.number ?? selectedTenant?.roomNumberSnapshot ?? null;
+
+    let attachmentFileId: string | null = null;
+    if (selectedFile) {
+      setUploading(true);
+      try {
+        const uploaded = await uploadTicketAttachment(selectedFile, reporterUserId);
+        attachmentFileId = uploaded.$id;
+      } catch (error) {
+        setUploading(false);
+        setSubmitError(
+          getAppwriteErrorMessage(
+            error,
+            'Failed to upload attachment to kos-files. Ensure the bucket is provisioned.'
+          )
+        );
+        return;
+      }
+      setUploading(false);
+    }
+
+    try {
+      await createTicket.mutateAsync({
+        room: selectedRoom?.$id ?? null,
+        tenant: selectedTenant?.$id ?? null,
+        reporterUserId,
+        roomNumberSnapshot,
+        category: parsed.data.category,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        priority: parsed.data.priority,
+        attachmentFileId,
+      });
+      toast.success('Ticket created.');
+      onOpenChange(false);
+    } catch (error) {
+      setSubmitError(getAppwriteErrorMessage(error, 'Failed to create ticket.'));
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Log New Ticket</DialogTitle>
+          <DialogDescription>
+            Record a broken item, replacement request, or duplicate key request on behalf of a
+            room or resident.
+          </DialogDescription>
+        </DialogHeader>
+
+        {submitError ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+          >
+            {submitError}
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-ticket-room">Room</Label>
+              <Select
+                value={values.room || UNSELECTED}
+                onValueChange={handleRoomChange}
+                disabled={isPending}
+              >
+                <SelectTrigger id="admin-ticket-room">
+                  <SelectValue placeholder="Optional room" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={UNSELECTED}>No specific room</SelectItem>
+                  {rooms.map((room) => (
+                    <SelectItem key={room.$id} value={room.$id}>
+                      Room {room.number} · {ROOM_TYPE_LABELS[room.type]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-ticket-tenant">Tenant</Label>
+              <Select
+                value={values.tenant || UNSELECTED}
+                onValueChange={handleTenantChange}
+                disabled={isPending}
+              >
+                <SelectTrigger id="admin-ticket-tenant">
+                  <SelectValue placeholder="Optional tenant" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={UNSELECTED}>No specific tenant</SelectItem>
+                  {tenants.map((tenant) => (
+                    <SelectItem key={tenant.$id} value={tenant.$id}>
+                      {tenant.name}
+                      {tenant.roomNumberSnapshot ? ` (Room ${tenant.roomNumberSnapshot})` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-ticket-category">Category *</Label>
+              <Select
+                value={values.category}
+                onValueChange={(val) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    category: val as TicketCreateFormValues['category'],
+                  }))
+                }
+                disabled={isPending}
+              >
+                <SelectTrigger id="admin-ticket-category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TICKET_CATEGORIES.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {TICKET_CATEGORY_LABELS[category]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.category ? (
+                <p className="text-xs text-destructive">{errors.category}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-ticket-priority">Priority *</Label>
+              <Select
+                value={values.priority}
+                onValueChange={(val) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    priority: val as TicketCreateFormValues['priority'],
+                  }))
+                }
+                disabled={isPending}
+              >
+                <SelectTrigger id="admin-ticket-priority">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TICKET_PRIORITIES.map((priority) => (
+                    <SelectItem key={priority} value={priority}>
+                      {TICKET_PRIORITY_LABELS[priority]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.priority ? (
+                <p className="text-xs text-destructive">{errors.priority}</p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-ticket-title">Summary Title *</Label>
+            <Input
+              id="admin-ticket-title"
+              placeholder="e.g. AC remote unresponsive or duplicate key request"
+              value={values.title}
+              onChange={(e) => setValues((prev) => ({ ...prev, title: e.target.value }))}
+              disabled={isPending}
+            />
+            {errors.title ? <p className="text-xs text-destructive">{errors.title}</p> : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-ticket-description">Description *</Label>
+            <Textarea
+              id="admin-ticket-description"
+              rows={3}
+              placeholder="Include details, location, or requested schedule..."
+              value={values.description}
+              onChange={(e) => setValues((prev) => ({ ...prev, description: e.target.value }))}
+              disabled={isPending}
+            />
+            {errors.description ? (
+              <p className="text-xs text-destructive">{errors.description}</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-ticket-file">Photo / Attachment (optional)</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="admin-ticket-file"
+                type="file"
+                accept={TICKET_ATTACHMENT_ACCEPT}
+                onChange={handleFileChange}
+                disabled={isPending}
+                className="text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+              />
+              {selectedFile ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSelectedFile(null)}
+                  disabled={isPending}
+                  aria-label="Clear selected file"
+                >
+                  <X className="size-4" />
+                </Button>
+              ) : null}
+            </div>
+            {selectedFile ? (
+              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <Paperclip className="size-3" />
+                {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+              </p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
+                <code className="font-mono">kos-files</code>.
+              </p>
+            )}
+            {errors.attachment ? (
+              <p className="text-xs text-destructive">{errors.attachment}</p>
+            ) : null}
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {uploading ? 'Uploading...' : 'Creating...'}
+                </>
+              ) : (
+                'Create ticket'
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

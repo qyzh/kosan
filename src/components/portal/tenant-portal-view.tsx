@@ -1,0 +1,589 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Building2,
+  Calendar,
+  DoorOpen,
+  Loader2,
+  LogOut,
+  MessageSquareText,
+  Paperclip,
+  Phone,
+  Plus,
+  RefreshCw,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
+import { useCreateTicket, useMyTickets } from '@/hooks/use-tickets';
+import {
+  TICKET_ATTACHMENT_ACCEPT,
+  uploadTicketAttachment,
+  validateTicketAttachment,
+} from '@/lib/api/storage';
+import { ticketCreateSchema, type TicketCreateFormValues } from '@/lib/schemas';
+import {
+  extractRoomId,
+  extractRoomLabel,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  TICKET_STATUSES,
+} from '@/lib/types';
+import {
+  formatDate,
+  formatDateTime,
+  TENANT_STATUS_LABELS,
+  TICKET_CATEGORY_LABELS,
+  TICKET_PRIORITY_LABELS,
+  TICKET_STATUS_LABELS,
+} from '@/lib/format';
+import { getAppwriteErrorMessage } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  TicketCategoryBadge,
+  TicketPriorityBadge,
+  TicketStatusBadge,
+} from '@/components/tickets/ticket-badges';
+import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
+
+const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
+  category: 'repair',
+  title: '',
+  description: '',
+  priority: 'medium',
+  room: '',
+  tenant: '',
+};
+
+export function TenantPortalView() {
+  const router = useRouter();
+  const { user, tenantProfile, logout } = useAuth();
+  const createTicket = useCreateTicket();
+  const myTicketsQuery = useMyTickets(user?.$id);
+
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [values, setValues] = React.useState<TicketCreateFormValues>(DEFAULT_FORM_VALUES);
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [errors, setErrors] = React.useState<
+    Partial<Record<keyof TicketCreateFormValues | 'attachment', string>>
+  >({});
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [uploading, setUploading] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+  const [statusFilter, setStatusFilter] = React.useState<string>('all');
+
+  const tickets = myTicketsQuery.data ?? [];
+  const filteredTickets = React.useMemo(() => {
+    if (statusFilter === 'all') return tickets;
+    return tickets.filter((ticket) => ticket.status === statusFilter);
+  }, [tickets, statusFilter]);
+
+  const roomInfo = tenantProfile ? extractRoomLabel(tenantProfile.room) : null;
+  const roomNumber = roomInfo?.number ?? tenantProfile?.roomNumberSnapshot ?? null;
+  const roomId = tenantProfile ? extractRoomId(tenantProfile.room) : null;
+
+  const isSubmitting = uploading || createTicket.isPending;
+
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await logout();
+      toast.success('Signed out.');
+      router.replace('/login');
+    } catch (error) {
+      toast.error(getAppwriteErrorMessage(error, 'Failed to sign out.'));
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  function clearSelectedFile() {
+    setSelectedFile(null);
+    setErrors((prev) => ({ ...prev, attachment: undefined }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      clearSelectedFile();
+      return;
+    }
+    const validationError = validateTicketAttachment(file);
+    if (validationError) {
+      setSelectedFile(null);
+      setErrors((prev) => ({ ...prev, attachment: validationError }));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+    setSelectedFile(file);
+    setErrors((prev) => ({ ...prev, attachment: undefined }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitError(null);
+
+    if (!user?.$id || !tenantProfile) {
+      setSubmitError('Resident session or profile is missing. Please sign in again.');
+      return;
+    }
+
+    const parsed = ticketCreateSchema.safeParse({
+      ...values,
+      room: roomId ?? '',
+      tenant: tenantProfile.$id,
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Partial<Record<keyof TicketCreateFormValues, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof TicketCreateFormValues | undefined;
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+
+    let attachmentFileId: string | null = null;
+    if (selectedFile) {
+      setUploading(true);
+      try {
+        const uploaded = await uploadTicketAttachment(selectedFile, user.$id);
+        attachmentFileId = uploaded.$id;
+      } catch (error) {
+        setUploading(false);
+        setSubmitError(
+          getAppwriteErrorMessage(
+            error,
+            'Failed to upload attachment. You can remove the photo or contact your kos admin.'
+          )
+        );
+        return;
+      }
+      setUploading(false);
+    }
+
+    try {
+      await createTicket.mutateAsync({
+        room: roomId,
+        tenant: tenantProfile.$id,
+        reporterUserId: user.$id,
+        roomNumberSnapshot: roomNumber,
+        category: parsed.data.category,
+        title: parsed.data.title,
+        description: parsed.data.description,
+        priority: parsed.data.priority,
+        attachmentFileId,
+      });
+      toast.success('Ticket submitted! Our team will review it shortly.');
+      setValues(DEFAULT_FORM_VALUES);
+      clearSelectedFile();
+    } catch (error) {
+      setSubmitError(getAppwriteErrorMessage(error, 'Failed to submit ticket.'));
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-stone-900 text-stone-50">
+              <Building2 className="size-4" />
+            </div>
+            <div>
+              <span className="text-sm font-semibold tracking-tight text-foreground">
+                Kosan Desk
+              </span>
+              <span className="ml-2 hidden rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800 sm:inline-block">
+                Resident Portal
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <div className="text-xs font-medium text-foreground">
+                {tenantProfile?.name || user?.name}
+              </div>
+              <div className="font-mono text-[11px] text-muted-foreground">{user?.email}</div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              disabled={signingOut}
+            >
+              <LogOut className="size-3.5" />
+              {signingOut ? 'Signing out...' : 'Sign out'}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        {/* Room Summary */}
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3.5">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-stone-50 text-teal-800">
+                <DoorOpen className="size-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                    {roomNumber ? `Room ${roomNumber}` : 'Room Unassigned'}
+                  </h1>
+                  {tenantProfile ? (
+                    <Badge variant={tenantProfile.status === 'active' ? 'success' : 'neutral'}>
+                      {TENANT_STATUS_LABELS[tenantProfile.status]}
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Welcome back,{' '}
+                  <span className="font-medium text-foreground">{tenantProfile?.name}</span>.
+                  Submit maintenance issues, replacement requests, or key requests below.
+                </p>
+              </div>
+            </div>
+
+            {tenantProfile ? (
+              <div className="flex flex-wrap gap-4 border-t border-border pt-3 text-xs text-muted-foreground sm:border-t-0 sm:pt-0">
+                <div className="flex items-center gap-1.5">
+                  <Phone className="size-3.5 text-stone-500" />
+                  <span className="font-mono text-foreground">{tenantProfile.phone}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="size-3.5 text-stone-500" />
+                  <span>
+                    Since {formatDate(tenantProfile.moveInDate)} · Due day{' '}
+                    <span className="font-mono text-foreground">{tenantProfile.dueDay}</span>
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          {/* New Ticket Form */}
+          <Card className="lg:col-span-2 h-fit">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Plus className="size-4 text-teal-700" />
+                New Ticket
+              </CardTitle>
+              <CardDescription>
+                Report broken items, ask for replacements, or request a duplicate room key.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {submitError ? (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                >
+                  {submitError}
+                </div>
+              ) : null}
+
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="portal-ticket-category">Category *</Label>
+                    <Select
+                      value={values.category}
+                      onValueChange={(val) =>
+                        setValues((prev) => ({
+                          ...prev,
+                          category: val as TicketCreateFormValues['category'],
+                        }))
+                      }
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger id="portal-ticket-category">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TICKET_CATEGORIES.map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {TICKET_CATEGORY_LABELS[category]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.category ? (
+                      <p className="text-xs text-destructive">{errors.category}</p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="portal-ticket-priority">Priority *</Label>
+                    <Select
+                      value={values.priority}
+                      onValueChange={(val) =>
+                        setValues((prev) => ({
+                          ...prev,
+                          priority: val as TicketCreateFormValues['priority'],
+                        }))
+                      }
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger id="portal-ticket-priority">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TICKET_PRIORITIES.map((priority) => (
+                          <SelectItem key={priority} value={priority}>
+                            {TICKET_PRIORITY_LABELS[priority]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.priority ? (
+                      <p className="text-xs text-destructive">{errors.priority}</p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="portal-ticket-title">Title *</Label>
+                  <Input
+                    id="portal-ticket-title"
+                    placeholder="e.g. Bathroom faucet leaking"
+                    value={values.title}
+                    onChange={(e) => setValues((prev) => ({ ...prev, title: e.target.value }))}
+                    disabled={isSubmitting}
+                  />
+                  {errors.title ? (
+                    <p className="text-xs text-destructive">{errors.title}</p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="portal-ticket-description">Description *</Label>
+                  <Textarea
+                    id="portal-ticket-description"
+                    rows={4}
+                    placeholder="Describe the issue or request clearly..."
+                    value={values.description}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    disabled={isSubmitting}
+                  />
+                  {errors.description ? (
+                    <p className="text-xs text-destructive">{errors.description}</p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="portal-ticket-file">Photo / Attachment (optional)</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      ref={fileInputRef}
+                      id="portal-ticket-file"
+                      type="file"
+                      accept={TICKET_ATTACHMENT_ACCEPT}
+                      onChange={handleFileChange}
+                      disabled={isSubmitting}
+                      className="text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                    />
+                    {selectedFile ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={clearSelectedFile}
+                        disabled={isSubmitting}
+                        aria-label="Remove attachment"
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    ) : null}
+                  </div>
+                  {selectedFile ? (
+                    <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Paperclip className="size-3" />
+                      {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Only you and kos admins can view it.
+                    </p>
+                  )}
+                  {errors.attachment ? (
+                    <p className="text-xs text-destructive">{errors.attachment}</p>
+                  ) : null}
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      {uploading ? 'Uploading photo...' : 'Submitting ticket...'}
+                    </>
+                  ) : (
+                    'Submit ticket'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* My Tickets List */}
+          <Card className="lg:col-span-3">
+            <CardHeader className="flex flex-col gap-3 space-y-0 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base">My Tickets</CardTitle>
+                <CardDescription>
+                  Track live status updates and admin notes for your requests.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="h-8 w-[140px] text-xs">
+                    <SelectValue placeholder="All statuses" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    {TICKET_STATUSES.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {TICKET_STATUS_LABELS[status]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => void myTicketsQuery.refetch()}
+                  disabled={myTicketsQuery.isFetching}
+                >
+                  <RefreshCw
+                    className={`size-3.5 ${myTicketsQuery.isFetching ? 'animate-spin' : ''}`}
+                  />
+                </Button>
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-4">
+              {myTicketsQuery.isLoading ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              ) : myTicketsQuery.isError ? (
+                <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                  <p className="text-sm font-medium text-destructive">Failed to load your tickets</p>
+                  <p className="max-w-sm text-xs text-muted-foreground">
+                    {getAppwriteErrorMessage(myTicketsQuery.error)}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => void myTicketsQuery.refetch()}>
+                    Try again
+                  </Button>
+                </div>
+              ) : filteredTickets.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+                    <Wrench className="size-5" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground">
+                    {tickets.length === 0 ? 'No tickets submitted yet' : 'No matching tickets'}
+                  </p>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    {tickets.length === 0
+                      ? 'Use the New Ticket form to report a repair, replacement, or key request.'
+                      : 'Switch the status filter to see your other tickets.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredTickets.map((ticket) => (
+                    <div
+                      key={ticket.$id}
+                      className="rounded-lg border border-border bg-card p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-semibold text-foreground">{ticket.title}</h3>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <TicketCategoryBadge category={ticket.category} />
+                            <TicketPriorityBadge priority={ticket.priority} />
+                            <span className="text-[11px] text-muted-foreground">
+                              · {formatDateTime(ticket.$createdAt)}
+                            </span>
+                          </div>
+                        </div>
+                        <TicketStatusBadge status={ticket.status} />
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-stone-700 whitespace-pre-wrap">
+                        {ticket.description}
+                      </p>
+
+                      {ticket.attachmentFileId ? (
+                        <TicketAttachmentPreview fileId={ticket.attachmentFileId} />
+                      ) : null}
+
+                      {ticket.adminNotes || ticket.resolvedAt ? (
+                        <div className="rounded-md border border-teal-200/80 bg-teal-50/50 px-3 py-2.5 text-xs space-y-1">
+                          <div className="flex items-center gap-1.5 font-medium text-teal-900">
+                            <MessageSquareText className="size-3.5" />
+                            Admin Response
+                          </div>
+                          {ticket.adminNotes ? (
+                            <p className="text-teal-950/90 whitespace-pre-wrap">
+                              {ticket.adminNotes}
+                            </p>
+                          ) : null}
+                          {ticket.resolvedAt ? (
+                            <p className="text-[11px] text-teal-800">
+                              Marked {TICKET_STATUS_LABELS[ticket.status].toLowerCase()} on{' '}
+                              {formatDateTime(ticket.resolvedAt)}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

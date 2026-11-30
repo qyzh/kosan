@@ -1,0 +1,476 @@
+'use client';
+
+import * as React from 'react';
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  rowSortingFeature,
+  sortFns,
+  tableFeatures,
+  useTable,
+  type SortingState,
+} from '@tanstack/react-table';
+import {
+  ArrowUpDown,
+  Paperclip,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
+import { useRooms } from '@/hooks/use-rooms';
+import { useTenants } from '@/hooks/use-tenants';
+import { useTickets } from '@/hooks/use-tickets';
+import {
+  extractRoomLabel,
+  extractTenantData,
+  TICKET_CATEGORIES,
+  TICKET_STATUSES,
+  type RoomRow,
+  type TenantRow,
+  type TicketRow,
+} from '@/lib/types';
+import {
+  formatDateTime,
+  TICKET_CATEGORY_LABELS,
+  TICKET_STATUS_LABELS,
+} from '@/lib/format';
+import { getAppwriteErrorMessage } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  TicketCategoryBadge,
+  TicketPriorityBadge,
+  TicketStatusBadge,
+} from './ticket-badges';
+import { TicketCreateDialog } from './ticket-create-dialog';
+import { TicketManageDialog } from './ticket-manage-dialog';
+import { DeleteTicketDialog } from './delete-ticket-dialog';
+
+const ticketTableFeatures = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns,
+});
+
+const columnHelper = createColumnHelper<typeof ticketTableFeatures, TicketRow>();
+
+const EMPTY_TICKETS: TicketRow[] = [];
+const EMPTY_ROOMS: RoomRow[] = [];
+const EMPTY_TENANTS: TenantRow[] = [];
+
+export function TicketsView() {
+  const ticketsQuery = useTickets();
+  const roomsQuery = useRooms();
+  const tenantsQuery = useTenants();
+
+  const tickets = ticketsQuery.data ?? EMPTY_TICKETS;
+  const rooms = roomsQuery.data ?? EMPTY_ROOMS;
+  const tenants = tenantsQuery.data ?? EMPTY_TENANTS;
+
+  const roomsById = React.useMemo(
+    () => new Map(rooms.map((room) => [room.$id, room])),
+    [rooms]
+  );
+
+  const tenantsById = React.useMemo(
+    () => new Map(tenants.map((tenant) => [tenant.$id, tenant])),
+    [tenants]
+  );
+
+  const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = React.useState<string>('all');
+  const [sorting, setSorting] = React.useState<SortingState>([
+    { id: '$createdAt', desc: true },
+  ]);
+
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [managingTicket, setManagingTicket] = React.useState<TicketRow | null>(null);
+  const [deletingTicket, setDeletingTicket] = React.useState<TicketRow | null>(null);
+
+  const resolveTicketRoomNumber = React.useCallback(
+    (ticket: TicketRow): string | null => {
+      const fromTicket = extractRoomLabel(ticket.room, roomsById);
+      if (fromTicket?.number) return fromTicket.number;
+      const tenantData = extractTenantData(ticket.tenant, tenantsById);
+      const fromTenant = tenantData ? extractRoomLabel(tenantData.room, roomsById) : null;
+      return (
+        fromTenant?.number ??
+        ticket.roomNumberSnapshot ??
+        tenantData?.roomNumberSnapshot ??
+        null
+      );
+    },
+    [roomsById, tenantsById]
+  );
+
+  const filteredTickets = React.useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return tickets.filter((ticket) => {
+      if (statusFilter !== 'all' && ticket.status !== statusFilter) return false;
+      if (categoryFilter !== 'all' && ticket.category !== categoryFilter) return false;
+      if (!query) return true;
+
+      const roomNumber = resolveTicketRoomNumber(ticket) ?? '';
+      const tenantName = extractTenantData(ticket.tenant, tenantsById)?.name ?? '';
+
+      return (
+        ticket.title.toLowerCase().includes(query) ||
+        ticket.description.toLowerCase().includes(query) ||
+        (ticket.adminNotes ?? '').toLowerCase().includes(query) ||
+        roomNumber.toLowerCase().includes(query) ||
+        tenantName.toLowerCase().includes(query)
+      );
+    });
+  }, [tickets, statusFilter, categoryFilter, search, resolveTicketRoomNumber, tenantsById]);
+
+  const columns = React.useMemo(
+    () =>
+      columnHelper.columns([
+        columnHelper.accessor('title', {
+          header: 'Ticket',
+          cell: (info) => {
+            const row = info.row.original;
+            return (
+              <div className="min-w-0 max-w-xs space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setManagingTicket(row)}
+                    className="truncate text-left font-medium text-foreground hover:underline cursor-pointer"
+                  >
+                    {row.title}
+                  </button>
+                  {row.attachmentFileId ? (
+                    <Paperclip
+                      className="size-3.5 shrink-0 text-teal-700"
+                      aria-label="Has attachment"
+                    />
+                  ) : null}
+                </div>
+                <p className="line-clamp-1 text-xs text-muted-foreground">{row.description}</p>
+              </div>
+            );
+          },
+        }),
+        columnHelper.accessor(
+          (row) => resolveTicketRoomNumber(row) ?? '',
+          {
+            id: 'room',
+            header: 'Room & Resident',
+            cell: (info) => {
+              const row = info.row.original;
+              const roomNumber = resolveTicketRoomNumber(row);
+              const tenantData = extractTenantData(row.tenant, tenantsById);
+              return (
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    {roomNumber ? (
+                      <span className="inline-flex min-w-8 justify-center rounded-md border border-border bg-stone-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
+                        {roomNumber}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">No room</span>
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {tenantData?.name ?? 'Staff / General'}
+                  </div>
+                </div>
+              );
+            },
+          }
+        ),
+        columnHelper.accessor('category', {
+          header: 'Category',
+          cell: (info) => <TicketCategoryBadge category={info.getValue()} />,
+        }),
+        columnHelper.accessor('priority', {
+          header: 'Priority',
+          cell: (info) => <TicketPriorityBadge priority={info.getValue()} />,
+        }),
+        columnHelper.accessor('status', {
+          header: 'Status',
+          cell: (info) => <TicketStatusBadge status={info.getValue()} />,
+        }),
+        columnHelper.accessor('$createdAt', {
+          id: '$createdAt',
+          header: 'Created',
+          cell: (info) => (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {formatDateTime(info.getValue())}
+            </span>
+          ),
+        }),
+        columnHelper.display({
+          id: 'actions',
+          header: () => <span className="sr-only">Actions</span>,
+          cell: (info) => {
+            const row = info.row.original;
+            return (
+              <div className="flex items-center justify-end gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-stone-600 hover:text-stone-900"
+                  onClick={() => setManagingTicket(row)}
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  <span className="sr-only sm:not-sr-only">Manage</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  onClick={() => setDeletingTicket(row)}
+                >
+                  <Trash2 className="size-3.5" />
+                  <span className="sr-only">Delete</span>
+                </Button>
+              </div>
+            );
+          },
+        }),
+      ]),
+    [resolveTicketRoomNumber, tenantsById]
+  );
+
+  const table = useTable({
+    features: ticketTableFeatures,
+    columns,
+    data: filteredTickets,
+    state: { sorting },
+    onSortingChange: setSorting,
+  });
+
+  const openCount = tickets.filter((t) => t.status === 'open').length;
+  const inProgressCount = tickets.filter((t) => t.status === 'in_progress').length;
+  const resolvedCount = tickets.filter(
+    (t) => t.status === 'resolved' || t.status === 'closed'
+  ).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Tickets</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage broken item repairs, replacement requests, and duplicate room key requests.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void ticketsQuery.refetch();
+              void roomsQuery.refetch();
+              void tenantsQuery.refetch();
+            }}
+            disabled={ticketsQuery.isFetching}
+          >
+            <RefreshCw className={`size-3.5 ${ticketsQuery.isFetching ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            New ticket
+          </Button>
+        </div>
+      </div>
+
+      {/* Summary strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="text-xs text-muted-foreground">Total tickets</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{tickets.length}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="text-xs text-muted-foreground">Open</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-amber-700">
+            {openCount}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="text-xs text-muted-foreground">In progress</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-sky-700">
+            {inProgressCount}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="text-xs text-muted-foreground">Resolved / Closed</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">
+            {resolvedCount}
+          </div>
+        </div>
+      </div>
+
+      {/* Filters + Table */}
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search title, room, resident, or notes..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {TICKET_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {TICKET_STATUS_LABELS[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-[175px]">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {TICKET_CATEGORIES.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {TICKET_CATEGORY_LABELS[category]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <CardContent className="p-0">
+          {ticketsQuery.isLoading ? (
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : ticketsQuery.isError ? (
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <p className="text-sm font-medium text-destructive">Failed to load tickets</p>
+              <p className="max-w-md text-xs text-muted-foreground">
+                {getAppwriteErrorMessage(ticketsQuery.error)}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void ticketsQuery.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : table.getRowModel().rows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+                <Wrench className="size-5" />
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                {tickets.length === 0 ? 'No tickets yet' : 'No matching tickets'}
+              </p>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                {tickets.length === 0
+                  ? 'Resident maintenance reports and admin-logged tickets will appear here.'
+                  : 'Try clearing your search term or switching filters.'}
+              </p>
+              {tickets.length === 0 ? (
+                <Button size="sm" className="mt-2" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" />
+                  Log first ticket
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                    {headerGroup.headers.map((header) => {
+                      const canSort = header.column.getCanSort();
+                      return (
+                        <TableHead key={header.id}>
+                          {header.isPlaceholder ? null : canSort ? (
+                            <button
+                              type="button"
+                              onClick={header.column.getToggleSortingHandler()}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+                            >
+                              <table.FlexRender header={header} />
+                              <ArrowUpDown className="size-3 opacity-60" />
+                            </button>
+                          ) : (
+                            <table.FlexRender header={header} />
+                          )}
+                        </TableHead>
+                      );
+                    })}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id}>
+                    {row.getAllCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <TicketCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        rooms={rooms}
+        tenants={tenants}
+      />
+
+      <TicketManageDialog
+        ticket={managingTicket}
+        onOpenChange={(open) => {
+          if (!open) setManagingTicket(null);
+        }}
+        roomsById={roomsById}
+        tenantsById={tenantsById}
+      />
+
+      <DeleteTicketDialog
+        ticket={deletingTicket}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTicket(null);
+        }}
+      />
+    </div>
+  );
+}

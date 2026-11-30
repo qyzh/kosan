@@ -1,0 +1,172 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { Building2, Loader2, LockKeyhole } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
+import { APPWRITE_CONFIG } from '@/lib/appwrite';
+import { loginSchema } from '@/lib/schemas';
+import { getAppwriteErrorMessage } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { status, login } = useAuth();
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    if (status === 'authorized') {
+      router.replace('/');
+    } else if (status === 'tenant' || status === 'unlinked') {
+      router.replace('/portal');
+    }
+  }, [status, router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const nextErrors: { email?: string; password?: string } = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0];
+        if (key === 'email' && !nextErrors.email) nextErrors.email = issue.message;
+        if (key === 'password' && !nextErrors.password) nextErrors.password = issue.message;
+      }
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+
+    try {
+      const nextStatus = await login(parsed.data.email, parsed.data.password);
+      if (nextStatus === 'authorized') {
+        toast.success('Signed in to Kosan Desk.');
+        router.replace('/');
+      } else if (nextStatus === 'tenant') {
+        toast.success('Signed in to Resident Portal.');
+        router.replace('/portal');
+      } else if (nextStatus === 'unlinked') {
+        router.replace('/portal');
+      }
+    } catch (error) {
+      setFormError(
+        getAppwriteErrorMessage(error, 'Invalid email or password. Please check your credentials.')
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-stone-900 text-stone-50 shadow-sm">
+            <Building2 className="size-5" />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Kosan Desk</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sign in with your manager or resident account
+          </p>
+        </div>
+
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Sign In</CardTitle>
+            <CardDescription>
+              Members of <span className="font-mono text-xs text-foreground">{APPWRITE_CONFIG.adminTeamId}</span>{' '}
+              open the Admin Dashboard; linked residents open the Tenant Portal.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {status === 'misconfigured' ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                Missing <code className="font-mono">NEXT_PUBLIC_APPWRITE_ENDPOINT</code> or{' '}
+                <code className="font-mono">NEXT_PUBLIC_APPWRITE_PROJECT_ID</code>. Update{' '}
+                <code className="font-mono">.env</code> and restart the server.
+              </div>
+            ) : null}
+
+            {formError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+              >
+                {formError}
+              </div>
+            ) : null}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <Label htmlFor="login-email">Email</Label>
+                <Input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="admin@kosan.local"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={submitting || status === 'misconfigured'}
+                />
+                {fieldErrors.email ? (
+                  <p className="text-xs text-destructive">{fieldErrors.email}</p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="login-password">Password</Label>
+                <Input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={submitting || status === 'misconfigured'}
+                />
+                {fieldErrors.password ? (
+                  <p className="text-xs text-destructive">{fieldErrors.password}</p>
+                ) : null}
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={submitting || status === 'loading' || status === 'misconfigured'}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <LockKeyhole className="size-4" />
+                    Sign in
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <p className="text-center text-xs text-muted-foreground">
+          Powered by Appwrite Cloud TablesDB · Free plan compliant
+        </p>
+      </div>
+    </div>
+  );
+}

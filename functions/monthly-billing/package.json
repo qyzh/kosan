@@ -1,0 +1,14 @@
+{
+  "name": "kosan-monthly-billing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Appwrite scheduled function: generates idempotent monthly rent + add-on bills for active tenants",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "node-appwrite": "32.5.0"
+  }
+}

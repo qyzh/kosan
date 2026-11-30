@@ -1,0 +1,165 @@
+import { z } from 'zod';
+import {
+  ROOM_STATUSES,
+  ROOM_TYPES,
+  TENANT_STATUSES,
+  TICKET_CATEGORIES,
+  TICKET_PRIORITIES,
+  TICKET_STATUSES,
+} from './types';
+
+export const loginSchema = z.object({
+  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
+
+export const roomFormSchema = z.object({
+  number: z
+    .string()
+    .trim()
+    .min(1, 'Room number is required')
+    .max(16, 'Room number must be at most 16 characters'),
+  floor: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^-?\d+$/.test(v), 'Floor must be a whole number')
+    .refine((v) => {
+      if (v === '') return true;
+      const n = Number(v);
+      return n >= 0 && n <= 99;
+    }, 'Floor must be between 0 and 99'),
+  type: z.enum(ROOM_TYPES, { error: 'Select a valid room type' }),
+  pricePerMonth: z
+    .string()
+    .trim()
+    .min(1, 'Monthly price is required')
+    .refine((v) => /^\d+$/.test(v), 'Price must be a positive whole number')
+    .refine((v) => Number(v) > 0, 'Price must be greater than 0'),
+  status: z.enum(ROOM_STATUSES, { error: 'Select a valid room status' }),
+  facilities: z.string().trim().max(1000, 'Facilities note is too long'),
+  note: z.string().trim().max(2000, 'Note is too long'),
+});
+
+export type RoomFormValues = z.infer<typeof roomFormSchema>;
+
+export const tenantFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Tenant name is required')
+      .max(100, 'Name must be at most 100 characters'),
+    phone: z
+      .string()
+      .trim()
+      .min(6, 'Phone number must be at least 6 characters')
+      .max(20, 'Phone number must be at most 20 characters'),
+    idNumber: z
+      .string()
+      .trim()
+      .min(6, 'ID number (NIK / KTP) is required')
+      .max(32, 'ID number must be at most 32 characters'),
+    origin: z.string().trim().max(100, 'Origin must be at most 100 characters'),
+    moveInDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Move-in date must be YYYY-MM-DD'),
+    moveOutDate: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v),
+        'Move-out date must be YYYY-MM-DD'
+      ),
+    dueDay: z
+      .string()
+      .trim()
+      .min(1, 'Billing due day is required')
+      .refine((v) => /^\d+$/.test(v), 'Due day must be a whole number')
+      .refine((v) => {
+        const n = Number(v);
+        return n >= 1 && n <= 28;
+      }, 'Due day must be between 1 and 28'),
+    status: z.enum(TENANT_STATUSES, { error: 'Select a valid tenant status' }),
+    room: z.string().trim(),
+    userId: z
+      .string()
+      .trim()
+      .max(64, 'Appwrite User ID must be at most 64 characters')
+      .refine(
+        (v) => v === '' || /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(v),
+        'User ID may only contain letters, numbers, dots, hyphens, and underscores'
+      ),
+  })
+  .superRefine((values, ctx) => {
+    if (values.moveOutDate && values.moveOutDate < values.moveInDate) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['moveOutDate'],
+        message: 'Move-out date cannot be earlier than move-in date',
+      });
+    }
+  });
+
+export type TenantFormValues = z.infer<typeof tenantFormSchema>;
+
+export const addonFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Add-on name is required')
+    .max(100, 'Name must be at most 100 characters'),
+  description: z.string().trim().max(1000, 'Description is too long'),
+  pricePerMonth: z
+    .string()
+    .trim()
+    .min(1, 'Monthly price is required')
+    .refine((v) => /^\d+$/.test(v), 'Price must be a non-negative whole number'),
+  isActive: z.boolean(),
+});
+
+export type AddonFormValues = z.infer<typeof addonFormSchema>;
+
+export const roomAddonFormSchema = z.object({
+  addon: z.string().trim().min(1, 'Select an add-on from the catalog'),
+  customPricePerMonth: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || /^\d+$/.test(v),
+      'Custom price must be a non-negative whole number'
+    ),
+  notes: z.string().trim().max(1000, 'Notes are too long'),
+  isActive: z.boolean(),
+});
+
+export type RoomAddonFormValues = z.infer<typeof roomAddonFormSchema>;
+
+export const ticketCreateSchema = z.object({
+  category: z.enum(TICKET_CATEGORIES, { error: 'Select a ticket category' }),
+  title: z
+    .string()
+    .trim()
+    .min(3, 'Title must be at least 3 characters')
+    .max(160, 'Title must be at most 160 characters'),
+  description: z
+    .string()
+    .trim()
+    .min(5, 'Describe the issue or request in at least 5 characters')
+    .max(4000, 'Description is too long'),
+  priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
+  room: z.string().trim(),
+  tenant: z.string().trim(),
+});
+
+export type TicketCreateFormValues = z.infer<typeof ticketCreateSchema>;
+
+export const ticketManageSchema = z.object({
+  status: z.enum(TICKET_STATUSES, { error: 'Select a valid ticket status' }),
+  priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
+  adminNotes: z.string().trim().max(4000, 'Admin notes are too long'),
+});
+
+export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;

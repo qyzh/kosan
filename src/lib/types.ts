@@ -1,0 +1,231 @@
+import type { Models } from 'appwrite';
+
+export const ROOM_TYPES = ['studio', '1br', '2br'] as const;
+export type RoomType = (typeof ROOM_TYPES)[number];
+
+export const ROOM_STATUSES = ['empty', 'occupied', 'maintenance'] as const;
+export type RoomStatus = (typeof ROOM_STATUSES)[number];
+
+export const TENANT_STATUSES = ['active', 'moved_out'] as const;
+export type TenantStatus = (typeof TENANT_STATUSES)[number];
+
+export const TICKET_CATEGORIES = ['repair', 'replacement', 'key_request', 'other'] as const;
+export type TicketCategory = (typeof TICKET_CATEGORIES)[number];
+
+export const TICKET_PRIORITIES = ['low', 'medium', 'high'] as const;
+export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
+
+export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+export interface RoomRow extends Models.Row {
+  number: string;
+  floor?: number | null;
+  type: RoomType;
+  pricePerMonth: number;
+  status: RoomStatus;
+  facilities?: string | null;
+  note?: string | null;
+}
+
+export interface RoomMutationInput {
+  number: string;
+  floor: number | null;
+  type: RoomType;
+  pricePerMonth: number;
+  status: RoomStatus;
+  facilities: string | null;
+  note: string | null;
+}
+
+/**
+ * In Appwrite TablesDB, a manyToOne relationship column may serialize either
+ * as the related row's `$id` string or as an expanded row object (or `null`).
+ */
+export type RoomRelationshipValue = string | RoomRow | null | undefined;
+
+export interface TenantRow extends Models.Row {
+  name: string;
+  phone: string;
+  idNumber: string;
+  origin?: string | null;
+  moveInDate: string;
+  moveOutDate?: string | null;
+  dueDay: number;
+  idScanFileId?: string | null;
+  status: TenantStatus;
+  room?: RoomRelationshipValue;
+  userId?: string | null;
+  roomNumberSnapshot?: string | null;
+}
+
+export interface TenantMutationInput {
+  name: string;
+  phone: string;
+  idNumber: string;
+  origin: string | null;
+  moveInDate: string;
+  moveOutDate: string | null;
+  dueDay: number;
+  status: TenantStatus;
+  room: string | null;
+  userId: string | null;
+  roomNumberSnapshot: string | null;
+}
+
+export type TenantRelationshipValue = string | TenantRow | null | undefined;
+
+export interface TicketRow extends Models.Row {
+  room?: RoomRelationshipValue;
+  tenant?: TenantRelationshipValue;
+  reporterUserId: string;
+  roomNumberSnapshot?: string | null;
+  category: TicketCategory;
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  attachmentFileId?: string | null;
+  adminNotes?: string | null;
+  resolvedAt?: string | null;
+}
+
+export interface TicketCreateInput {
+  room: string | null;
+  tenant: string | null;
+  reporterUserId: string;
+  roomNumberSnapshot: string | null;
+  category: TicketCategory;
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  status?: TicketStatus;
+  attachmentFileId?: string | null;
+  adminNotes?: string | null;
+}
+
+export interface TicketUpdateInput {
+  priority: TicketPriority;
+  status: TicketStatus;
+  adminNotes: string | null;
+  resolvedAt: string | null;
+}
+
+export interface RoomAddonRow extends Models.Row {
+  room?: RoomRelationshipValue;
+  addon?: AddonRelationshipValue;
+  pairKey?: string | null;
+  isActive: boolean;
+  customPricePerMonth?: number | null;
+  notes?: string | null;
+}
+
+export interface AddonRow extends Models.Row {
+  name: string;
+  description?: string | null;
+  pricePerMonth: number;
+  isActive: boolean;
+}
+
+export interface AddonMutationInput {
+  name: string;
+  description: string | null;
+  pricePerMonth: number;
+  isActive: boolean;
+}
+
+export type AddonRelationshipValue = string | AddonRow | null | undefined;
+
+export interface RoomAddonMutationInput {
+  room: string;
+  addon: string;
+  isActive: boolean;
+  customPricePerMonth: number | null;
+  notes: string | null;
+}
+
+export interface RoomAddonUpdateInput {
+  isActive: boolean;
+  customPricePerMonth: number | null;
+  notes: string | null;
+}
+
+function extractRelationshipId<T extends Models.Row>(
+  value: string | T | null | undefined
+): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object' && '$id' in value && typeof value.$id === 'string') {
+    return value.$id;
+  }
+  return null;
+}
+
+export function extractRoomId(room: RoomRelationshipValue): string | null {
+  return extractRelationshipId(room);
+}
+
+export function extractTenantId(tenant: TenantRelationshipValue): string | null {
+  return extractRelationshipId(tenant);
+}
+
+export function extractTenantData(
+  tenant: TenantRelationshipValue,
+  tenantsById?: Map<string, TenantRow>
+): TenantRow | null {
+  if (!tenant) return null;
+  if (typeof tenant === 'object' && '$id' in tenant && 'name' in tenant) {
+    return tenant;
+  }
+  const id = extractTenantId(tenant);
+  if (!id) return null;
+  return tenantsById?.get(id) ?? null;
+}
+
+export function extractAddonId(addon: AddonRelationshipValue): string | null {
+  return extractRelationshipId(addon);
+}
+
+export function extractAddonData(
+  addon: AddonRelationshipValue,
+  addonsById?: Map<string, AddonRow>
+): AddonRow | null {
+  if (!addon) return null;
+  if (typeof addon === 'object' && '$id' in addon && 'pricePerMonth' in addon) {
+    return addon;
+  }
+  const id = extractAddonId(addon);
+  if (!id) return null;
+  return addonsById?.get(id) ?? null;
+}
+
+export function extractRoomLabel(
+  room: RoomRelationshipValue,
+  roomsById?: Map<string, RoomRow>
+): { id: string; number: string; type?: RoomType; floor?: number | null } | null {
+  if (!room) return null;
+
+  if (typeof room === 'object' && '$id' in room) {
+    return {
+      id: room.$id,
+      number: room.number,
+      type: room.type,
+      floor: room.floor,
+    };
+  }
+
+  if (typeof room === 'string') {
+    const matched = roomsById?.get(room);
+    if (matched) {
+      return {
+        id: matched.$id,
+        number: matched.number,
+        type: matched.type,
+        floor: matched.floor,
+      };
+    }
+    return { id: room, number: room };
+  }
+
+  return null;
+}

@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+functions/*/node_modules/
+
+# next.js & build outputs
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# environment & secrets
+.env
+.env*.local
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
