@@ -5,7 +5,9 @@ import { AppwriteException, type Models } from 'appwrite';
 import { useQueryClient } from '@tanstack/react-query';
 import { account, APPWRITE_CONFIG, isAppwriteConfigured, teams } from '@/lib/appwrite';
 import { getTenantByUserId } from '@/lib/api/tenants';
-import type { TenantRow } from '@/lib/types';
+import { ensureUserHandle, getUserHandleByAuthUserId } from '@/lib/api/user-handles';
+import type { TenantRow, UserHandleRow } from '@/lib/types';
+import { isEmailIdentifier } from '@/lib/user-handles';
 import { getAppwriteErrorMessage } from '@/lib/utils';
 
 export type AuthStatus =
@@ -22,13 +24,28 @@ interface AuthContextValue {
   user: Models.User<Models.Preferences> | null;
   adminTeam: Models.Team<Models.Preferences> | null;
   tenantProfile: TenantRow | null;
+  userHandle: UserHandleRow | null;
   errorMessage: string | null;
-  login: (email: string, password: string) => Promise<AuthStatus>;
+  login: (identifier: string, password: string) => Promise<AuthStatus>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<AuthStatus>;
+  refreshUserHandle: () => Promise<UserHandleRow | null>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
+
+async function createSessionWithReplace(createFn: () => Promise<unknown>): Promise<void> {
+  try {
+    await createFn();
+  } catch (error) {
+    if (error instanceof AppwriteException && error.type === 'user_session_already_exists') {
+      await account.deleteSession({ sessionId: 'current' });
+      await createFn();
+    } else {
+      throw error;
+    }
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
@@ -36,13 +53,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<Models.User<Models.Preferences> | null>(null);
   const [adminTeam, setAdminTeam] = React.useState<Models.Team<Models.Preferences> | null>(null);
   const [tenantProfile, setTenantProfile] = React.useState<TenantRow | null>(null);
+  const [userHandle, setUserHandle] = React.useState<UserHandleRow | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const syncUserHandle = React.useCallback(
+    async (authUserId: string, email: string): Promise<UserHandleRow | null> => {
+      try {
+        const handle = await ensureUserHandle(authUserId, email);
+        setUserHandle(handle);
+        return handle;
+      } catch {
+        // Gracefully tolerate missing user_handles table before npm run setup is run.
+        setUserHandle(null);
+        return null;
+      }
+    },
+    []
+  );
+
+  const refreshUserHandle = React.useCallback(async (): Promise<UserHandleRow | null> => {
+    if (!user?.$id) {
+      setUserHandle(null);
+      return null;
+    }
+    try {
+      const latest = await getUserHandleByAuthUserId(user.$id);
+      if (latest) {
+        setUserHandle(latest);
+        return latest;
+      }
+      const ensured = await ensureUserHandle(user.$id, user.email);
+      setUserHandle(ensured);
+      return ensured;
+    } catch {
+      return userHandle;
+    }
+  }, [user, userHandle]);
 
   const refreshAuth = React.useCallback(async (): Promise<AuthStatus> => {
     if (!isAppwriteConfigured()) {
       setUser(null);
       setAdminTeam(null);
       setTenantProfile(null);
+      setUserHandle(null);
       setErrorMessage(
         'Missing NEXT_PUBLIC_APPWRITE_ENDPOINT or NEXT_PUBLIC_APPWRITE_PROJECT_ID in environment.'
       );
@@ -60,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         setAdminTeam(null);
         setTenantProfile(null);
+        setUserHandle(null);
         setStatus('unauthenticated');
         return 'unauthenticated';
       }
@@ -67,12 +121,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setAdminTeam(null);
       setTenantProfile(null);
+      setUserHandle(null);
       setErrorMessage(getAppwriteErrorMessage(error, 'Unable to reach Appwrite authentication.'));
       setStatus('error');
       return 'error';
     }
 
     setUser(currentUser);
+    void syncUserHandle(currentUser.$id, currentUser.email);
 
     try {
       const team = await teams.get({ teamId: APPWRITE_CONFIG.adminTeamId });
@@ -123,29 +179,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setStatus('error');
       return 'error';
     }
-  }, []);
+  }, [syncUserHandle]);
 
   React.useEffect(() => {
     void refreshAuth();
   }, [refreshAuth]);
 
   const login = React.useCallback(
-    async (email: string, password: string): Promise<AuthStatus> => {
+    async (identifier: string, password: string): Promise<AuthStatus> => {
       if (!isAppwriteConfigured()) {
         throw new Error(
           'Appwrite client is not configured. Set NEXT_PUBLIC_APPWRITE_ENDPOINT and NEXT_PUBLIC_APPWRITE_PROJECT_ID.'
         );
       }
 
-      try {
-        await account.createEmailPasswordSession({ email, password });
-      } catch (error) {
-        if (error instanceof AppwriteException && error.type === 'user_session_already_exists') {
-          await account.deleteSession({ sessionId: 'current' });
-          await account.createEmailPasswordSession({ email, password });
-        } else {
-          throw error;
+      const trimmedIdentifier = identifier.trim();
+      if (isEmailIdentifier(trimmedIdentifier)) {
+        await createSessionWithReplace(() =>
+          account.createEmailPasswordSession({ email: trimmedIdentifier, password })
+        );
+      } else {
+        const response = await fetch('/api/auth/login-by-id', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: trimmedIdentifier, password }),
+        });
+
+        let payload: { userId?: string; secret?: string; error?: string } | null = null;
+        try {
+          payload = (await response.json()) as {
+            userId?: string;
+            secret?: string;
+            error?: string;
+          };
+        } catch {
+          payload = null;
         }
+
+        if (!response.ok || !payload?.userId || !payload?.secret) {
+          throw new Error(payload?.error || 'Invalid credentials.');
+        }
+
+        const { userId, secret } = payload;
+        await createSessionWithReplace(() => account.createSession({ userId, secret }));
       }
 
       queryClient.clear();
@@ -166,6 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setAdminTeam(null);
       setTenantProfile(null);
+      setUserHandle(null);
       setErrorMessage(null);
       setStatus('unauthenticated');
     }
@@ -177,12 +254,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       adminTeam,
       tenantProfile,
+      userHandle,
       errorMessage,
       login,
       logout,
       refreshAuth,
+      refreshUserHandle,
     }),
-    [status, user, adminTeam, tenantProfile, errorMessage, login, logout, refreshAuth]
+    [
+      status,
+      user,
+      adminTeam,
+      tenantProfile,
+      userHandle,
+      errorMessage,
+      login,
+      logout,
+      refreshAuth,
+      refreshUserHandle,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

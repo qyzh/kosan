@@ -190,6 +190,12 @@ export interface RoomAddonUpdateInput {
   notes: string | null;
 }
 
+export interface UserHandleRow extends Models.Row {
+  authUserId: string;
+  loginId: string;
+  customByAdmin?: boolean | null;
+}
+
 function extractRelationshipId<T extends Models.Row>(
   value: string | T | null | undefined
 ): string | null {

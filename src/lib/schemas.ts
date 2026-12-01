@@ -8,9 +8,22 @@ import {
   TICKET_PRIORITIES,
   TICKET_STATUSES,
 } from './types';
+import { isEmailIdentifier, isValidLoginId } from './user-handles';
+
+const emailCheckSchema = z.string().email();
 
 export const loginSchema = z.object({
-  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email address'),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Email or User ID is required')
+    .refine(
+      (value) =>
+        isEmailIdentifier(value)
+          ? emailCheckSchema.safeParse(value).success
+          : isValidLoginId(value),
+      'Enter a valid email address or User ID (e.g. budi#482)'
+    ),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
@@ -92,6 +105,13 @@ export const tenantFormSchema = z
       .refine(
         (v) => v === '' || /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(v),
         'User ID may only contain letters, numbers, dots, hyphens, and underscores'
+      ),
+    loginId: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === '' || isValidLoginId(v),
+        'Login User ID must follow <handle>#<3-digits> (e.g. budi#482)'
       ),
   })
   .superRefine((values, ctx) => {

@@ -22,6 +22,7 @@ import { APPWRITE_CONFIG } from '@/lib/appwrite';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { AdminUserIdBadgeDialog } from '@/components/shared/user-handle-self-service';
 import { cn, getAppwriteErrorMessage } from '@/lib/utils';
 
 const NAV_ITEMS = [
@@ -111,6 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <div className="truncate font-mono text-[11px] text-muted-foreground">
             {user?.email}
           </div>
+          <AdminUserIdBadgeDialog />
           <Button
             variant="outline"
             size="sm"

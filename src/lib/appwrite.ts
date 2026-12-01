@@ -16,6 +16,7 @@ export const APPWRITE_CONFIG = {
     addons: 'addons',
     roomAddons: 'room_addons',
     tickets: 'tickets',
+    userHandles: 'user_handles',
   },
 } as const;
 

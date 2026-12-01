@@ -16,9 +16,12 @@ import { Label } from '@/components/ui/label';
 export default function LoginPage() {
   const router = useRouter();
   const { status, login } = useAuth();
-  const [email, setEmail] = React.useState('');
+  const [identifier, setIdentifier] = React.useState('');
   const [password, setPassword] = React.useState('');
-  const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = React.useState<{
+    identifier?: string;
+    password?: string;
+  }>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -34,13 +37,17 @@ export default function LoginPage() {
     event.preventDefault();
     setFormError(null);
 
-    const parsed = loginSchema.safeParse({ email, password });
+    const parsed = loginSchema.safeParse({ identifier, password });
     if (!parsed.success) {
-      const nextErrors: { email?: string; password?: string } = {};
+      const nextErrors: { identifier?: string; password?: string } = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if (key === 'email' && !nextErrors.email) nextErrors.email = issue.message;
-        if (key === 'password' && !nextErrors.password) nextErrors.password = issue.message;
+        if (key === 'identifier' && !nextErrors.identifier) {
+          nextErrors.identifier = issue.message;
+        }
+        if (key === 'password' && !nextErrors.password) {
+          nextErrors.password = issue.message;
+        }
       }
       setFieldErrors(nextErrors);
       return;
@@ -50,7 +57,7 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      const nextStatus = await login(parsed.data.email, parsed.data.password);
+      const nextStatus = await login(parsed.data.identifier, parsed.data.password);
       if (nextStatus === 'authorized') {
         toast.success('Signed in to Kosan Desk.');
         router.replace('/');
@@ -62,7 +69,7 @@ export default function LoginPage() {
       }
     } catch (error) {
       setFormError(
-        getAppwriteErrorMessage(error, 'Invalid email or password. Please check your credentials.')
+        getAppwriteErrorMessage(error, 'Invalid credentials. Please check your Email/User ID and password.')
       );
     } finally {
       setSubmitting(false);
@@ -78,7 +85,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Kosan Desk</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sign in with your manager or resident account
+            Sign in with your Email or User ID (<span className="font-mono">handle#123</span>)
           </p>
         </div>
 
@@ -111,18 +118,18 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <Label htmlFor="login-email">Email</Label>
+                <Label htmlFor="login-identifier">Email or User ID</Label>
                 <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="admin@kosan.local"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="admin@kosan.local or budi#482"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                   disabled={submitting || status === 'misconfigured'}
                 />
-                {fieldErrors.email ? (
-                  <p className="text-xs text-destructive">{fieldErrors.email}</p>
+                {fieldErrors.identifier ? (
+                  <p className="text-xs text-destructive">{fieldErrors.identifier}</p>
                 ) : null}
               </div>
 

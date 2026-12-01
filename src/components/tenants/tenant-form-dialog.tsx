@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Loader2, Paperclip, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCreateTenant, useUpdateTenant } from '@/hooks/use-tenants';
+import { useAdminSetUserHandle } from '@/hooks/use-user-handles';
 import {
   deleteKosFile,
   KOS_FILE_ACCEPT,
@@ -16,6 +17,7 @@ import {
   TENANT_STATUSES,
   type RoomRow,
   type TenantRow,
+  type UserHandleRow,
 } from '@/lib/types';
 import {
   ROOM_STATUS_LABELS,
@@ -51,6 +53,7 @@ interface TenantFormDialogProps {
   onOpenChange: (open: boolean) => void;
   tenant: TenantRow | null;
   rooms: RoomRow[];
+  userHandlesByAuthId?: Map<string, UserHandleRow>;
 }
 
 function getTodayDateString(): string {
@@ -61,7 +64,10 @@ function getTodayDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
-function toFormValues(tenant: TenantRow | null): TenantFormValues {
+function toFormValues(
+  tenant: TenantRow | null,
+  userHandlesByAuthId?: Map<string, UserHandleRow>
+): TenantFormValues {
   if (!tenant) {
     return {
       name: '',
@@ -74,8 +80,11 @@ function toFormValues(tenant: TenantRow | null): TenantFormValues {
       status: 'active',
       room: '',
       userId: '',
+      loginId: '',
     };
   }
+
+  const existingHandle = tenant.userId ? userHandlesByAuthId?.get(tenant.userId) : undefined;
 
   return {
     name: tenant.name,
@@ -88,15 +97,25 @@ function toFormValues(tenant: TenantRow | null): TenantFormValues {
     status: tenant.status,
     room: extractRoomId(tenant.room) ?? '',
     userId: tenant.userId ?? '',
+    loginId: existingHandle?.loginId ?? '',
   };
 }
 
-export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFormDialogProps) {
+export function TenantFormDialog({
+  open,
+  onOpenChange,
+  tenant,
+  rooms,
+  userHandlesByAuthId,
+}: TenantFormDialogProps) {
   const isEditing = Boolean(tenant);
   const createTenant = useCreateTenant();
   const updateTenant = useUpdateTenant();
+  const adminSetUserHandle = useAdminSetUserHandle();
 
-  const [values, setValues] = React.useState<TenantFormValues>(() => toFormValues(tenant));
+  const [values, setValues] = React.useState<TenantFormValues>(() =>
+    toFormValues(tenant, userHandlesByAuthId)
+  );
   const [selectedIdFile, setSelectedIdFile] = React.useState<File | null>(null);
   const [removeExistingIdScan, setRemoveExistingIdScan] = React.useState(false);
   const [idScanError, setIdScanError] = React.useState<string | null>(null);
@@ -106,16 +125,20 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
 
   React.useEffect(() => {
     if (open) {
-      setValues(toFormValues(tenant));
+      setValues(toFormValues(tenant, userHandlesByAuthId));
       setSelectedIdFile(null);
       setRemoveExistingIdScan(false);
       setIdScanError(null);
       setErrors({});
       setSubmitError(null);
     }
-  }, [open, tenant]);
+  }, [open, tenant, userHandlesByAuthId]);
 
-  const isPending = uploadingFile || createTenant.isPending || updateTenant.isPending;
+  const isPending =
+    uploadingFile ||
+    createTenant.isPending ||
+    updateTenant.isPending ||
+    adminSetUserHandle.isPending;
 
   function handleIdFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
@@ -204,6 +227,29 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
 
       if (existingIdScanFileId && existingIdScanFileId !== nextIdScanFileId) {
         void deleteKosFile(existingIdScanFileId).catch(() => undefined);
+      }
+
+      const trimmedLoginId = parsed.data.loginId.trim().toLowerCase();
+      const existingLoginId = payload.userId
+        ? (userHandlesByAuthId?.get(payload.userId)?.loginId ?? '')
+        : '';
+
+      if (payload.userId && trimmedLoginId && trimmedLoginId !== existingLoginId) {
+        try {
+          await adminSetUserHandle.mutateAsync({
+            authUserId: payload.userId,
+            loginId: trimmedLoginId,
+          });
+          toast.success(`Login User ID set to ${trimmedLoginId}.`);
+        } catch (handleError) {
+          setSubmitError(
+            getAppwriteErrorMessage(
+              handleError,
+              'Tenant saved, but failed to update Login User ID.'
+            )
+          );
+          return;
+        }
       }
 
       onOpenChange(false);
@@ -482,6 +528,27 @@ export function TenantFormDialog({ open, onOpenChange, tenant, rooms }: TenantFo
               submit tickets for their room.
             </p>
             {errors.userId ? <p className="text-xs text-destructive">{errors.userId}</p> : null}
+
+            {values.userId.trim() ? (
+              <div className="mt-3 space-y-1.5 border-t border-border pt-3">
+                <Label htmlFor="tenant-login-id">Login User ID (handle#123)</Label>
+                <Input
+                  id="tenant-login-id"
+                  className="bg-card font-mono text-xs"
+                  placeholder="Optional — e.g. budi#482 (override handle and 3-digit tag)"
+                  value={values.loginId}
+                  onChange={(e) => setValues((prev) => ({ ...prev, loginId: e.target.value }))}
+                  disabled={isPending}
+                />
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Optional admin override. Leave blank to keep the user&apos;s auto-generated{' '}
+                  <code className="font-mono">handle#123</code>.
+                </p>
+                {errors.loginId ? (
+                  <p className="text-xs text-destructive">{errors.loginId}</p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <DialogFooter className="pt-2">

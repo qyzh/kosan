@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useRooms } from '@/hooks/use-rooms';
 import { useTenants } from '@/hooks/use-tenants';
+import { useUserHandles } from '@/hooks/use-user-handles';
 import {
   extractRoomLabel,
   TENANT_STATUSES,
@@ -75,6 +76,7 @@ const EMPTY_ROOMS: RoomRow[] = [];
 export function TenantsView() {
   const tenantsQuery = useTenants();
   const roomsQuery = useRooms();
+  const userHandlesQuery = useUserHandles();
 
   const tenants = tenantsQuery.data ?? EMPTY_TENANTS;
   const rooms = roomsQuery.data ?? EMPTY_ROOMS;
@@ -82,6 +84,11 @@ export function TenantsView() {
   const roomsById = React.useMemo(
     () => new Map(rooms.map((room) => [room.$id, room])),
     [rooms]
+  );
+
+  const handlesByAuthUserId = React.useMemo(
+    () => new Map((userHandlesQuery.data ?? []).map((handle) => [handle.authUserId, handle])),
+    [userHandlesQuery.data]
   );
 
   const [search, setSearch] = React.useState('');
@@ -99,16 +106,18 @@ export function TenantsView() {
       if (statusFilter !== 'all' && tenant.status !== statusFilter) return false;
       if (!query) return true;
       const roomInfo = extractRoomLabel(tenant.room, roomsById);
+      const userHandle = tenant.userId ? handlesByAuthUserId.get(tenant.userId) : undefined;
       return (
         tenant.name.toLowerCase().includes(query) ||
         tenant.phone.toLowerCase().includes(query) ||
         tenant.idNumber.toLowerCase().includes(query) ||
         (tenant.origin ?? '').toLowerCase().includes(query) ||
         (tenant.userId ?? '').toLowerCase().includes(query) ||
+        (userHandle?.loginId ?? '').toLowerCase().includes(query) ||
         (roomInfo?.number.toLowerCase().includes(query) ?? false)
       );
     });
-  }, [tenants, roomsById, search, statusFilter]);
+  }, [tenants, roomsById, handlesByAuthUserId, search, statusFilter]);
 
   const columns = React.useMemo(
     () =>
@@ -117,6 +126,7 @@ export function TenantsView() {
           header: 'Tenant',
           cell: (info) => {
             const row = info.row.original;
+            const userHandle = row.userId ? handlesByAuthUserId.get(row.userId) : undefined;
             return (
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -124,6 +134,11 @@ export function TenantsView() {
                   {row.userId ? (
                     <Badge variant="outline" className="px-1.5 py-0 font-mono text-[10px] text-teal-800 border-teal-200 bg-teal-50/70">
                       Portal linked
+                    </Badge>
+                  ) : null}
+                  {userHandle?.loginId ? (
+                    <Badge variant="neutral" className="px-1.5 py-0 font-mono text-[10px]">
+                      {userHandle.loginId}
                     </Badge>
                   ) : null}
                 </div>
@@ -459,6 +474,7 @@ export function TenantsView() {
         onOpenChange={setFormOpen}
         tenant={editingTenant}
         rooms={rooms}
+        userHandlesByAuthId={handlesByAuthUserId}
       />
       <DeleteTenantDialog
         tenant={deletingTenant}

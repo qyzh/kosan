@@ -53,6 +53,11 @@ const ticketTablePermissions = () => [
   Permission.create(Role.users()),
 ];
 
+const userHandleTablePermissions = () => [
+  ...tablePermissions(),
+  Permission.create(Role.users()),
+];
+
 const bucketPermissions = () => [
   Permission.read(Role.team(TEAM_ID)),
   Permission.create(Role.team(TEAM_ID)),
@@ -166,6 +171,21 @@ const tables = [
       { key: 'idx_reporterUserId', type: 'key', attributes: ['reporterUserId'] },
       { key: 'idx_status', type: 'key', attributes: ['status'] },
       { key: 'idx_category', type: 'key', attributes: ['category'] },
+    ],
+  },
+  {
+    id: 'user_handles',
+    name: 'User Handles',
+    rowSecurity: true,
+    permissions: userHandleTablePermissions(),
+    columns: [
+      { key: 'authUserId', type: 'varchar', size: 64, required: true },
+      { key: 'loginId', type: 'varchar', size: 40, required: true },
+      { key: 'customByAdmin', type: 'boolean', required: false, default: false },
+    ],
+    indexes: [
+      { key: 'idx_authUserId_unique', type: 'unique', attributes: ['authUserId'] },
+      { key: 'idx_loginId_unique', type: 'unique', attributes: ['loginId'] },
     ],
   },
 ];

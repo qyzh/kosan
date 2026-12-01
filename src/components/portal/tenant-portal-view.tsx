@@ -67,6 +67,7 @@ import {
   TicketStatusBadge,
 } from '@/components/tickets/ticket-badges';
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
+import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
 
 const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
   category: 'repair',
@@ -294,6 +295,8 @@ export function TenantPortalView() {
             ) : null}
           </CardContent>
         </Card>
+
+        <MyUserIdCard />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           {/* New Ticket Form */}
