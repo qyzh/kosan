@@ -64,7 +64,7 @@ Required Scopes (Function Scopes or `APPWRITE_API_KEY`):
 
 - **Snapshot at billing time**: `payments.amount` is computed once as `room.pricePerMonth + sum(active room_addons)`, honoring `room_addons.customPricePerMonth` and skipping assignments where `room_addons.isActive === false` or catalog `addons.isActive === false` (matching `src/lib/pricing.ts`). Historical `payments.amount` rows are never recalculated or modified.
 - **Idempotency**: `monthly-billing` queries existing `payments` rows for the target `YYYY-MM` period and skips any tenant who already has a row for that period.
-- **Permissions**: Created `payments` rows grant `read/create/update/delete` only to `Role.team('kos-admin')` — never `Role.any()`.
+- **Permissions**: Created `payments` rows grant `read/update/delete` only to `Role.team('kos-admin')` — never `Role.any()`.
 - **Derived status**: `payments` rows are created with `paidDate` unset (`null`); `payment-reminders` only targets rows where `paidDate` is null/empty.
 
 ---

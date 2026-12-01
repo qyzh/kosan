@@ -117,7 +117,6 @@ export async function listAllRows(tablesDB, databaseId, tableId, baseQueries = [
 export function buildPaymentRowPermissions(adminTeamId) {
   return [
     Permission.read(Role.team(adminTeamId)),
-    Permission.create(Role.team(adminTeamId)),
     Permission.update(Role.team(adminTeamId)),
     Permission.delete(Role.team(adminTeamId)),
   ];

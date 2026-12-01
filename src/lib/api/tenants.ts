@@ -7,7 +7,6 @@ const { adminTeamId, databaseId, tables } = APPWRITE_CONFIG;
 function buildTenantRowPermissions(userId: string | null): string[] {
   const permissions = [
     Permission.read(Role.team(adminTeamId)),
-    Permission.create(Role.team(adminTeamId)),
     Permission.update(Role.team(adminTeamId)),
     Permission.delete(Role.team(adminTeamId)),
   ];

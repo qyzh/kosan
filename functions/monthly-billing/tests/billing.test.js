@@ -163,7 +163,16 @@ test('runMonthlyBilling supports DRY_RUN without writing rows and creates with k
   assert.equal(liveResult.createdCount, 1);
   assert.equal(createdRows.length, 1);
   assert.equal(createdRows[0].data.amount, 1600000);
+  assert.deepEqual(createdRows[0].permissions, [
+    'read("team:kos-admin")',
+    'update("team:kos-admin")',
+    'delete("team:kos-admin")',
+  ]);
   assert.deepEqual(createdRows[0].permissions, buildPaymentRowPermissions('kos-admin'));
+  assert.equal(
+    createdRows[0].permissions.some((p) => p.startsWith('create(')),
+    false
+  );
   assert.equal(
     createdRows[0].permissions.some((p) => p.includes('any')),
     false
