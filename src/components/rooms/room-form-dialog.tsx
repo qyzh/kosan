@@ -33,6 +33,7 @@ interface RoomFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   room: RoomRow | null;
+  operationalOnly?: boolean;
 }
 
 const EMPTY_FORM: RoomFormValues = {
@@ -58,8 +59,14 @@ function toFormValues(room: RoomRow | null): RoomFormValues {
   };
 }
 
-export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps) {
+export function RoomFormDialog({
+  open,
+  onOpenChange,
+  room,
+  operationalOnly = false,
+}: RoomFormDialogProps) {
   const isEditing = Boolean(room);
+  const lockSpecs = isEditing && operationalOnly;
   const createRoom = useCreateRoom();
   const updateRoom = useUpdateRoom();
 
@@ -107,7 +114,12 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
 
     try {
       if (room) {
-        await updateRoom.mutateAsync({ rowId: room.$id, input: payload });
+        await updateRoom.mutateAsync({
+          rowId: room.$id,
+          input: lockSpecs
+            ? { status: payload.status, note: payload.note }
+            : payload,
+        });
         toast.success(`Room ${payload.number} updated.`);
       } else {
         await createRoom.mutateAsync(payload);
@@ -130,13 +142,27 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEditing ? `Edit Room ${room?.number}` : 'Add New Room'}</DialogTitle>
+          <DialogTitle>
+            {lockSpecs
+              ? `Update Room ${room?.number} Status`
+              : isEditing
+                ? `Edit Room ${room?.number}`
+                : 'Add New Room'}
+          </DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? 'Update room specifications, pricing, or occupancy status.'
-              : 'Register a boarding-house room in Appwrite TablesDB.'}
+            {lockSpecs
+              ? 'Update occupancy status or site maintenance notes for this room.'
+              : isEditing
+                ? 'Update room specifications, pricing, or occupancy status.'
+                : 'Register a boarding-house room in Appwrite TablesDB.'}
           </DialogDescription>
         </DialogHeader>
+
+        {lockSpecs ? (
+          <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            Penjaga Kos mode: only status and internal note can be updated.
+          </div>
+        ) : null}
 
         <FormErrorAlert error={submitError} />
 
@@ -153,7 +179,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                   setValues((prev) => ({ ...prev, number: e.target.value }));
                   if (errors.number) setErrors((prev) => ({ ...prev, number: undefined }));
                 }}
-                disabled={isPending}
+                disabled={isPending || lockSpecs}
               />
               {errors.number ? <p className="text-xs text-destructive">{errors.number}</p> : null}
             </div>
@@ -173,7 +199,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                   setValues((prev) => ({ ...prev, floor: e.target.value }));
                   if (errors.floor) setErrors((prev) => ({ ...prev, floor: undefined }));
                 }}
-                disabled={isPending}
+                disabled={isPending || lockSpecs}
               />
               {errors.floor ? <p className="text-xs text-destructive">{errors.floor}</p> : null}
             </div>
@@ -187,7 +213,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                 onValueChange={(val) =>
                   setValues((prev) => ({ ...prev, type: val as RoomFormValues['type'] }))
                 }
-                disabled={isPending}
+                disabled={isPending || lockSpecs}
               >
                 <SelectTrigger id="room-type">
                   <SelectValue placeholder="Select room type" />
@@ -244,7 +270,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                   setErrors((prev) => ({ ...prev, pricePerMonth: undefined }));
                 }
               }}
-              disabled={isPending}
+              disabled={isPending || lockSpecs}
             />
             <p className="text-xs text-muted-foreground">
               Base monthly rate. Existing payment records keep their original billed snapshot.
@@ -261,7 +287,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               placeholder="e.g. AC, en-suite bathroom, Wi-Fi"
               value={values.facilities}
               onChange={(e) => setValues((prev) => ({ ...prev, facilities: e.target.value }))}
-              disabled={isPending}
+              disabled={isPending || lockSpecs}
             />
             {errors.facilities ? (
               <p className="text-xs text-destructive">{errors.facilities}</p>

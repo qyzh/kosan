@@ -8,6 +8,7 @@ export const APPWRITE_CONFIG = {
   projectId,
   databaseId: process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'kosan',
   adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
+  staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
   bucketId: process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || 'kos-files',
   tables: {
     rooms: 'rooms',

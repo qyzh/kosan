@@ -20,6 +20,7 @@ import {
   Trash2,
   Wrench,
 } from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useRooms } from '@/hooks/use-rooms';
 import { useTenants } from '@/hooks/use-tenants';
 import { useTickets } from '@/hooks/use-tickets';
@@ -79,6 +80,8 @@ const EMPTY_ROOMS: RoomRow[] = [];
 const EMPTY_TENANTS: TenantRow[] = [];
 
 export function TicketsView() {
+  const { capabilities } = useAuth();
+  const canDeleteTickets = capabilities.canDeleteTickets;
   const ticketsQuery = useTickets();
   const roomsQuery = useRooms();
   const tenantsQuery = useTenants();
@@ -237,20 +240,22 @@ export function TicketsView() {
                   <SlidersHorizontal className="size-3.5" />
                   <span className="sr-only sm:not-sr-only">Manage</span>
                 </Button>
-                <Button
-                  variant="ghost-destructive"
-                  size="icon-sm"
-                  onClick={() => setDeletingTicket(row)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete</span>
-                </Button>
+                {canDeleteTickets ? (
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    onClick={() => setDeletingTicket(row)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span className="sr-only">Delete</span>
+                  </Button>
+                ) : null}
               </div>
             );
           },
         }),
       ]),
-    [resolveTicketRoomNumber, tenantsById]
+    [canDeleteTickets, resolveTicketRoomNumber, tenantsById]
   );
 
   const table = useTable({

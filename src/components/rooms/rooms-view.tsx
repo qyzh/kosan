@@ -20,6 +20,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useRooms } from '@/hooks/use-rooms';
 import { useAddons } from '@/hooks/use-addons';
 import { useRoomAddons } from '@/hooks/use-room-addons';
@@ -86,6 +87,8 @@ function statusBadgeVariant(status: RoomStatus): 'success' | 'neutral' | 'warnin
 }
 
 export function RoomsView() {
+  const { capabilities } = useAuth();
+  const canManageRooms = capabilities.canManageRooms;
   const { data, isLoading, isError, error, refetch, isFetching } = useRooms();
   const addonsQuery = useAddons();
   const roomAddonsQuery = useRoomAddons();
@@ -288,14 +291,16 @@ export function RoomsView() {
             const row = info.row.original;
             return (
               <div className="flex items-center justify-end gap-1">
-                <Button
-                  variant="ghost-brand"
-                  size="xs"
-                  onClick={() => setManagingAddonsRoomId(row.$id)}
-                >
-                  <PackagePlus className="size-3.5" />
-                  <span className="sr-only sm:not-sr-only">Add-ons</span>
-                </Button>
+                {canManageRooms ? (
+                  <Button
+                    variant="ghost-brand"
+                    size="xs"
+                    onClick={() => setManagingAddonsRoomId(row.$id)}
+                  >
+                    <PackagePlus className="size-3.5" />
+                    <span className="sr-only sm:not-sr-only">Add-ons</span>
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost-muted"
                   size="xs"
@@ -305,22 +310,26 @@ export function RoomsView() {
                   }}
                 >
                   <Pencil className="size-3.5" />
-                  <span className="sr-only sm:not-sr-only">Edit</span>
+                  <span className="sr-only sm:not-sr-only">
+                    {canManageRooms ? 'Edit' : 'Status'}
+                  </span>
                 </Button>
-                <Button
-                  variant="ghost-destructive"
-                  size="icon-sm"
-                  onClick={() => setDeletingRoom(row)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete</span>
-                </Button>
+                {canManageRooms ? (
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    onClick={() => setDeletingRoom(row)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span className="sr-only">Delete</span>
+                  </Button>
+                ) : null}
               </div>
             );
           },
         }),
       ]),
-    [pricingByRoomId]
+    [canManageRooms, pricingByRoomId]
   );
 
   const table = useTable({
@@ -360,16 +369,18 @@ export function RoomsView() {
             />
             Refresh
           </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditingRoom(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="size-4" />
-            Add room
-          </Button>
+          {canManageRooms ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingRoom(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="size-4" />
+              Add room
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -471,7 +482,7 @@ export function RoomsView() {
                   ? 'Add your first boarding-house room to start tracking occupancy and pricing.'
                   : 'Try adjusting your search query or status/type filters.'}
               </p>
-              {rooms.length === 0 ? (
+              {rooms.length === 0 && canManageRooms ? (
                 <Button
                   size="sm"
                   className="mt-2"
@@ -528,7 +539,12 @@ export function RoomsView() {
         </CardContent>
       </Card>
 
-      <RoomFormDialog open={formOpen} onOpenChange={setFormOpen} room={editingRoom} />
+      <RoomFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        room={editingRoom}
+        operationalOnly={!canManageRooms}
+      />
       <DeleteRoomDialog
         room={deletingRoom}
         onOpenChange={(open) => {

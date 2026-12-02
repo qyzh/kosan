@@ -27,7 +27,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
-    if (status === 'authorized') {
+    if (status === 'authorized' || status === 'staff') {
       router.replace('/');
     } else if (status === 'tenant' || status === 'unlinked') {
       router.replace('/portal');
@@ -61,6 +61,9 @@ export default function LoginPage() {
       const nextStatus = await login(parsed.data.identifier, parsed.data.password);
       if (nextStatus === 'authorized') {
         toast.success('Signed in to Kosan Desk.');
+        router.replace('/');
+      } else if (nextStatus === 'staff') {
+        toast.success('Signed in as Penjaga Kos.');
         router.replace('/');
       } else if (nextStatus === 'tenant') {
         toast.success('Signed in to Resident Portal.');
