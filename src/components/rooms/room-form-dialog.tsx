@@ -3,12 +3,12 @@
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppwriteException } from 'appwrite';
 import { useCreateRoom, useUpdateRoom } from '@/hooks/use-rooms';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { roomFormSchema, type RoomFormValues } from '@/lib/schemas';
 import { ROOM_STATUSES, ROOM_TYPES, type RoomRow } from '@/lib/types';
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -33,6 +33,7 @@ interface RoomFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   room: RoomRow | null;
+  operationalOnly?: boolean;
 }
 
 const EMPTY_FORM: RoomFormValues = {
@@ -58,14 +59,20 @@ function toFormValues(room: RoomRow | null): RoomFormValues {
   };
 }
 
-export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps) {
+export function RoomFormDialog({
+  open,
+  onOpenChange,
+  room,
+  operationalOnly = false,
+}: RoomFormDialogProps) {
   const isEditing = Boolean(room);
+  const lockSpecs = isEditing && operationalOnly;
   const createRoom = useCreateRoom();
   const updateRoom = useUpdateRoom();
 
   const [values, setValues] = React.useState<RoomFormValues>(() => toFormValues(room));
   const [errors, setErrors] = React.useState<Partial<Record<keyof RoomFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -107,7 +114,12 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
 
     try {
       if (room) {
-        await updateRoom.mutateAsync({ rowId: room.$id, input: payload });
+        await updateRoom.mutateAsync({
+          rowId: room.$id,
+          input: lockSpecs
+            ? { status: payload.status, note: payload.note }
+            : payload,
+        });
         toast.success(`Room ${payload.number} updated.`);
       } else {
         await createRoom.mutateAsync(payload);
@@ -115,11 +127,14 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
       }
       onOpenChange(false);
     } catch (error) {
-      if (error instanceof AppwriteException && error.code === 409) {
-        setSubmitError(`Room number "${payload.number}" already exists. Use a unique room number.`);
-      } else {
-        setSubmitError(getAppwriteErrorMessage(error, 'Failed to save room.'));
+      const info = parseAppError(error, {
+        context: 'room',
+        fallback: 'Failed to save room.',
+      });
+      if (info.field === 'number') {
+        setErrors((prev) => ({ ...prev, number: info.message }));
       }
+      setSubmitError(info);
     }
   }
 
@@ -127,22 +142,29 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEditing ? `Edit Room ${room?.number}` : 'Add New Room'}</DialogTitle>
+          <DialogTitle>
+            {lockSpecs
+              ? `Update Room ${room?.number} Status`
+              : isEditing
+                ? `Edit Room ${room?.number}`
+                : 'Add New Room'}
+          </DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? 'Update room specifications, pricing, or occupancy status.'
-              : 'Register a boarding-house room in Appwrite TablesDB.'}
+            {lockSpecs
+              ? 'Update occupancy status or site maintenance notes for this room.'
+              : isEditing
+                ? 'Update room specifications, pricing, or occupancy status.'
+                : 'Register a boarding-house room in Appwrite TablesDB.'}
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
+        {lockSpecs ? (
+          <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            Penjaga Kos mode: only status and internal note can be updated.
           </div>
         ) : null}
+
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -151,9 +173,13 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               <Input
                 id="room-number"
                 placeholder="e.g. A1, B2"
+                aria-invalid={Boolean(errors.number)}
                 value={values.number}
-                onChange={(e) => setValues((prev) => ({ ...prev, number: e.target.value }))}
-                disabled={isPending}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, number: e.target.value }));
+                  if (errors.number) setErrors((prev) => ({ ...prev, number: undefined }));
+                }}
+                disabled={isPending || lockSpecs}
               />
               {errors.number ? <p className="text-xs text-destructive">{errors.number}</p> : null}
             </div>
@@ -167,9 +193,13 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                 min={0}
                 max={99}
                 placeholder="e.g. 1"
+                aria-invalid={Boolean(errors.floor)}
                 value={values.floor}
-                onChange={(e) => setValues((prev) => ({ ...prev, floor: e.target.value }))}
-                disabled={isPending}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, floor: e.target.value }));
+                  if (errors.floor) setErrors((prev) => ({ ...prev, floor: undefined }));
+                }}
+                disabled={isPending || lockSpecs}
               />
               {errors.floor ? <p className="text-xs text-destructive">{errors.floor}</p> : null}
             </div>
@@ -183,7 +213,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                 onValueChange={(val) =>
                   setValues((prev) => ({ ...prev, type: val as RoomFormValues['type'] }))
                 }
-                disabled={isPending}
+                disabled={isPending || lockSpecs}
               >
                 <SelectTrigger id="room-type">
                   <SelectValue placeholder="Select room type" />
@@ -232,9 +262,15 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               min={1}
               step={50000}
               placeholder="e.g. 1500000"
+              aria-invalid={Boolean(errors.pricePerMonth)}
               value={values.pricePerMonth}
-              onChange={(e) => setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }))}
-              disabled={isPending}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }));
+                if (errors.pricePerMonth) {
+                  setErrors((prev) => ({ ...prev, pricePerMonth: undefined }));
+                }
+              }}
+              disabled={isPending || lockSpecs}
             />
             <p className="text-xs text-muted-foreground">
               Base monthly rate. Existing payment records keep their original billed snapshot.
@@ -251,7 +287,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               placeholder="e.g. AC, en-suite bathroom, Wi-Fi"
               value={values.facilities}
               onChange={(e) => setValues((prev) => ({ ...prev, facilities: e.target.value }))}
-              disabled={isPending}
+              disabled={isPending || lockSpecs}
             />
             {errors.facilities ? (
               <p className="text-xs text-destructive">{errors.facilities}</p>

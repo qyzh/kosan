@@ -4,11 +4,12 @@ import * as React from 'react';
 import { CalendarPlus, CheckCircle2, Info, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGenerateMonthlyBills } from '@/hooks/use-payments';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { buildMonthlyBillsPlan, getCurrentWibPeriod } from '@/lib/payments';
 import { PERIOD_REGEX } from '@/lib/schemas';
 import type { AddonRow, PaymentRow, RoomAddonRow, RoomRow, TenantRow } from '@/lib/types';
 import { formatDate, formatIDR, formatPeriodLabel } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -56,7 +57,7 @@ export function GenerateBillsDialog({
   const [period, setPeriod] = React.useState(
     defaultPeriod && PERIOD_REGEX.test(defaultPeriod) ? defaultPeriod : currentPeriod
   );
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -107,7 +108,12 @@ export function GenerateBillsDialog({
       );
       onOpenChange(false);
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to generate monthly bills.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'payment',
+          fallback: 'Failed to generate monthly bills.',
+        })
+      );
     }
   }
 
@@ -127,14 +133,7 @@ export function GenerateBillsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <div className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

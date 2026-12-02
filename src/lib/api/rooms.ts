@@ -30,19 +30,22 @@ export async function createRoom(input: RoomMutationInput): Promise<RoomRow> {
   });
 }
 
-export async function updateRoom(rowId: string, input: RoomMutationInput): Promise<RoomRow> {
+export async function updateRoom(
+  rowId: string,
+  input: Partial<RoomMutationInput>
+): Promise<RoomRow> {
   return tablesDB.updateRow<RoomRow>({
     databaseId,
     tableId: tables.rooms,
     rowId,
     data: {
-      number: input.number,
-      floor: input.floor,
-      type: input.type,
-      pricePerMonth: input.pricePerMonth,
-      status: input.status,
-      facilities: input.facilities,
-      note: input.note,
+      ...(input.number !== undefined ? { number: input.number } : {}),
+      ...(input.floor !== undefined ? { floor: input.floor } : {}),
+      ...(input.type !== undefined ? { type: input.type } : {}),
+      ...(input.pricePerMonth !== undefined ? { pricePerMonth: input.pricePerMonth } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.facilities !== undefined ? { facilities: input.facilities } : {}),
+      ...(input.note !== undefined ? { note: input.note } : {}),
     },
   });
 }

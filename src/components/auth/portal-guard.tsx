@@ -22,20 +22,25 @@ export function PortalGuard({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (status === 'unauthenticated') {
       router.replace('/login');
-    } else if (status === 'authorized') {
+    } else if (status === 'authorized' || status === 'staff') {
       router.replace('/');
     }
   }, [status, router]);
 
-  if (status === 'loading' || status === 'unauthenticated' || status === 'authorized') {
+  if (
+    status === 'loading' ||
+    status === 'unauthenticated' ||
+    status === 'authorized' ||
+    status === 'staff'
+  ) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4">
         <Loader2 className="size-6 animate-spin text-brand" />
         <p className="text-sm text-muted-foreground">
           {status === 'loading'
             ? 'Loading resident portal...'
-            : status === 'authorized'
-              ? 'Redirecting to admin dashboard...'
+            : status === 'authorized' || status === 'staff'
+              ? 'Redirecting to operations dashboard...'
               : 'Redirecting to sign in...'}
         </p>
       </div>

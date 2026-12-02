@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AlertCircle, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCreatePayment } from '@/hooks/use-payments';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import {
   computeDueDateForPeriod,
   formatBillSnapshotNote,
@@ -23,7 +24,7 @@ import {
   type TenantRow,
 } from '@/lib/types';
 import { formatIDR, PAYMENT_METHOD_LABELS, TENANT_STATUS_LABELS } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -99,7 +100,7 @@ export function PaymentCreateDialog({
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof PaymentCreateFormValues, string>>
   >({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   const resolvePricingForTenant = React.useCallback(
     (tenantId: string) => {
@@ -214,9 +215,13 @@ export function PaymentCreateDialog({
     setSubmitError(null);
 
     if (duplicatePayment) {
-      setSubmitError(
-        `A bill already exists for ${selectedContext.tenant?.name ?? 'this tenant'} in ${values.period}.`
-      );
+      setSubmitError({
+        kind: 'CONFLICT',
+        title: 'Duplicate record',
+        message: `A bill already exists for ${selectedContext.tenant?.name ?? 'this tenant'} in ${values.period}.`,
+        actionHint: 'Update the existing bill in Payments instead of creating a duplicate.',
+        isNoAccess: false,
+      });
       return;
     }
 
@@ -249,7 +254,12 @@ export function PaymentCreateDialog({
       );
       onOpenChange(false);
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to create bill.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'payment',
+          fallback: 'Failed to create bill.',
+        })
+      );
     }
   }
 
@@ -264,14 +274,7 @@ export function PaymentCreateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -311,8 +314,12 @@ export function PaymentCreateDialog({
                 id="bill-period"
                 placeholder="2026-11"
                 font="mono"
+                aria-invalid={Boolean(errors.period)}
                 value={values.period}
-                onChange={(e) => handlePeriodChange(e.target.value)}
+                onChange={(e) => {
+                  handlePeriodChange(e.target.value);
+                  if (errors.period) setErrors((prev) => ({ ...prev, period: undefined }));
+                }}
                 disabled={createPayment.isPending}
               />
               {errors.period ? <p className="text-xs text-destructive">{errors.period}</p> : null}
@@ -411,10 +418,12 @@ export function PaymentCreateDialog({
                 min={1}
                 step={1000}
                 font="mono"
+                aria-invalid={Boolean(errors.amount)}
                 value={values.amount}
                 onChange={(e) => {
                   setAmountTouched(true);
                   setValues((prev) => ({ ...prev, amount: e.target.value }));
+                  if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
                 }}
                 disabled={createPayment.isPending}
               />
@@ -426,10 +435,12 @@ export function PaymentCreateDialog({
               <Input
                 id="bill-due-date"
                 type="date"
+                aria-invalid={Boolean(errors.dueDate)}
                 value={values.dueDate}
                 onChange={(e) => {
                   setDueDateTouched(true);
                   setValues((prev) => ({ ...prev, dueDate: e.target.value }));
+                  if (errors.dueDate) setErrors((prev) => ({ ...prev, dueDate: undefined }));
                 }}
                 disabled={createPayment.isPending}
               />

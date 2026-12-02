@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { CalendarCheck2, Loader2, Lock, Paperclip, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useUpdatePayment } from '@/hooks/use-payments';
 import {
   deleteKosFile,
@@ -30,7 +31,8 @@ import {
   formatPeriodLabel,
   PAYMENT_METHOD_LABELS,
 } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
 import { Button } from '@/components/ui/button';
 import {
@@ -76,6 +78,8 @@ export function PaymentDetailDialog({
   tenantsById,
   roomsById,
 }: PaymentDetailDialogProps) {
+  const { capabilities } = useAuth();
+  const canRemoveProof = capabilities.canRemoveStoredFiles;
   const updatePayment = useUpdatePayment();
 
   const [values, setValues] = React.useState<PaymentManageFormValues>(() => toFormValues(payment));
@@ -86,7 +90,7 @@ export function PaymentDetailDialog({
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof PaymentManageFormValues, string>>
   >({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (payment) {
@@ -175,10 +179,10 @@ export function PaymentDetailDialog({
       } catch (error) {
         setUploading(false);
         setSubmitError(
-          getAppwriteErrorMessage(
-            error,
-            'Failed to upload transfer proof to private bucket kos-files.'
-          )
+          parseAppError(error, {
+            context: 'storage',
+            fallback: 'Failed to upload transfer proof to private bucket kos-files.',
+          })
         );
         return;
       }
@@ -196,17 +200,22 @@ export function PaymentDetailDialog({
         },
       });
 
-      if (existingProofFileId && existingProofFileId !== nextProofFileId) {
+      if (canRemoveProof && existingProofFileId && existingProofFileId !== nextProofFileId) {
         void deleteKosFile(existingProofFileId).catch(() => undefined);
       }
 
       toast.success('Payment updated.');
       onOpenChange(false);
     } catch (error) {
-      if (uploadedNewFileId) {
+      if (canRemoveProof && uploadedNewFileId) {
         void deleteKosFile(uploadedNewFileId).catch(() => undefined);
       }
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to update payment record.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'payment',
+          fallback: 'Failed to update payment record.',
+        })
+      );
     }
   }
 
@@ -259,14 +268,7 @@ export function PaymentDetailDialog({
               </p>
             </div>
 
-            {submitError ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-              >
-                {submitError}
-              </div>
-            ) : null}
+            <FormErrorAlert error={submitError} />
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -305,8 +307,12 @@ export function PaymentDetailDialog({
                   <Input
                     id="manage-paid-date"
                     type="date"
+                    aria-invalid={Boolean(errors.paidDate)}
                     value={values.paidDate}
-                    onChange={(e) => setValues((prev) => ({ ...prev, paidDate: e.target.value }))}
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, paidDate: e.target.value }));
+                      if (errors.paidDate) setErrors((prev) => ({ ...prev, paidDate: undefined }));
+                    }}
                     disabled={isPending}
                   />
                   {errors.paidDate ? (
@@ -352,7 +358,7 @@ export function PaymentDetailDialog({
                   <Label htmlFor="manage-proof-file">Transfer Proof</Label>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
                     <ShieldCheck className="size-3" />
-                    kos-admin only
+                    kos-admin &amp; kos-staff
                   </span>
                 </div>
 
@@ -361,7 +367,7 @@ export function PaymentDetailDialog({
                     fileId={payment.proofFileId}
                     fallbackLabel="Transfer proof"
                     alt="Payment transfer proof"
-                    onRemove={() => setRemoveExistingProof(true)}
+                    onRemove={canRemoveProof ? () => setRemoveExistingProof(true) : undefined}
                     removeLabel="Remove proof"
                     removing={isPending}
                   />

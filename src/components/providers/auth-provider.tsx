@@ -7,8 +7,10 @@ import { account, APPWRITE_CONFIG, isAppwriteConfigured, teams } from '@/lib/app
 import { getTenantByUserId } from '@/lib/api/tenants';
 import { ensureUserHandle, getUserHandleByAuthUserId } from '@/lib/api/user-handles';
 import type { TenantRow, UserHandleRow } from '@/lib/types';
+import { getRoleCapabilities, type AppRole, type RoleCapabilities } from '@/lib/roles';
 import { isEmailIdentifier } from '@/lib/user-handles';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SESSION_EXPIRED_EVENT } from './query-provider';
 
 export type AuthStatus =
   | 'loading'
@@ -16,13 +18,17 @@ export type AuthStatus =
   | 'unauthenticated'
   | 'unlinked'
   | 'tenant'
+  | 'staff'
   | 'authorized'
   | 'error';
 
 interface AuthContextValue {
   status: AuthStatus;
+  role: AppRole | null;
+  capabilities: RoleCapabilities;
   user: Models.User<Models.Preferences> | null;
   adminTeam: Models.Team<Models.Preferences> | null;
+  staffTeam: Models.Team<Models.Preferences> | null;
   tenantProfile: TenantRow | null;
   userHandle: UserHandleRow | null;
   errorMessage: string | null;
@@ -30,6 +36,13 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   refreshAuth: () => Promise<AuthStatus>;
   refreshUserHandle: () => Promise<UserHandleRow | null>;
+}
+
+function getAppRoleFromStatus(status: AuthStatus): AppRole | null {
+  if (status === 'authorized') return 'admin';
+  if (status === 'staff') return 'staff';
+  if (status === 'tenant') return 'tenant';
+  return null;
 }
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
@@ -52,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<AuthStatus>('loading');
   const [user, setUser] = React.useState<Models.User<Models.Preferences> | null>(null);
   const [adminTeam, setAdminTeam] = React.useState<Models.Team<Models.Preferences> | null>(null);
+  const [staffTeam, setStaffTeam] = React.useState<Models.Team<Models.Preferences> | null>(null);
   const [tenantProfile, setTenantProfile] = React.useState<TenantRow | null>(null);
   const [userHandle, setUserHandle] = React.useState<UserHandleRow | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -94,6 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isAppwriteConfigured()) {
       setUser(null);
       setAdminTeam(null);
+      setStaffTeam(null);
       setTenantProfile(null);
       setUserHandle(null);
       setErrorMessage(
@@ -112,6 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error instanceof AppwriteException && error.code === 401) {
         setUser(null);
         setAdminTeam(null);
+        setStaffTeam(null);
         setTenantProfile(null);
         setUserHandle(null);
         setStatus('unauthenticated');
@@ -120,6 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(null);
       setAdminTeam(null);
+      setStaffTeam(null);
       setTenantProfile(null);
       setUserHandle(null);
       setErrorMessage(getAppwriteErrorMessage(error, 'Unable to reach Appwrite authentication.'));
@@ -133,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const team = await teams.get({ teamId: APPWRITE_CONFIG.adminTeamId });
       setAdminTeam(team);
+      setStaffTeam(null);
       setTenantProfile(null);
       setStatus('authorized');
       return 'authorized';
@@ -143,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!isNotAdmin) {
         setAdminTeam(null);
+        setStaffTeam(null);
         setTenantProfile(null);
         setErrorMessage(
           getAppwriteErrorMessage(error, 'Failed to verify kos-admin team membership.')
@@ -153,6 +172,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setAdminTeam(null);
+
+    try {
+      const team = await teams.get({ teamId: APPWRITE_CONFIG.staffTeamId });
+      setStaffTeam(team);
+      setTenantProfile(null);
+      setStatus('staff');
+      return 'staff';
+    } catch (error) {
+      const isNotStaff =
+        error instanceof AppwriteException &&
+        (error.code === 401 || error.code === 403 || error.code === 404);
+
+      if (!isNotStaff) {
+        setStaffTeam(null);
+        setTenantProfile(null);
+        setErrorMessage(
+          getAppwriteErrorMessage(error, 'Failed to verify kos-staff team membership.')
+        );
+        setStatus('error');
+        return 'error';
+      }
+    }
+
+    setStaffTeam(null);
 
     try {
       const linkedTenant = await getTenantByUserId(currentUser.$id);
@@ -184,6 +227,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     void refreshAuth();
   }, [refreshAuth]);
+
+  React.useEffect(() => {
+    function handleSessionExpired() {
+      queryClient.clear();
+      void refreshAuth();
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [queryClient, refreshAuth]);
 
   const login = React.useCallback(
     async (identifier: string, password: string): Promise<AuthStatus> => {
@@ -241,6 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       queryClient.clear();
       setUser(null);
       setAdminTeam(null);
+      setStaffTeam(null);
       setTenantProfile(null);
       setUserHandle(null);
       setErrorMessage(null);
@@ -248,11 +301,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [queryClient]);
 
+  const role = React.useMemo(() => getAppRoleFromStatus(status), [status]);
+  const capabilities = React.useMemo(() => getRoleCapabilities(role), [role]);
+
   const value = React.useMemo<AuthContextValue>(
     () => ({
       status,
+      role,
+      capabilities,
       user,
       adminTeam,
+      staffTeam,
       tenantProfile,
       userHandle,
       errorMessage,
@@ -263,8 +322,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       status,
+      role,
+      capabilities,
       user,
       adminTeam,
+      staffTeam,
       tenantProfile,
       userHandle,
       errorMessage,

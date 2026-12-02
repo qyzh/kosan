@@ -39,7 +39,7 @@ export function UnlinkedAccountScreen() {
     setRechecking(true);
     try {
       const nextStatus = await refreshAuth();
-      if (nextStatus === 'authorized') {
+      if (nextStatus === 'authorized' || nextStatus === 'staff') {
         router.replace('/');
       } else if (nextStatus === 'tenant') {
         router.replace('/portal');
@@ -70,10 +70,12 @@ export function UnlinkedAccountScreen() {
           <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
             <Link2Off className="size-5" />
           </div>
-          <CardTitle>Account Not Linked Yet</CardTitle>
+          <CardTitle>No Access — Account Not Linked</CardTitle>
           <CardDescription>
-            Account not linked to a room yet — contact your kos admin so they can link your
-            User ID to your tenant record.
+            Your account is signed in, but it does not belong to{' '}
+            <code className="font-mono text-xs">kos-admin</code> or{' '}
+            <code className="font-mono text-xs">kos-staff</code>, and is not linked to a tenant
+            room yet.
           </CardDescription>
         </CardHeader>
 

@@ -27,7 +27,7 @@ export function useCreateRoom() {
 export function useUpdateRoom() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ rowId, input }: { rowId: string; input: RoomMutationInput }) =>
+    mutationFn: ({ rowId, input }: { rowId: string; input: Partial<RoomMutationInput> }) =>
       updateRoom(rowId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ROOMS_QUERY_KEY });

@@ -2,13 +2,14 @@ import { ID, Permission, Query, Role } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
 import type { TenantMutationInput, TenantRow } from '@/lib/types';
 
-const { adminTeamId, databaseId, tables } = APPWRITE_CONFIG;
+const { adminTeamId, staffTeamId, databaseId, tables } = APPWRITE_CONFIG;
 
 function buildTenantRowPermissions(userId: string | null): string[] {
   const permissions = [
     Permission.read(Role.team(adminTeamId)),
     Permission.update(Role.team(adminTeamId)),
     Permission.delete(Role.team(adminTeamId)),
+    Permission.read(Role.team(staffTeamId)),
   ];
 
   if (userId) {

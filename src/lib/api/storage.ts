@@ -1,7 +1,7 @@
 import { ID, Permission, Role, type Models } from 'appwrite';
 import { APPWRITE_CONFIG, storage } from '@/lib/appwrite';
 
-const { adminTeamId, bucketId } = APPWRITE_CONFIG;
+const { adminTeamId, staffTeamId, bucketId } = APPWRITE_CONFIG;
 
 export const MAX_KOS_FILE_BYTES = 5 * 1024 * 1024; // 5 MiB
 export const ALLOWED_KOS_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'] as const;
@@ -34,8 +34,8 @@ export function validateKosFile(file: File): string | null {
 export const validateTicketAttachment = validateKosFile;
 
 /**
- * Uploads an admin-only private file (payment transfer proof or tenant ID scan)
- * to `kos-files` with permissions restricted strictly to `team:kos-admin`.
+ * Uploads a private operational file (payment transfer proof or tenant ID scan)
+ * to `kos-files`, readable by `kos-admin` and `kos-staff`, with delete restricted to `kos-admin`.
  */
 export async function uploadAdminPrivateFile(file: File): Promise<Models.File> {
   const validationError = validateKosFile(file);
@@ -51,6 +51,7 @@ export async function uploadAdminPrivateFile(file: File): Promise<Models.File> {
       Permission.read(Role.team(adminTeamId)),
       Permission.update(Role.team(adminTeamId)),
       Permission.delete(Role.team(adminTeamId)),
+      Permission.read(Role.team(staffTeamId)),
     ],
   });
 }
@@ -73,6 +74,7 @@ export async function uploadTicketAttachment(
       Permission.read(Role.team(adminTeamId)),
       Permission.update(Role.team(adminTeamId)),
       Permission.delete(Role.team(adminTeamId)),
+      Permission.read(Role.team(staffTeamId)),
     ],
   });
 }

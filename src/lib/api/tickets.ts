@@ -2,7 +2,7 @@ import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
 import type { TicketCreateInput, TicketRow, TicketUpdateInput } from '@/lib/types';
 
-const { adminTeamId, databaseId, tables } = APPWRITE_CONFIG;
+const { adminTeamId, staffTeamId, databaseId, tables } = APPWRITE_CONFIG;
 
 function buildTicketRowPermissions(reporterUserId: string): string[] {
   return [
@@ -10,6 +10,8 @@ function buildTicketRowPermissions(reporterUserId: string): string[] {
     Permission.read(Role.team(adminTeamId)),
     Permission.update(Role.team(adminTeamId)),
     Permission.delete(Role.team(adminTeamId)),
+    Permission.read(Role.team(staffTeamId)),
+    Permission.update(Role.team(staffTeamId)),
   ];
 }
 

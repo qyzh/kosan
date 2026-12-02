@@ -4,8 +4,9 @@ import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteRoom } from '@/hooks/use-rooms';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { RoomRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,7 @@ interface DeleteRoomDialogProps {
 
 export function DeleteRoomDialog({ room, onOpenChange }: DeleteRoomDialogProps) {
   const deleteRoom = useDeleteRoom();
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (room) setErrorMsg(null);
@@ -41,10 +42,10 @@ export function DeleteRoomDialog({ room, onOpenChange }: DeleteRoomDialogProps) 
       onOpenChange(false);
     } catch (error) {
       setErrorMsg(
-        getAppwriteErrorMessage(
-          error,
-          'Could not delete room. Make sure no tenant is still linked to this room.'
-        )
+        parseAppError(error, {
+          context: 'room-delete',
+          fallback: 'Could not delete room. Make sure no tenant is still linked to this room.',
+        })
       );
     }
   }
@@ -61,14 +62,7 @@ export function DeleteRoomDialog({ room, onOpenChange }: DeleteRoomDialogProps) 
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
+        <FormErrorAlert error={errorMsg} />
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteRoom.isPending}>Cancel</AlertDialogCancel>
