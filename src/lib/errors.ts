@@ -229,6 +229,29 @@ export function parseAppError(
     }
 
     if (error.code === 404) {
+      const type = (error.type ?? '').toLowerCase();
+      const msg = error.message.toLowerCase();
+      const isMissingTable =
+        type === 'table_not_found' ||
+        type === 'collection_not_found' ||
+        type === 'database_not_found' ||
+        msg.includes('table') ||
+        msg.includes('collection') ||
+        msg.includes('database');
+
+      if (isMissingTable) {
+        return {
+          kind: 'NOT_FOUND',
+          title: context === 'handle' ? 'User ID table not ready' : 'Table not provisioned',
+          message:
+            context === 'handle'
+              ? 'The user_handles table has not been created in Appwrite yet.'
+              : 'A required Appwrite table or database could not be found.',
+          actionHint: 'Run npm run setup on the server to provision missing Appwrite tables.',
+          isNoAccess: false,
+        };
+      }
+
       return {
         kind: 'NOT_FOUND',
         title: context === 'storage' ? 'File not found' : 'Record not found',
