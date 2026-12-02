@@ -119,7 +119,7 @@ export default function OverviewPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Occupancy Rate</CardDescription>
-              <Home className="size-4 text-teal-700" />
+              <Home className="size-4 text-brand" />
             </div>
           </CardHeader>
           <CardContent>
@@ -140,7 +140,7 @@ export default function OverviewPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Vacant Rooms</CardDescription>
-              <DoorOpen className="size-4 text-stone-500" />
+              <DoorOpen className="size-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
@@ -151,7 +151,7 @@ export default function OverviewPage() {
                 <div className="text-2xl font-semibold tabular-nums">{emptyRooms.length}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {maintenanceRooms.length > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-amber-700">
+                    <span className="inline-flex items-center gap-1 text-warning">
                       <Wrench className="size-3" /> {maintenanceRooms.length} in maintenance
                     </span>
                   ) : (
@@ -167,7 +167,7 @@ export default function OverviewPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Active Tenants</CardDescription>
-              <Users className="size-4 text-teal-700" />
+              <Users className="size-4 text-brand" />
             </div>
           </CardHeader>
           <CardContent>
@@ -188,7 +188,7 @@ export default function OverviewPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardDescription>Occupied Rent Roll</CardDescription>
-              <CreditCard className="size-4 text-stone-500" />
+              <CreditCard className="size-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
@@ -249,7 +249,7 @@ export default function OverviewPage() {
                       className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-stone-50 px-2 py-0.5 font-mono text-xs font-semibold">
+                        <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold">
                           {room.number}
                         </span>
                         <div className="min-w-0">
@@ -268,7 +268,7 @@ export default function OverviewPage() {
                             {formatIDR(totalMonthly)}
                           </div>
                           {activeAddonCount > 0 ? (
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               incl. {activeAddonCount} add-on{activeAddonCount === 1 ? '' : 's'}
                             </div>
                           ) : null}
@@ -322,7 +322,7 @@ export default function OverviewPage() {
                     return (
                       <div
                         key={tenant.$id}
-                        className="flex items-center justify-between rounded-lg border border-border bg-stone-50/60 px-3 py-2.5"
+                        className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5"
                       >
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium text-foreground">
@@ -332,7 +332,7 @@ export default function OverviewPage() {
                             Due day {tenant.dueDay} · {tenant.phone}
                           </div>
                         </div>
-                        <Badge variant="outline" className="shrink-0 font-mono text-xs">
+                        <Badge variant="outline" font="mono" className="shrink-0">
                           {roomInfo ? `Room ${roomInfo.number}` : 'Unassigned'}
                         </Badge>
                       </div>
@@ -373,34 +373,34 @@ export default function OverviewPage() {
               ) : paymentsQuery.isError ? (
                 <p className="text-xs text-destructive">Failed to load payment summary.</p>
               ) : currentPeriodSummary.totalCount === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-stone-50/70 px-3 py-3 text-xs text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
                   No bills issued for <span className="font-mono">{currentPeriod}</span> yet.
                 </p>
               ) : (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-lg border border-border bg-stone-50/70 px-3 py-2">
-                      <div className="text-[11px] text-muted-foreground">Collected</div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-700">
+                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                      <div className="text-xs text-muted-foreground">Collected</div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-success">
                         {formatIDR(currentPeriodSummary.collectedAmount)}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {currentPeriodSummary.paidCount} paid
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-border bg-stone-50/70 px-3 py-2">
-                      <div className="text-[11px] text-muted-foreground">Unpaid / Overdue</div>
+                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                      <div className="text-xs text-muted-foreground">Unpaid / Overdue</div>
                       <div
                         className={`mt-0.5 font-mono text-sm font-semibold tabular-nums ${
                           currentPeriodSummary.overdueCount > 0
-                            ? 'text-red-700'
-                            : 'text-amber-700'
+                            ? 'text-destructive'
+                            : 'text-warning'
                         }`}
                       >
                         {formatIDR(currentPeriodSummary.outstandingAmount)}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {currentPeriodSummary.unpaidCount} unpaid · {currentPeriodSummary.overdueCount}{' '}
                         overdue
                       </div>
@@ -408,23 +408,27 @@ export default function OverviewPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>Collection progress</span>
                       <span className="font-mono tabular-nums text-foreground">
                         {currentPeriodSummary.collectionRatePct}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-emerald-600 transition-all"
-                        style={{ width: `${currentPeriodSummary.collectionRatePct}%` }}
+                        className="progress-fill h-full rounded-full bg-success transition-all"
+                        style={
+                          {
+                            '--progress': `${currentPeriodSummary.collectionRatePct}%`,
+                          } as React.CSSProperties
+                        }
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              <Button variant="outline" size="sm" className="w-full bg-card" asChild>
+              <Button variant="outline" size="sm" className="w-full" asChild>
                 <Link href="/payments">
                   {currentPeriodSummary.overdueCount > 0
                     ? `Review ${currentPeriodSummary.overdueCount} overdue bill${currentPeriodSummary.overdueCount === 1 ? '' : 's'}`

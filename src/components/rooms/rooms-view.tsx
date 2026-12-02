@@ -159,7 +159,7 @@ export function RoomsView() {
           header: 'Room',
           cell: (info) => (
             <div className="flex items-center gap-2">
-              <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-stone-50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+              <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
                 {info.getValue()}
               </span>
             </div>
@@ -198,7 +198,7 @@ export function RoomsView() {
                   <div className="font-mono text-xs font-semibold tabular-nums text-foreground">
                     {formatIDR(total)}
                   </div>
-                  <div className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <div className="font-mono text-xs tabular-nums text-muted-foreground">
                     {addonsTotal > 0
                       ? `Base ${formatIDR(row.pricePerMonth)} + ${formatIDR(addonsTotal)}`
                       : 'Base rate'}
@@ -232,13 +232,13 @@ export function RoomsView() {
             return (
               <div className="flex max-w-[220px] flex-wrap items-center gap-1">
                 {activeAddons.map((item) => (
-                  <Badge key={item.assignment.$id} variant="outline" className="text-[11px]">
+                  <Badge key={item.assignment.$id} variant="outline" size="xs">
                     {item.name}
                     {item.isCustomPrice ? ' *' : ''}
                   </Badge>
                 ))}
                 {pausedCount > 0 ? (
-                  <span className="text-[11px] text-muted-foreground">+{pausedCount} paused</span>
+                  <span className="text-xs text-muted-foreground">+{pausedCount} paused</span>
                 ) : null}
               </div>
             );
@@ -253,10 +253,10 @@ export function RoomsView() {
                 <span
                   className={
                     status === 'occupied'
-                      ? 'size-1.5 rounded-full bg-emerald-600'
+                      ? 'size-1.5 rounded-full bg-success'
                       : status === 'maintenance'
-                        ? 'size-1.5 rounded-full bg-amber-600'
-                        : 'size-1.5 rounded-full bg-stone-400'
+                        ? 'size-1.5 rounded-full bg-warning'
+                        : 'size-1.5 rounded-full bg-muted-foreground'
                   }
                 />
                 {ROOM_STATUS_LABELS[status]}
@@ -275,7 +275,7 @@ export function RoomsView() {
                   {row.facilities || <span className="text-muted-foreground">—</span>}
                 </div>
                 {row.note ? (
-                  <div className="truncate text-[11px] text-muted-foreground">{row.note}</div>
+                  <div className="truncate text-xs text-muted-foreground">{row.note}</div>
                 ) : null}
               </div>
             );
@@ -289,18 +289,16 @@ export function RoomsView() {
             return (
               <div className="flex items-center justify-end gap-1">
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-teal-800 hover:bg-teal-50 hover:text-teal-900"
+                  variant="ghost-brand"
+                  size="xs"
                   onClick={() => setManagingAddonsRoomId(row.$id)}
                 >
                   <PackagePlus className="size-3.5" />
                   <span className="sr-only sm:not-sr-only">Add-ons</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-600 hover:text-stone-900"
+                  variant="ghost-muted"
+                  size="xs"
                   onClick={() => {
                     setEditingRoom(row);
                     setFormOpen(true);
@@ -310,9 +308,8 @@ export function RoomsView() {
                   <span className="sr-only sm:not-sr-only">Edit</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  variant="ghost-destructive"
+                  size="icon-sm"
                   onClick={() => setDeletingRoom(row)}
                 >
                   <Trash2 className="size-3.5" />
@@ -384,17 +381,17 @@ export function RoomsView() {
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Occupied</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
             {occupiedCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Vacant</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-stone-700">{emptyCount}</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">{emptyCount}</div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Maintenance</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-amber-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
             {maintenanceCount}
           </div>
         </div>
@@ -409,7 +406,7 @@ export function RoomsView() {
               placeholder="Search room number or facilities..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              leadingIcon
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -463,7 +460,7 @@ export function RoomsView() {
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <DoorOpen className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
@@ -492,7 +489,7 @@ export function RoomsView() {
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  <TableRow key={headerGroup.id} interactive={false}>
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       return (

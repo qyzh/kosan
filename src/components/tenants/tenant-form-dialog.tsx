@@ -276,7 +276,7 @@ export function TenantFormDialog({
         {submitError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
           >
             {submitError}
           </div>
@@ -363,7 +363,7 @@ export function TenantFormDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Links via <code className="font-mono">tenants.room → rooms</code>.
               </p>
               {errors.room ? <p className="text-xs text-destructive">{errors.room}</p> : null}
@@ -439,10 +439,10 @@ export function TenantFormDialog({
             </div>
           </div>
 
-          <div className="space-y-2.5 rounded-lg border border-border bg-stone-50/70 p-3.5">
+          <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="tenant-id-scan">ID Scan (KTP / Passport)</Label>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-800">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
                 <ShieldCheck className="size-3" />
                 kos-admin only
               </span>
@@ -460,13 +460,12 @@ export function TenantFormDialog({
             ) : null}
 
             {removeExistingIdScan && !selectedIdFile ? (
-              <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div className="flex items-center justify-between rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
                 <span>Current ID scan will be removed when you save.</span>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
+                  size="xs"
                   onClick={() => setRemoveExistingIdScan(false)}
                   disabled={isPending}
                 >
@@ -482,7 +481,7 @@ export function TenantFormDialog({
                 accept={KOS_FILE_ACCEPT}
                 onChange={handleIdFileChange}
                 disabled={isPending}
-                className="bg-card text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                inputSize="sm"
               />
               {selectedIdFile ? (
                 <Button
@@ -499,12 +498,12 @@ export function TenantFormDialog({
             </div>
 
             {selectedIdFile ? (
-              <p className="flex items-center gap-1.5 text-[11px] text-teal-800">
+              <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
                 <Paperclip className="size-3" />
                 Ready to upload: {selectedIdFile.name} ({Math.round(selectedIdFile.size / 1024)} KB)
               </p>
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
                 <code className="font-mono">kos-files</code> (never public).
               </p>
@@ -512,17 +511,18 @@ export function TenantFormDialog({
             {idScanError ? <p className="text-xs text-destructive">{idScanError}</p> : null}
           </div>
 
-          <div className="space-y-1.5 rounded-lg border border-border bg-stone-50/70 p-3.5">
+          <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3.5">
             <Label htmlFor="tenant-user-id">Appwrite User ID (Portal Access)</Label>
             <Input
               id="tenant-user-id"
-              className="bg-card font-mono text-xs"
+              inputSize="sm"
+              font="mono"
               placeholder="Optional — paste user $id from Auth > Users or tenant's unlinked screen"
               value={values.userId}
               onChange={(e) => setValues((prev) => ({ ...prev, userId: e.target.value }))}
               disabled={isPending}
             />
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               When set, grants <code className="font-mono">Role.user(userId)</code> read access to
               this row so the resident can sign into <code className="font-mono">/portal</code> and
               submit tickets for their room.
@@ -534,13 +534,14 @@ export function TenantFormDialog({
                 <Label htmlFor="tenant-login-id">Login User ID (handle#123)</Label>
                 <Input
                   id="tenant-login-id"
-                  className="bg-card font-mono text-xs"
+                  inputSize="sm"
+                  font="mono"
                   placeholder="Optional — e.g. budi#482 (override handle and 3-digit tag)"
                   value={values.loginId}
                   onChange={(e) => setValues((prev) => ({ ...prev, loginId: e.target.value }))}
                   disabled={isPending}
                 />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Optional admin override. Leave blank to keep the user&apos;s auto-generated{' '}
                   <code className="font-mono">handle#123</code>.
                 </p>

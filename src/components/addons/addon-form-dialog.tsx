@@ -121,7 +121,7 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
         {submitError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
           >
             {submitError}
           </div>
@@ -153,7 +153,7 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
               onChange={(e) => setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }))}
               disabled={isPending}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Rooms can optionally override this rate per room assignment.
             </p>
             {errors.pricePerMonth ? (
@@ -176,7 +176,7 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
             ) : null}
           </div>
 
-          <label className="flex items-start gap-3 rounded-lg border border-border bg-stone-50/70 p-3 cursor-pointer">
+          <label className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 cursor-pointer">
             <input
               type="checkbox"
               checked={values.isActive}

@@ -16,7 +16,7 @@ export function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
-      className={cn('fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-[2px]', className)}
+      className={cn('fixed inset-0 z-50 bg-overlay backdrop-blur-xs', className)}
       {...props}
     />
   );

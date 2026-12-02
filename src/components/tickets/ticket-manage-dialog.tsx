@@ -141,7 +141,7 @@ export function TicketManageDialog({
             {ticket ? <TicketStatusBadge status={ticket.status} /> : null}
             {ticket ? <TicketPriorityBadge priority={ticket.priority} /> : null}
           </div>
-          <DialogTitle className="pt-1">{ticket?.title}</DialogTitle>
+          <DialogTitle className="mt-1">{ticket?.title}</DialogTitle>
           <DialogDescription>
             {roomLabel ? `Room ${roomLabel}` : 'No room linked'}
             {tenantData ? ` · ${tenantData.name} (${tenantData.phone})` : ''}
@@ -151,7 +151,7 @@ export function TicketManageDialog({
 
         {ticket ? (
           <div className="space-y-4">
-            <div className="rounded-lg border border-border bg-stone-50/70 p-3.5 text-sm text-foreground whitespace-pre-wrap">
+            <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-sm text-foreground whitespace-pre-wrap">
               {ticket.description}
             </div>
 
@@ -171,7 +171,7 @@ export function TicketManageDialog({
             {submitError ? (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
               >
                 {submitError}
               </div>

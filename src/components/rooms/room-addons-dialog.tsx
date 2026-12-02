@@ -247,7 +247,7 @@ export function RoomAddonsDialog({
         </DialogHeader>
 
         {/* Live rent breakdown */}
-        <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-stone-50/90 p-3 text-xs">
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-muted/50 p-3 text-xs">
           <div>
             <div className="text-muted-foreground">Base rent</div>
             <div className="mt-0.5 font-mono font-medium tabular-nums text-foreground">
@@ -256,7 +256,7 @@ export function RoomAddonsDialog({
           </div>
           <div>
             <div className="text-muted-foreground">Active add-ons</div>
-            <div className="mt-0.5 font-mono font-medium tabular-nums text-teal-800">
+            <div className="mt-0.5 font-mono font-medium tabular-nums text-brand-foreground">
               + {formatIDR(pricing.addonsTotal)}
             </div>
           </div>
@@ -303,7 +303,7 @@ export function RoomAddonsDialog({
                                 : 'Paused'}
                           </Badge>
                           {item.isCustomPrice ? (
-                            <Badge variant="outline" className="text-[11px]">
+                            <Badge variant="outline" size="xs">
                               Custom price
                             </Badge>
                           ) : null}
@@ -314,7 +314,7 @@ export function RoomAddonsDialog({
                             {formatIDR(item.unitPrice)}/mo
                           </span>
                           {item.isCustomPrice && item.addon ? (
-                            <span className="font-mono text-[11px]">
+                            <span className="font-mono text-xs">
                               (Catalog: {formatIDR(item.addon.pricePerMonth)})
                             </span>
                           ) : null}
@@ -328,8 +328,7 @@ export function RoomAddonsDialog({
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
+                          size="xs"
                           disabled={isBusy}
                           onClick={() => void handleToggleAssignment(item)}
                         >
@@ -343,9 +342,8 @@ export function RoomAddonsDialog({
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-stone-600 hover:text-stone-900"
+                          variant="ghost-muted"
+                          size="xs"
                           disabled={isBusy}
                           onClick={() =>
                             isEditingRow ? setEditingItemId(null) : startInlineEdit(item)
@@ -356,9 +354,8 @@ export function RoomAddonsDialog({
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                          variant="ghost-destructive"
+                          size="xs"
                           disabled={isBusy}
                           onClick={() => void handleRemoveAssignment(item)}
                           aria-label={`Remove ${item.name}`}
@@ -395,7 +392,7 @@ export function RoomAddonsDialog({
                               value={editCustomPrice}
                               onChange={(e) => setEditCustomPrice(e.target.value)}
                               disabled={isBusy}
-                              className="h-8 text-xs"
+                              inputSize="sm"
                             />
                           </div>
                           <div className="space-y-1">
@@ -411,7 +408,7 @@ export function RoomAddonsDialog({
                               value={editNotes}
                               onChange={(e) => setEditNotes(e.target.value)}
                               disabled={isBusy}
-                              className="h-8 text-xs"
+                              inputSize="sm"
                             />
                           </div>
                         </div>
@@ -419,8 +416,7 @@ export function RoomAddonsDialog({
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
-                            className="h-7 text-xs"
+                            size="xs"
                             onClick={() => setEditingItemId(null)}
                             disabled={isBusy}
                           >
@@ -428,8 +424,7 @@ export function RoomAddonsDialog({
                           </Button>
                           <Button
                             type="button"
-                            size="sm"
-                            className="h-7 text-xs"
+                            size="xs"
                             onClick={() => void handleSaveInlineEdit(item)}
                             disabled={isBusy}
                           >
@@ -455,7 +450,7 @@ export function RoomAddonsDialog({
             </h3>
             <Link
               href="/addons"
-              className="text-xs font-medium text-teal-800 hover:underline"
+              className="text-xs font-medium text-brand-foreground hover:underline"
               onClick={() => onOpenChange(false)}
             >
               Manage catalog
@@ -465,14 +460,14 @@ export function RoomAddonsDialog({
           {submitError ? (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
             >
               {submitError}
             </div>
           ) : null}
 
           {availableAddons.length === 0 ? (
-            <p className="rounded-lg border border-border bg-stone-50/70 px-3 py-2.5 text-xs text-muted-foreground">
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
               {addons.length === 0
                 ? 'No add-ons exist in the catalog yet. Create one on the Add-ons page first.'
                 : 'All active catalog add-ons are already assigned to this room.'}
@@ -539,7 +534,7 @@ export function RoomAddonsDialog({
                   {errors.notes ? <p className="text-xs text-destructive">{errors.notes}</p> : null}
                 </div>
 
-                <label className="flex h-9 items-center gap-2 rounded-md border border-border bg-stone-50/70 px-3 text-xs cursor-pointer">
+                <label className="flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-xs cursor-pointer">
                   <input
                     type="checkbox"
                     checked={values.isActive}

@@ -217,12 +217,12 @@ export function PaymentDetailDialog({
           <div className="flex flex-wrap items-center gap-2 pr-6">
             <PaymentStatusBadge status={previewStatus} daysOverdue={daysOverdue} />
             {payment ? (
-              <span className="rounded-md border border-border bg-stone-50 px-2 py-0.5 font-mono text-xs text-foreground">
+              <span className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-foreground">
                 {payment.period} · {formatPeriodLabel(payment.period)}
               </span>
             ) : null}
           </div>
-          <DialogTitle className="pt-1">
+          <DialogTitle className="mt-1">
             {tenantData?.name ?? 'Payment Detail'}
             {roomNumber ? ` · Room ${roomNumber}` : ''}
           </DialogTitle>
@@ -234,7 +234,7 @@ export function PaymentDetailDialog({
         {payment ? (
           <div className="space-y-4">
             {/* Immutable billing snapshot */}
-            <div className="rounded-lg border border-border bg-stone-50/80 p-3.5">
+            <div className="rounded-lg border border-border bg-muted/50 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -252,7 +252,7 @@ export function PaymentDetailDialog({
                   </div>
                 </div>
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Status is derived strictly from <code className="font-mono">dueDate</code> vs{' '}
                 <code className="font-mono">paidDate</code>. Snapshot amount is never recalculated
                 after billing.
@@ -262,7 +262,7 @@ export function PaymentDetailDialog({
             {submitError ? (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
               >
                 {submitError}
               </div>
@@ -284,7 +284,7 @@ export function PaymentDetailDialog({
                               method: prev.method || 'transfer',
                             }))
                           }
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline cursor-pointer"
                           disabled={isPending}
                         >
                           <CalendarCheck2 className="size-3" />
@@ -294,7 +294,7 @@ export function PaymentDetailDialog({
                         <button
                           type="button"
                           onClick={() => setValues((prev) => ({ ...prev, paidDate: '' }))}
-                          className="text-[11px] font-medium text-stone-600 hover:text-stone-900 hover:underline cursor-pointer"
+                          className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline cursor-pointer"
                           disabled={isPending}
                         >
                           Clear paid date
@@ -347,10 +347,10 @@ export function PaymentDetailDialog({
                 </div>
               </div>
 
-              <div className="space-y-2.5 rounded-lg border border-border bg-stone-50/70 p-3.5">
+              <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="manage-proof-file">Transfer Proof</Label>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-800">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
                     <ShieldCheck className="size-3" />
                     kos-admin only
                   </span>
@@ -368,13 +368,12 @@ export function PaymentDetailDialog({
                 ) : null}
 
                 {removeExistingProof && !selectedProofFile ? (
-                  <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <div className="flex items-center justify-between rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
                     <span>Current transfer proof will be removed when you save.</span>
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
-                      className="h-6 px-2 text-xs"
+                      size="xs"
                       onClick={() => setRemoveExistingProof(false)}
                       disabled={isPending}
                     >
@@ -390,7 +389,7 @@ export function PaymentDetailDialog({
                     accept={KOS_FILE_ACCEPT}
                     onChange={handleFileChange}
                     disabled={isPending}
-                    className="bg-card text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                    inputSize="sm"
                   />
                   {selectedProofFile ? (
                     <Button
@@ -407,13 +406,13 @@ export function PaymentDetailDialog({
                 </div>
 
                 {selectedProofFile ? (
-                  <p className="flex items-center gap-1.5 text-[11px] text-teal-800">
+                  <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
                     <Paperclip className="size-3" />
                     Ready to upload: {selectedProofFile.name} (
                     {Math.round(selectedProofFile.size / 1024)} KB)
                   </p>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
                     <code className="font-mono">kos-files</code>.
                   </p>

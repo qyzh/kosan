@@ -267,7 +267,7 @@ export function PaymentCreateDialog({
         {submitError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
           >
             {submitError}
           </div>
@@ -310,7 +310,7 @@ export function PaymentCreateDialog({
               <Input
                 id="bill-period"
                 placeholder="2026-11"
-                className="font-mono"
+                font="mono"
                 value={values.period}
                 onChange={(e) => handlePeriodChange(e.target.value)}
                 disabled={createPayment.isPending}
@@ -320,11 +320,11 @@ export function PaymentCreateDialog({
           </div>
 
           {duplicatePayment ? (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+            <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning-foreground">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 <p className="font-medium">Duplicate period blocked</p>
-                <p className="text-amber-800">
+                <p className="text-warning-foreground">
                   {selectedContext.tenant?.name} already has a bill of{' '}
                   <span className="font-mono font-medium">
                     {formatIDR(duplicatePayment.amount)}
@@ -337,12 +337,12 @@ export function PaymentCreateDialog({
 
           {/* Pricing breakdown preview */}
           {selectedContext.room && selectedContext.pricing ? (
-            <div className="space-y-2 rounded-lg border border-border bg-stone-50/80 p-3.5 text-xs">
+            <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-foreground">
                   Room {selectedContext.room.number} Rate Breakdown
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Lock className="size-3" />
                   Saved as snapshot
                 </span>
@@ -366,7 +366,7 @@ export function PaymentCreateDialog({
                   </div>
                 ))}
                 {selectedContext.pricing.activeAddons.length === 0 ? (
-                  <div className="text-[11px] italic">No active room add-ons.</div>
+                  <div className="text-xs italic">No active room add-ons.</div>
                 ) : null}
                 <div className="flex items-center justify-between border-t border-border pt-1.5 font-semibold text-foreground">
                   <span>Computed monthly total</span>
@@ -377,7 +377,7 @@ export function PaymentCreateDialog({
               </div>
             </div>
           ) : selectedContext.tenant ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800">
+            <div className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
               This tenant has no room assigned yet. Enter the bill amount manually below.
             </div>
           ) : null}
@@ -398,7 +398,7 @@ export function PaymentCreateDialog({
                         amount: String(selectedContext.pricing!.totalMonthlyPrice),
                       }));
                     }}
-                    className="text-[11px] font-medium text-teal-700 hover:underline cursor-pointer"
+                    className="text-xs font-medium text-brand hover:underline cursor-pointer"
                   >
                     Use calculated ({formatIDR(selectedContext.pricing.totalMonthlyPrice)})
                   </button>
@@ -410,7 +410,7 @@ export function PaymentCreateDialog({
                 inputMode="numeric"
                 min={1}
                 step={1000}
-                className="font-mono"
+                font="mono"
                 value={values.amount}
                 onChange={(e) => {
                   setAmountTouched(true);
@@ -451,7 +451,7 @@ export function PaymentCreateDialog({
                         method: prev.method || 'transfer',
                       }))
                     }
-                    className="text-[11px] font-medium text-teal-700 hover:underline cursor-pointer"
+                    className="text-xs font-medium text-brand hover:underline cursor-pointer"
                   >
                     Paid today
                   </button>

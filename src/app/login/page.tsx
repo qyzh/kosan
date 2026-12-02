@@ -80,7 +80,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-stone-900 text-stone-50 shadow-sm">
+          <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <Building2 className="size-5" />
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">Kosan Desk</h1>
@@ -100,7 +100,7 @@ export default function LoginPage() {
 
           <CardContent className="space-y-4">
             {status === 'misconfigured' ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-foreground">
                 Missing <code className="font-mono">NEXT_PUBLIC_APPWRITE_ENDPOINT</code> or{' '}
                 <code className="font-mono">NEXT_PUBLIC_APPWRITE_PROJECT_ID</code>. Update{' '}
                 <code className="font-mono">.env</code> and restart the server.
@@ -110,7 +110,7 @@ export default function LoginPage() {
             {formError ? (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
               >
                 {formError}
               </div>

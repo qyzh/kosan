@@ -23,7 +23,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   if (status === 'loading' || status === 'unauthenticated' || status === 'tenant') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4">
-        <Loader2 className="size-6 animate-spin text-teal-700" />
+        <Loader2 className="size-6 animate-spin text-brand" />
         <p className="text-sm text-muted-foreground">
           {status === 'loading'
             ? 'Verifying session and access...'
@@ -38,9 +38,9 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
   if (status === 'misconfigured') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md border-amber-200">
+        <Card tone="warning" className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
               <AlertTriangle className="size-5" />
             </div>
             <CardTitle>Appwrite Client Not Configured</CardTitle>
@@ -50,9 +50,11 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
               <code className="font-mono text-xs">.env</code> file, then restart the Next.js server.
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Refer to <code className="font-mono">.env.example</code> for public browser configuration.
-            Never place <code className="font-mono">APPWRITE_API_KEY</code> in client variables.
+          <CardContent className="text-xs">
+            <p className="text-muted-foreground">
+              Refer to <code className="font-mono">.env.example</code> for public browser configuration.
+              Never place <code className="font-mono">APPWRITE_API_KEY</code> in client variables.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -68,7 +70,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
               <AlertTriangle className="size-5" />
             </div>
             <CardTitle>Connection Error</CardTitle>

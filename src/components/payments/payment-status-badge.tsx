@@ -16,10 +16,10 @@ export function PaymentStatusBadge({
 
   const dotClass =
     status === 'paid'
-      ? 'bg-emerald-600'
+      ? 'bg-success'
       : status === 'overdue'
-        ? 'bg-red-600'
-        : 'bg-amber-600';
+        ? 'bg-destructive'
+        : 'bg-warning';
 
   return (
     <Badge variant={variant}>

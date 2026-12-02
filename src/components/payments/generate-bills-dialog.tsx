@@ -115,9 +115,11 @@ export function GenerateBillsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CalendarPlus className="size-4 text-teal-700" />
-            Generate Monthly Bills
+          <DialogTitle>
+            <span className="flex items-center gap-2">
+              <CalendarPlus className="size-4 text-brand" />
+              Generate Monthly Bills
+            </span>
           </DialogTitle>
           <DialogDescription>
             Idempotently create rent bills for active tenants not yet billed in the selected
@@ -128,7 +130,7 @@ export function GenerateBillsDialog({
         {submitError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
           >
             {submitError}
           </div>
@@ -141,7 +143,7 @@ export function GenerateBillsDialog({
               <Input
                 id="batch-period"
                 placeholder="2026-11"
-                className="font-mono"
+                font="mono"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
                 disabled={generateBills.isPending}
@@ -175,20 +177,20 @@ export function GenerateBillsDialog({
           {plan ? (
             <>
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg border border-border bg-stone-50/70 px-3.5 py-2.5">
-                  <div className="text-[11px] text-muted-foreground">Ready to bill</div>
-                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-teal-800">
+                <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
+                  <div className="text-xs text-muted-foreground">Ready to bill</div>
+                  <div className="mt-0.5 text-lg font-semibold tabular-nums text-brand-foreground">
                     {plan.candidates.length}
                   </div>
                 </div>
-                <div className="rounded-lg border border-border bg-stone-50/70 px-3.5 py-2.5">
-                  <div className="text-[11px] text-muted-foreground">Already billed</div>
+                <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
+                  <div className="text-xs text-muted-foreground">Already billed</div>
                   <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
                     {plan.skippedAlreadyBilled.length}
                   </div>
                 </div>
-                <div className="rounded-lg border border-border bg-stone-50/70 px-3.5 py-2.5">
-                  <div className="text-[11px] text-muted-foreground">Total new amount</div>
+                <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
+                  <div className="text-xs text-muted-foreground">Total new amount</div>
                   <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
                     {formatIDR(totalNewBillingAmount)}
                   </div>
@@ -196,8 +198,8 @@ export function GenerateBillsDialog({
               </div>
 
               {plan.candidates.length === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900">
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-700" />
+                <div className="flex items-center gap-2.5 rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-xs text-success-foreground">
+                  <CheckCircle2 className="size-4 shrink-0 text-success" />
                   <span>
                     All eligible active tenants already have a bill for{' '}
                     <span className="font-mono font-semibold">{plan.period}</span>. Nothing new to
@@ -213,17 +215,17 @@ export function GenerateBillsDialog({
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex min-w-8 justify-center rounded border border-border bg-stone-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold">
+                          <span className="inline-flex min-w-8 justify-center rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-semibold">
                             {item.room.number}
                           </span>
                           <span className="truncate font-medium text-foreground">
                             {item.tenant.name}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           <span>Base {formatIDR(item.pricing.basePrice)}</span>
                           {item.pricing.activeAddons.map((addon) => (
-                            <Badge key={addon.addonId} variant="neutral" className="px-1.5 py-0 text-[10px]">
+                            <Badge key={addon.addonId} variant="neutral" size="xs">
                               + {addon.name} ({formatIDR(addon.unitPrice)})
                             </Badge>
                           ))}
@@ -233,7 +235,7 @@ export function GenerateBillsDialog({
                         <div className="font-mono font-semibold tabular-nums text-foreground">
                           {formatIDR(item.pricing.totalMonthlyPrice)}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           Due {formatDate(item.dueDate)}
                         </div>
                       </div>
@@ -243,8 +245,8 @@ export function GenerateBillsDialog({
               )}
 
               {plan.skippedMissingRoom.length > 0 ? (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-                  <Info className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
+                <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+                  <Info className="mt-0.5 size-3.5 shrink-0 text-warning" />
                   <span>
                     Skipped {plan.skippedMissingRoom.length} active tenant
                     {plan.skippedMissingRoom.length === 1 ? '' : 's'} without an assigned room:{' '}

@@ -3,6 +3,7 @@ name: Branch & CI Guard
 on:
   pull_request:
     branches: [main, dev]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main, dev]
 
@@ -12,6 +13,15 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - name: Validate PR title (Conventional Commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! [[ "$PR_TITLE" =~ ^(feat|fix|chore|refactor|docs|test|style|perf|ci|build)(\([a-z0-9._/-]+\))?!?:[[:space:]].+ ]]; then
+            echo "::error::PR title must follow Conventional Commits (e.g. 'feat(auth): add login'). Got '$PR_TITLE'."
+            exit 1
+          fi
+
       - name: Validate PR targeting main
         if: github.base_ref == 'main'
         run: |

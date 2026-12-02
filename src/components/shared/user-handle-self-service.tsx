@@ -44,13 +44,12 @@ function CopyLoginIdButton({ loginId }: { loginId: string }) {
     <Button
       type="button"
       variant="outline"
-      size="sm"
-      className="h-7 px-2 text-xs"
+      size="xs"
       onClick={handleCopy}
     >
       {copied ? (
         <>
-          <Check className="size-3 text-emerald-600" />
+          <Check className="size-3 text-success" />
           Copied
         </>
       ) : (
@@ -111,9 +110,9 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-stone-50/80 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-medium text-muted-foreground">Current User ID</div>
+          <div className="text-xs font-medium text-muted-foreground">Current User ID</div>
           <div className="truncate font-mono text-sm font-semibold text-foreground">
             {userHandle?.loginId ?? 'Provisioning after setup...'}
           </div>
@@ -129,13 +128,14 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
           <div className="flex items-center gap-1.5">
             <Input
               id="self-service-handle"
-              className="h-9 font-mono text-xs"
+              inputSize="default"
+              font="mono"
               placeholder="e.g. budi.kos"
               value={handleBase}
               onChange={(e) => setHandleBase(e.target.value)}
               disabled={updateOwnHandle.isPending}
             />
-            <span className="shrink-0 rounded-md border border-border bg-stone-50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
+            <span className="shrink-0 rounded-md border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
               #{keepTag && parsedCurrent ? parsedCurrent.tag : '???'}
             </span>
           </div>
@@ -146,7 +146,7 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
-              className="size-3.5 rounded border-border accent-stone-900"
+              className="size-3.5 rounded border-border accent-primary"
               checked={!keepTag}
               onChange={(e) => setKeepTag(!e.target.checked)}
               disabled={updateOwnHandle.isPending}
@@ -177,9 +177,11 @@ export function MyUserIdCard() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <AtSign className="size-4 text-teal-700" />
-          My User ID
+        <CardTitle className="text-base">
+          <span className="flex items-center gap-2">
+            <AtSign className="size-4 text-brand" />
+            My User ID
+          </span>
         </CardTitle>
         <CardDescription>
           Use this <code className="font-mono text-xs">handle#123</code> instead of your email on
@@ -202,13 +204,13 @@ export function AdminUserIdBadgeDialog() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-2 flex w-full items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-stone-100 cursor-pointer"
+        className="mt-2 flex w-full items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-muted cursor-pointer"
         title="View or customize your login User ID"
       >
-        <span className="truncate font-mono text-[11px] font-medium text-foreground">
+        <span className="truncate font-mono text-xs font-medium text-foreground">
           {userHandle?.loginId ?? 'Set User ID'}
         </span>
-        <Badge variant="neutral" className="shrink-0 px-1.5 py-0 text-[10px]">
+        <Badge variant="neutral" size="xs" className="shrink-0">
           User ID
         </Badge>
       </button>
