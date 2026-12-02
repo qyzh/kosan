@@ -1,0 +1,59 @@
+name: Branch & CI Guard
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+
+jobs:
+  branch-policy:
+    name: Enforce Branch Policy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR targeting main
+        if: github.base_ref == 'main'
+        run: |
+          if [[ "${{ github.head_ref }}" != "dev" && "${{ github.head_ref }}" != hotfix/* ]]; then
+            echo "::error::Only 'dev' or 'hotfix/*' branches may merge into 'main'. Received '${{ github.head_ref }}'."
+            exit 1
+          fi
+
+      - name: Validate PR targeting dev
+        if: github.base_ref == 'dev'
+        run: |
+          case "${{ github.head_ref }}" in
+            feature/*|fix/*|hotfix/*|chore/*|refactor/*|docs/*)
+              ;;
+            *)
+              echo "::error::Branch '${{ github.head_ref }}' is not allowed into 'dev'. Use feature/*, fix/*, hotfix/*, chore/*, refactor/*, or docs/*."
+              exit 1
+              ;;
+          esac
+
+  checks:
+    name: Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: node --test tests/*.test.mjs
+
+      - name: Build
+        run: npm run build
