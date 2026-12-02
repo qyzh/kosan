@@ -11,15 +11,15 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
   if (status === 'open') {
     return (
       <Badge variant="warning">
-        <span className="size-1.5 rounded-full bg-amber-600" />
+        <span className="size-1.5 rounded-full bg-warning" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );
   }
   if (status === 'in_progress') {
     return (
-      <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-800">
-        <span className="size-1.5 rounded-full bg-sky-600" />
+      <Badge variant="info">
+        <span className="size-1.5 rounded-full bg-info" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );
@@ -27,14 +27,14 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
   if (status === 'resolved') {
     return (
       <Badge variant="success">
-        <span className="size-1.5 rounded-full bg-emerald-600" />
+        <span className="size-1.5 rounded-full bg-success" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );
   }
   return (
     <Badge variant="neutral">
-      <span className="size-1.5 rounded-full bg-stone-500" />
+      <span className="size-1.5 rounded-full bg-muted-foreground" />
       {TICKET_STATUS_LABELS[status]}
     </Badge>
   );
@@ -61,7 +61,7 @@ export function TicketCategoryBadge({ category }: { category: TicketCategory }) 
           : MessageSquare;
 
   return (
-    <Badge variant="outline" className="font-normal">
+    <Badge variant="outline" weight="normal">
       <Icon className="size-3 text-muted-foreground" />
       {TICKET_CATEGORY_LABELS[category]}
     </Badge>

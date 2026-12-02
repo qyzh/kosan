@@ -218,14 +218,14 @@ export function TenantPortalView() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-stone-900 text-stone-50">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Building2 className="size-4" />
             </div>
             <div>
               <span className="text-sm font-semibold tracking-tight text-foreground">
                 Kosan Desk
               </span>
-              <span className="ml-2 hidden rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-800 sm:inline-block">
+              <span className="ml-2 hidden rounded-full bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground sm:inline-block">
                 Resident Portal
               </span>
             </div>
@@ -236,7 +236,7 @@ export function TenantPortalView() {
               <div className="text-xs font-medium text-foreground">
                 {tenantProfile?.name || user?.name}
               </div>
-              <div className="font-mono text-[11px] text-muted-foreground">{user?.email}</div>
+              <div className="font-mono text-xs text-muted-foreground">{user?.email}</div>
             </div>
             <Button
               variant="outline"
@@ -256,7 +256,7 @@ export function TenantPortalView() {
         <Card>
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-stone-50 text-teal-800">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/50 text-brand-foreground">
                 <DoorOpen className="size-5" />
               </div>
               <div className="space-y-1">
@@ -281,11 +281,11 @@ export function TenantPortalView() {
             {tenantProfile ? (
               <div className="flex flex-wrap gap-4 border-t border-border pt-3 text-xs text-muted-foreground sm:border-t-0 sm:pt-0">
                 <div className="flex items-center gap-1.5">
-                  <Phone className="size-3.5 text-stone-500" />
+                  <Phone className="size-3.5 text-muted-foreground" />
                   <span className="font-mono text-foreground">{tenantProfile.phone}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="size-3.5 text-stone-500" />
+                  <Calendar className="size-3.5 text-muted-foreground" />
                   <span>
                     Since {formatDate(tenantProfile.moveInDate)} · Due day{' '}
                     <span className="font-mono text-foreground">{tenantProfile.dueDay}</span>
@@ -302,9 +302,11 @@ export function TenantPortalView() {
           {/* New Ticket Form */}
           <Card className="lg:col-span-2 h-fit">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Plus className="size-4 text-teal-700" />
-                New Ticket
+              <CardTitle className="text-base">
+                <span className="flex items-center gap-2">
+                  <Plus className="size-4 text-brand" />
+                  New Ticket
+                </span>
               </CardTitle>
               <CardDescription>
                 Report broken items, ask for replacements, or request a duplicate room key.
@@ -314,7 +316,7 @@ export function TenantPortalView() {
               {submitError ? (
                 <div
                   role="alert"
-                  className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+                  className="mb-4 rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
                 >
                   {submitError}
                 </div>
@@ -420,7 +422,7 @@ export function TenantPortalView() {
                       accept={TICKET_ATTACHMENT_ACCEPT}
                       onChange={handleFileChange}
                       disabled={isSubmitting}
-                      className="text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                      inputSize="sm"
                     />
                     {selectedFile ? (
                       <Button
@@ -436,12 +438,12 @@ export function TenantPortalView() {
                     ) : null}
                   </div>
                   {selectedFile ? (
-                    <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Paperclip className="size-3" />
                       {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
                     </p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Only you and kos admins can view it.
                     </p>
                   )}
@@ -466,7 +468,7 @@ export function TenantPortalView() {
 
           {/* My Tickets List */}
           <Card className="lg:col-span-3">
-            <CardHeader className="flex flex-col gap-3 space-y-0 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <CardHeader bordered className="flex flex-col gap-3 space-y-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="text-base">My Tickets</CardTitle>
                 <CardDescription>
@@ -475,7 +477,7 @@ export function TenantPortalView() {
               </div>
               <div className="flex items-center gap-2">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-8 w-[140px] text-xs">
+                  <SelectTrigger size="sm" className="w-[140px]">
                     <SelectValue placeholder="All statuses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -489,8 +491,7 @@ export function TenantPortalView() {
                 </Select>
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-8"
+                  size="icon-sm"
                   onClick={() => void myTicketsQuery.refetch()}
                   disabled={myTicketsQuery.isFetching}
                 >
@@ -519,7 +520,7 @@ export function TenantPortalView() {
                 </div>
               ) : filteredTickets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <Wrench className="size-5" />
                   </div>
                   <p className="text-sm font-medium text-foreground">
@@ -544,7 +545,7 @@ export function TenantPortalView() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <TicketCategoryBadge category={ticket.category} />
                             <TicketPriorityBadge priority={ticket.priority} />
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               · {formatDateTime(ticket.$createdAt)}
                             </span>
                           </div>
@@ -552,7 +553,7 @@ export function TenantPortalView() {
                         <TicketStatusBadge status={ticket.status} />
                       </div>
 
-                      <p className="text-xs leading-relaxed text-stone-700 whitespace-pre-wrap">
+                      <p className="text-xs leading-relaxed text-secondary-foreground whitespace-pre-wrap">
                         {ticket.description}
                       </p>
 
@@ -561,18 +562,18 @@ export function TenantPortalView() {
                       ) : null}
 
                       {ticket.adminNotes || ticket.resolvedAt ? (
-                        <div className="rounded-md border border-teal-200/80 bg-teal-50/50 px-3 py-2.5 text-xs space-y-1">
-                          <div className="flex items-center gap-1.5 font-medium text-teal-900">
+                        <div className="rounded-md border border-brand-border bg-brand-subtle/60 px-3 py-2.5 text-xs space-y-1">
+                          <div className="flex items-center gap-1.5 font-medium text-brand-foreground">
                             <MessageSquareText className="size-3.5" />
                             Admin Response
                           </div>
                           {ticket.adminNotes ? (
-                            <p className="text-teal-950/90 whitespace-pre-wrap">
+                            <p className="text-brand-foreground whitespace-pre-wrap">
                               {ticket.adminNotes}
                             </p>
                           ) : null}
                           {ticket.resolvedAt ? (
-                            <p className="text-[11px] text-teal-800">
+                            <p className="text-xs text-brand-foreground">
                               Marked {TICKET_STATUS_LABELS[ticket.status].toLowerCase()} on{' '}
                               {formatDateTime(ticket.resolvedAt)}
                             </p>

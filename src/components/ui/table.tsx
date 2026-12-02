@@ -20,7 +20,7 @@ export function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn('border-b border-border bg-stone-50/80 [&_tr]:border-b', className)}
+      className={cn('border-b border-border bg-muted/40 [&_tr]:border-b', className)}
       {...props}
     />
   );
@@ -52,12 +52,17 @@ export function TableFooter({
   );
 }
 
-export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
+export function TableRow({
+  className,
+  interactive = true,
+  ...props
+}: React.HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
   return (
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b border-border/80 transition-colors hover:bg-stone-50/70 data-[state=selected]:bg-muted',
+        'border-b border-border/80 transition-colors data-[state=selected]:bg-muted',
+        interactive && 'hover:bg-muted/40',
         className
       )}
       {...props}

@@ -198,21 +198,21 @@ export function PaymentsView() {
                       {tenantData?.name ?? 'Unknown tenant'}
                     </span>
                     {tenantData?.status === 'moved_out' ? (
-                      <Badge variant="neutral" className="px-1.5 py-0 text-[10px]">
+                      <Badge variant="neutral" size="xs">
                         Moved out
                       </Badge>
                     ) : null}
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     {roomNumber ? (
-                      <span className="inline-flex min-w-8 justify-center rounded border border-border bg-stone-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                      <span className="inline-flex min-w-8 justify-center rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                         {roomNumber}
                       </span>
                     ) : (
                       <span>No room</span>
                     )}
                     {tenantData?.phone ? (
-                      <span className="hidden font-mono text-[11px] sm:inline">
+                      <span className="hidden font-mono text-xs sm:inline">
                         · {tenantData.phone}
                       </span>
                     ) : null}
@@ -229,7 +229,7 @@ export function PaymentsView() {
             return (
               <div>
                 <div className="font-mono text-xs font-medium text-foreground">{period}</div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {formatPeriodLabel(period)}
                 </div>
               </div>
@@ -253,7 +253,7 @@ export function PaymentsView() {
               <div className="space-y-0.5 text-xs tabular-nums">
                 <div className="text-foreground">{formatDate(info.getValue())}</div>
                 {daysOverdue > 0 ? (
-                  <div className="text-[11px] font-medium text-red-700">
+                  <div className="text-xs font-medium text-destructive">
                     {daysOverdue}d overdue
                   </div>
                 ) : null}
@@ -273,7 +273,7 @@ export function PaymentsView() {
               <div className="space-y-0.5 text-xs tabular-nums">
                 <div className="text-foreground">{formatDate(row.paidDate)}</div>
                 {row.method ? (
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {PAYMENT_METHOD_LABELS[row.method]}
                   </div>
                 ) : null}
@@ -309,7 +309,7 @@ export function PaymentsView() {
               <button
                 type="button"
                 onClick={() => setManagingPayment(row)}
-                className="inline-flex items-center gap-1 rounded border border-teal-200 bg-teal-50/80 px-2 py-0.5 text-[11px] font-medium text-teal-800 transition-colors hover:bg-teal-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand-border/40 cursor-pointer"
               >
                 <FileCheck2 className="size-3" />
                 Proof
@@ -327,17 +327,15 @@ export function PaymentsView() {
               <div className="flex items-center justify-end gap-1">
                 <Button
                   variant={status === 'paid' ? 'ghost' : 'outline'}
-                  size="sm"
-                  className="h-8 px-2.5 text-xs"
+                  size="xs"
                   onClick={() => setManagingPayment(row)}
                 >
                   <SlidersHorizontal className="size-3.5" />
                   <span>{status === 'paid' ? 'Detail' : 'Mark paid'}</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  variant="ghost-destructive"
+                  size="icon-sm"
                   onClick={() => setDeletingPayment(row)}
                 >
                   <Trash2 className="size-3.5" />
@@ -416,7 +414,7 @@ export function PaymentsView() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Total Billed ({periodHeading})</span>
-              <CreditCard className="size-4 text-stone-500" />
+              <CreditCard className="size-4 text-muted-foreground" />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-28" />
@@ -437,13 +435,13 @@ export function PaymentsView() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Collected</span>
-              <CheckCircle2 className="size-4 text-emerald-700" />
+              <CheckCircle2 className="size-4 text-success" />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-28" />
             ) : (
               <>
-                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-700">
+                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-success">
                   {formatIDR(kpiSummary.collectedAmount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -458,13 +456,13 @@ export function PaymentsView() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Outstanding</span>
-              <Clock className="size-4 text-amber-700" />
+              <Clock className="size-4 text-warning" />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-28" />
             ) : (
               <>
-                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-amber-700">
+                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-warning">
                   {formatIDR(kpiSummary.outstandingAmount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -481,7 +479,7 @@ export function PaymentsView() {
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Overdue</span>
               <AlertTriangle
-                className={`size-4 ${kpiSummary.overdueCount > 0 ? 'text-red-700' : 'text-stone-400'}`}
+                className={`size-4 ${kpiSummary.overdueCount > 0 ? 'text-destructive' : 'text-muted-foreground'}`}
               />
             </div>
             {isLoading ? (
@@ -490,7 +488,7 @@ export function PaymentsView() {
               <>
                 <div
                   className={`mt-1 text-xl font-semibold tabular-nums ${
-                    kpiSummary.overdueCount > 0 ? 'text-red-700' : 'text-foreground'
+                    kpiSummary.overdueCount > 0 ? 'text-destructive' : 'text-foreground'
                   }`}
                 >
                   {kpiSummary.overdueCount}
@@ -515,7 +513,7 @@ export function PaymentsView() {
               placeholder="Search tenant, room, period, or note..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              leadingIcon
             />
           </div>
 
@@ -570,7 +568,7 @@ export function PaymentsView() {
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <CreditCard className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
@@ -600,7 +598,7 @@ export function PaymentsView() {
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  <TableRow key={headerGroup.id} interactive={false}>
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       return (

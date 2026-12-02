@@ -65,9 +65,9 @@ export function UnlinkedAccountScreen() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md border-amber-200/80">
+      <Card tone="warning" className="w-full max-w-md">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
             <Link2Off className="size-5" />
           </div>
           <CardTitle>Account Not Linked Yet</CardTitle>
@@ -77,9 +77,9 @@ export function UnlinkedAccountScreen() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4 text-sm text-muted-foreground">
-          <div className="rounded-lg border border-border bg-stone-50 px-3.5 py-2.5">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+        <CardContent className="space-y-4 text-sm">
+          <div className="rounded-lg border border-border bg-muted/50 px-3.5 py-2.5">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
               Signed in as
             </div>
             <div className="mt-0.5 font-medium text-foreground">
@@ -94,14 +94,13 @@ export function UnlinkedAccountScreen() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="h-7 px-2.5 text-xs"
+                size="xs"
                 onClick={handleCopyUserId}
                 disabled={!user?.$id}
               >
                 {copied ? (
                   <>
-                    <Check className="size-3.5 text-emerald-700" />
+                    <Check className="size-3.5 text-success" />
                     Copied
                   </>
                 ) : (
@@ -112,10 +111,10 @@ export function UnlinkedAccountScreen() {
                 )}
               </Button>
             </div>
-            <div className="mt-2 select-all break-all rounded-md bg-stone-100 px-2.5 py-2 font-mono text-xs text-foreground">
+            <div className="mt-2 select-all break-all rounded-md bg-muted px-2.5 py-2 font-mono text-xs text-foreground">
               {user?.$id ?? '—'}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               Share this ID with your kos admin. Once linked in the Tenants dashboard, click{' '}
               <span className="font-medium text-foreground">Re-check access</span>.
             </p>

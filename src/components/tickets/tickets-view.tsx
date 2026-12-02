@@ -163,7 +163,7 @@ export function TicketsView() {
                   </button>
                   {row.attachmentFileId ? (
                     <Paperclip
-                      className="size-3.5 shrink-0 text-teal-700"
+                      className="size-3.5 shrink-0 text-brand"
                       aria-label="Has attachment"
                     />
                   ) : null}
@@ -186,7 +186,7 @@ export function TicketsView() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     {roomNumber ? (
-                      <span className="inline-flex min-w-8 justify-center rounded-md border border-border bg-stone-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
+                      <span className="inline-flex min-w-8 justify-center rounded-md border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                         {roomNumber}
                       </span>
                     ) : (
@@ -230,18 +230,16 @@ export function TicketsView() {
             return (
               <div className="flex items-center justify-end gap-1">
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-600 hover:text-stone-900"
+                  variant="ghost-muted"
+                  size="xs"
                   onClick={() => setManagingTicket(row)}
                 >
                   <SlidersHorizontal className="size-3.5" />
                   <span className="sr-only sm:not-sr-only">Manage</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  variant="ghost-destructive"
+                  size="icon-sm"
                   onClick={() => setDeletingTicket(row)}
                 >
                   <Trash2 className="size-3.5" />
@@ -307,19 +305,19 @@ export function TicketsView() {
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Open</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-amber-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
             {openCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">In progress</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-sky-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-info">
             {inProgressCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Resolved / Closed</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
             {resolvedCount}
           </div>
         </div>
@@ -334,7 +332,7 @@ export function TicketsView() {
               placeholder="Search title, room, resident, or notes..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              leadingIcon
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -388,7 +386,7 @@ export function TicketsView() {
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <Wrench className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
@@ -410,7 +408,7 @@ export function TicketsView() {
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  <TableRow key={headerGroup.id} interactive={false}>
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       return (

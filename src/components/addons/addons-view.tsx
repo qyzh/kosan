@@ -190,13 +190,13 @@ export function AddonsView() {
                   {roomNumbers.slice(0, 4).map((num) => (
                     <span
                       key={num}
-                      className="inline-flex min-w-7 justify-center rounded border border-border bg-stone-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground"
+                      className="inline-flex min-w-7 justify-center rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-medium text-foreground"
                     >
                       {num}
                     </span>
                   ))}
                   {roomNumbers.length > 4 ? (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       +{roomNumbers.length - 4} more
                     </span>
                   ) : null}
@@ -217,18 +217,17 @@ export function AddonsView() {
                 <Badge variant={active ? 'success' : 'neutral'}>
                   <span
                     className={
-                      active ? 'size-1.5 rounded-full bg-emerald-600' : 'size-1.5 rounded-full bg-stone-400'
+                      active ? 'size-1.5 rounded-full bg-success' : 'size-1.5 rounded-full bg-muted-foreground'
                     }
                   />
                   {active ? 'Active' : 'Inactive'}
                 </Badge>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="ghost-muted"
+                  size="xs"
                   disabled={isToggling}
                   onClick={() => void handleToggleActive(row)}
-                  className="h-7 px-2 text-xs text-stone-600 hover:text-stone-900"
                   aria-label={`${active ? 'Deactivate' : 'Activate'} ${row.name}`}
                 >
                   {isToggling ? (
@@ -251,9 +250,8 @@ export function AddonsView() {
             return (
               <div className="flex items-center justify-end gap-1">
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-600 hover:text-stone-900"
+                  variant="ghost-muted"
+                  size="xs"
                   onClick={() => {
                     setEditingAddon(row);
                     setFormOpen(true);
@@ -263,9 +261,8 @@ export function AddonsView() {
                   <span className="sr-only sm:not-sr-only">Edit</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  variant="ghost-destructive"
+                  size="icon-sm"
                   onClick={() => setDeletingAddon(row)}
                 >
                   <Trash2 className="size-3.5" />
@@ -337,19 +334,19 @@ export function AddonsView() {
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Active</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
             {activeCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Inactive</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-stone-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">
             {inactiveCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Active room links</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-teal-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-brand">
             {activeAssignmentsCount}
           </div>
         </div>
@@ -364,7 +361,7 @@ export function AddonsView() {
               placeholder="Search add-on name or description..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              leadingIcon
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -401,7 +398,7 @@ export function AddonsView() {
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <PackagePlus className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
@@ -430,7 +427,7 @@ export function AddonsView() {
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  <TableRow key={headerGroup.id} interactive={false}>
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       return (

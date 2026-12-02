@@ -12,15 +12,23 @@ const buttonVariants = cva(
         destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90',
         outline:
           'border border-input bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+        'outline-destructive':
+          'border border-destructive-border bg-card text-destructive shadow-xs hover:bg-destructive-subtle',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
+        'ghost-muted': 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        'ghost-destructive':
+          'text-destructive hover:bg-destructive-subtle hover:text-destructive',
+        'ghost-brand': 'text-brand-foreground hover:bg-brand-subtle hover:text-brand-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-9 px-4 py-2',
         sm: 'h-8 rounded-md px-3 text-xs',
+        xs: 'h-7 rounded-md px-2 text-xs',
         lg: 'h-10 rounded-md px-5',
         icon: 'h-9 w-9',
+        'icon-sm': 'h-8 w-8',
       },
     },
     defaultVariants: {

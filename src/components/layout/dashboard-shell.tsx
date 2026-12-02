@@ -62,7 +62,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-stone-900 text-stone-50 shadow-xs">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
           <Building2 className="size-4" />
         </div>
         <div className="min-w-0">
@@ -87,8 +87,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                 active
-                  ? 'bg-stone-900 text-stone-50 shadow-xs'
-                  : 'text-stone-600 hover:bg-stone-200/60 hover:text-stone-900'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground'
               )}
             >
               <span className="flex items-center gap-2.5">
@@ -101,22 +101,22 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className="p-3">
-        <div className="rounded-lg border border-border bg-stone-50/90 p-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-teal-800">
+        <div className="rounded-lg border border-border bg-muted/50 p-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-brand-foreground">
             <ShieldCheck className="size-3.5 shrink-0" />
             <span className="truncate">{adminTeam?.name || APPWRITE_CONFIG.adminTeamId}</span>
           </div>
           <div className="mt-1.5 truncate text-xs font-medium text-foreground">
             {user?.name || 'Admin'}
           </div>
-          <div className="truncate font-mono text-[11px] text-muted-foreground">
+          <div className="truncate font-mono text-xs text-muted-foreground">
             {user?.email}
           </div>
           <AdminUserIdBadgeDialog />
           <Button
             variant="outline"
             size="sm"
-            className="mt-3 w-full justify-center bg-card"
+            className="mt-3 w-full"
             onClick={handleLogout}
             disabled={signingOut}
           >
@@ -139,7 +139,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
-            className="fixed inset-0 bg-stone-950/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-overlay backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card shadow-xl">
@@ -173,7 +173,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </Button>
             <div className="flex items-center gap-2 text-sm">
               <span className="font-semibold text-foreground lg:hidden">Kosan Desk</span>
-              <Badge variant="neutral" className="hidden sm:inline-flex font-mono text-[11px]">
+              <Badge variant="neutral" font="mono" className="hidden sm:inline-flex">
                 db:{APPWRITE_CONFIG.databaseId}
               </Badge>
             </div>
