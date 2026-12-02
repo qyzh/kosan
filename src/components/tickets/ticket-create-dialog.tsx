@@ -229,7 +229,7 @@ export function TicketCreateDialog({
         {submitError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
           >
             {submitError}
           </div>
@@ -375,7 +375,7 @@ export function TicketCreateDialog({
                 accept={TICKET_ATTACHMENT_ACCEPT}
                 onChange={handleFileChange}
                 disabled={isPending}
-                className="text-xs file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-foreground"
+                inputSize="sm"
               />
               {selectedFile ? (
                 <Button
@@ -391,12 +391,12 @@ export function TicketCreateDialog({
               ) : null}
             </div>
             {selectedFile ? (
-              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Paperclip className="size-3" />
                 {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
               </p>
             ) : (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
                 <code className="font-mono">kos-files</code>.
               </p>

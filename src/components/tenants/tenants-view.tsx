@@ -132,12 +132,12 @@ export function TenantsView() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-medium text-foreground">{row.name}</span>
                   {row.userId ? (
-                    <Badge variant="outline" className="px-1.5 py-0 font-mono text-[10px] text-teal-800 border-teal-200 bg-teal-50/70">
+                    <Badge variant="brand" size="xs" font="mono">
                       Portal linked
                     </Badge>
                   ) : null}
                   {userHandle?.loginId ? (
-                    <Badge variant="neutral" className="px-1.5 py-0 font-mono text-[10px]">
+                    <Badge variant="neutral" size="xs" font="mono">
                       {userHandle.loginId}
                     </Badge>
                   ) : null}
@@ -159,7 +159,7 @@ export function TenantsView() {
               }
               return (
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex min-w-9 justify-center rounded-md border border-border bg-stone-50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+                  <span className="inline-flex min-w-9 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
                     {roomInfo.number}
                   </span>
                   {roomInfo.type ? (
@@ -181,14 +181,14 @@ export function TenantsView() {
               <div className="space-y-0.5">
                 <div className="font-mono text-xs text-foreground">{row.phone}</div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     NIK {row.idNumber}
                   </span>
                   {row.idScanFileId ? (
                     <button
                       type="button"
                       onClick={() => setPreviewingIdTenant(row)}
-                      className="inline-flex items-center gap-1 rounded border border-teal-200 bg-teal-50/80 px-1.5 py-0.5 text-[10px] font-medium text-teal-800 transition-colors hover:bg-teal-100 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-1.5 py-0.5 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand-border/40 cursor-pointer"
                     >
                       <FileCheck2 className="size-2.5" />
                       ID Scan
@@ -230,8 +230,8 @@ export function TenantsView() {
                 <span
                   className={
                     status === 'active'
-                      ? 'size-1.5 rounded-full bg-emerald-600'
-                      : 'size-1.5 rounded-full bg-stone-400'
+                      ? 'size-1.5 rounded-full bg-success'
+                      : 'size-1.5 rounded-full bg-muted-foreground'
                   }
                 />
                 {TENANT_STATUS_LABELS[status]}
@@ -247,9 +247,8 @@ export function TenantsView() {
             return (
               <div className="flex items-center justify-end gap-1">
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-600 hover:text-stone-900"
+                  variant="ghost-muted"
+                  size="xs"
                   onClick={() => {
                     setEditingTenant(row);
                     setFormOpen(true);
@@ -259,9 +258,8 @@ export function TenantsView() {
                   <span className="sr-only sm:not-sr-only">Edit</span>
                 </Button>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2 text-stone-500 hover:bg-red-50 hover:text-red-700"
+                  variant="ghost-destructive"
+                  size="icon-sm"
                   onClick={() => setDeletingTenant(row)}
                 >
                   <Trash2 className="size-3.5" />
@@ -334,19 +332,19 @@ export function TenantsView() {
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Active tenants</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
             {activeCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Moved out</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-stone-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">
             {movedOutCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Active without room</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-amber-700">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
             {unassignedCount}
           </div>
         </div>
@@ -361,7 +359,7 @@ export function TenantsView() {
               placeholder="Search name, phone, NIK, origin, or room..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              leadingIcon
             />
           </div>
           <div className="flex items-center gap-2">
@@ -401,7 +399,7 @@ export function TenantsView() {
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <Users className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
@@ -430,7 +428,7 @@ export function TenantsView() {
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  <TableRow key={headerGroup.id} interactive={false}>
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       return (

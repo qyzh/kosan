@@ -1,24 +1,52 @@
 import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+const cardVariants = cva(
+  'rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
+  {
+    variants: {
+      tone: {
+        default: 'border-border',
+        warning: 'border-warning-border',
+        brand: 'border-brand-border',
+        info: 'border-info-border',
+        destructive: 'border-destructive-border',
+      },
+    },
+    defaultVariants: {
+      tone: 'default',
+    },
+  }
+);
+
+export interface CardProps
+  extends React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof cardVariants> {}
+
+export function Card({ className, tone, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        'rounded-xl border border-border bg-card text-card-foreground shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
-        className
-      )}
+      className={cn(cardVariants({ tone }), className)}
       {...props}
     />
   );
 }
 
-export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function CardHeader({
+  className,
+  bordered = false,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { bordered?: boolean }) {
   return (
     <div
       data-slot="card-header"
-      className={cn('flex flex-col space-y-1.5 p-5', className)}
+      className={cn(
+        'flex flex-col space-y-1.5 p-5',
+        bordered && 'border-b border-border',
+        className
+      )}
       {...props}
     />
   );

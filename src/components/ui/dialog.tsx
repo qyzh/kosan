@@ -18,7 +18,7 @@ export function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-[2px] transition-opacity',
+        'fixed inset-0 z-50 bg-overlay backdrop-blur-xs transition-opacity',
         className
       )}
       {...props}

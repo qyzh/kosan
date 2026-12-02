@@ -73,7 +73,7 @@ export function DeleteAddonDialog({
         {isAssigned ? (
           <div
             role="alert"
-            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+            className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning-foreground"
           >
             Currently assigned to {assignedRoomNumbers.length} room
             {assignedRoomNumbers.length === 1 ? '' : 's'} ({assignedRoomNumbers.join(', ')}).
@@ -84,7 +84,7 @@ export function DeleteAddonDialog({
         {errorMsg ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
           >
             {errorMsg}
           </div>
