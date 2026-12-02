@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { CalendarCheck2, Loader2, Lock, Paperclip, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useUpdatePayment } from '@/hooks/use-payments';
 import {
   deleteKosFile,
@@ -77,6 +78,8 @@ export function PaymentDetailDialog({
   tenantsById,
   roomsById,
 }: PaymentDetailDialogProps) {
+  const { capabilities } = useAuth();
+  const canRemoveProof = capabilities.canRemoveStoredFiles;
   const updatePayment = useUpdatePayment();
 
   const [values, setValues] = React.useState<PaymentManageFormValues>(() => toFormValues(payment));
@@ -197,14 +200,14 @@ export function PaymentDetailDialog({
         },
       });
 
-      if (existingProofFileId && existingProofFileId !== nextProofFileId) {
+      if (canRemoveProof && existingProofFileId && existingProofFileId !== nextProofFileId) {
         void deleteKosFile(existingProofFileId).catch(() => undefined);
       }
 
       toast.success('Payment updated.');
       onOpenChange(false);
     } catch (error) {
-      if (uploadedNewFileId) {
+      if (canRemoveProof && uploadedNewFileId) {
         void deleteKosFile(uploadedNewFileId).catch(() => undefined);
       }
       setSubmitError(
@@ -355,7 +358,7 @@ export function PaymentDetailDialog({
                   <Label htmlFor="manage-proof-file">Transfer Proof</Label>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
                     <ShieldCheck className="size-3" />
-                    kos-admin only
+                    kos-admin &amp; kos-staff
                   </span>
                 </div>
 
@@ -364,7 +367,7 @@ export function PaymentDetailDialog({
                     fileId={payment.proofFileId}
                     fallbackLabel="Transfer proof"
                     alt="Payment transfer proof"
-                    onRemove={() => setRemoveExistingProof(true)}
+                    onRemove={canRemoveProof ? () => setRemoveExistingProof(true) : undefined}
                     removeLabel="Remove proof"
                     removing={isPending}
                   />

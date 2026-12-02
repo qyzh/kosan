@@ -37,7 +37,7 @@ const NAV_ITEMS = [
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, adminTeam, logout } = useAuth();
+  const { user, adminTeam, staffTeam, capabilities, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
 
@@ -104,10 +104,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="rounded-lg border border-border bg-muted/50 p-3">
           <div className="flex items-center gap-1.5 text-xs font-medium text-brand-foreground">
             <ShieldCheck className="size-3.5 shrink-0" />
-            <span className="truncate">{adminTeam?.name || APPWRITE_CONFIG.adminTeamId}</span>
+            <span className="truncate">
+              {capabilities.isStaff
+                ? staffTeam?.name || 'Penjaga Kos'
+                : adminTeam?.name || APPWRITE_CONFIG.adminTeamId}
+            </span>
           </div>
           <div className="mt-1.5 truncate text-xs font-medium text-foreground">
-            {user?.name || 'Admin'}
+            {user?.name || (capabilities.isStaff ? 'Penjaga Kos' : 'Admin')}
           </div>
           <div className="truncate font-mono text-xs text-muted-foreground">
             {user?.email}

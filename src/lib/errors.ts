@@ -168,7 +168,7 @@ export function parseAppError(
           kind: 'NO_ACCESS',
           title: 'No file access',
           message: 'You do not have permission to access private storage (kos-files).',
-          actionHint: 'Sign in again or confirm your kos-admin team membership.',
+          actionHint: 'Sign in again or confirm your kos-admin or kos-staff team membership.',
           isNoAccess: true,
         };
       }
@@ -190,7 +190,7 @@ export function parseAppError(
           context === 'storage'
             ? 'Access denied to private storage bucket (kos-files).'
             : 'Your account does not have permission for this dashboard action.',
-        actionHint: 'Ensure your account belongs to the kos-admin team.',
+        actionHint: 'Ensure your account belongs to the required kos-admin or kos-staff team.',
         isNoAccess: true,
       };
     }

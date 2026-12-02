@@ -10,6 +10,7 @@ import { Client, Storage, TablesDB, Teams, Permission, Role } from 'node-appwrit
 
 const DB_ID = 'kosan';
 const TEAM_ID = 'kos-admin';
+const STAFF_TEAM_ID = 'kos-staff';
 const BUCKET_ID = 'kos-files';
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB
 const ALLOWED_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'];
@@ -48,8 +49,22 @@ const tablePermissions = () => [
   Permission.delete(Role.team(TEAM_ID)),
 ];
 
+const staffReadTablePermissions = () => [
+  ...tablePermissions(),
+  Permission.read(Role.team(STAFF_TEAM_ID)),
+];
+
+const staffReadUpdateTablePermissions = () => [
+  ...tablePermissions(),
+  Permission.read(Role.team(STAFF_TEAM_ID)),
+  Permission.update(Role.team(STAFF_TEAM_ID)),
+];
+
 const ticketTablePermissions = () => [
   ...tablePermissions(),
+  Permission.read(Role.team(STAFF_TEAM_ID)),
+  Permission.create(Role.team(STAFF_TEAM_ID)),
+  Permission.update(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.users()),
 ];
 
@@ -63,6 +78,8 @@ const bucketPermissions = () => [
   Permission.create(Role.team(TEAM_ID)),
   Permission.update(Role.team(TEAM_ID)),
   Permission.delete(Role.team(TEAM_ID)),
+  Permission.read(Role.team(STAFF_TEAM_ID)),
+  Permission.create(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.users()),
 ];
 
@@ -71,6 +88,7 @@ const tables = [
   {
     id: 'rooms',
     name: 'Kamar',
+    permissions: staffReadUpdateTablePermissions(),
     columns: [
       { key: 'number', type: 'varchar', size: 16, required: true },
       { key: 'floor', type: 'integer', required: false },
@@ -86,6 +104,7 @@ const tables = [
     id: 'tenants',
     name: 'Penghuni',
     rowSecurity: true,
+    permissions: staffReadTablePermissions(),
     columns: [
       { key: 'name', type: 'varchar', size: 100, required: true },
       { key: 'phone', type: 'varchar', size: 20, required: true },
@@ -108,6 +127,7 @@ const tables = [
   {
     id: 'payments',
     name: 'Pembayaran',
+    permissions: staffReadUpdateTablePermissions(),
     columns: [
       { key: 'period', type: 'varchar', size: 7, required: true },
       { key: 'amount', type: 'integer', required: true },
@@ -125,6 +145,7 @@ const tables = [
   {
     id: 'addons',
     name: 'Add-ons',
+    permissions: staffReadTablePermissions(),
     columns: [
       { key: 'name', type: 'varchar', size: 100, required: true },
       { key: 'description', type: 'text', required: false },
@@ -139,6 +160,7 @@ const tables = [
   {
     id: 'room_addons',
     name: 'Add-on Kamar',
+    permissions: staffReadTablePermissions(),
     columns: [
       { key: 'pairKey', type: 'varchar', size: 80, required: false },
       { key: 'isActive', type: 'boolean', required: false, default: true },
@@ -410,6 +432,14 @@ try {
 } catch (e) {
   if (!isCode(e, 409)) throw e; // sudah ada -> aman dijalankan ulang
   console.log(`Team ${TEAM_ID} sudah ada.`);
+}
+
+try {
+  await teams.create({ teamId: STAFF_TEAM_ID, name: 'Penjaga Kos' });
+  console.log(`Team ${STAFF_TEAM_ID} dibuat.`);
+} catch (e) {
+  if (!isCode(e, 409)) throw e;
+  console.log(`Team ${STAFF_TEAM_ID} sudah ada.`);
 }
 
 try {

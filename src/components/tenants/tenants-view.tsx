@@ -20,6 +20,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useRooms } from '@/hooks/use-rooms';
 import { useTenants } from '@/hooks/use-tenants';
 import { useUserHandles } from '@/hooks/use-user-handles';
@@ -74,6 +75,8 @@ const EMPTY_TENANTS: TenantRow[] = [];
 const EMPTY_ROOMS: RoomRow[] = [];
 
 export function TenantsView() {
+  const { capabilities } = useAuth();
+  const canManageTenants = capabilities.canManageTenants;
   const tenantsQuery = useTenants();
   const roomsQuery = useRooms();
   const userHandlesQuery = useUserHandles();
@@ -239,38 +242,42 @@ export function TenantsView() {
             );
           },
         }),
-        columnHelper.display({
-          id: 'actions',
-          header: () => <span className="sr-only">Actions</span>,
-          cell: (info) => {
-            const row = info.row.original;
-            return (
-              <div className="flex items-center justify-end gap-1">
-                <Button
-                  variant="ghost-muted"
-                  size="xs"
-                  onClick={() => {
-                    setEditingTenant(row);
-                    setFormOpen(true);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                  <span className="sr-only sm:not-sr-only">Edit</span>
-                </Button>
-                <Button
-                  variant="ghost-destructive"
-                  size="icon-sm"
-                  onClick={() => setDeletingTenant(row)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete</span>
-                </Button>
-              </div>
-            );
-          },
-        }),
+        ...(canManageTenants
+          ? [
+              columnHelper.display({
+                id: 'actions',
+                header: () => <span className="sr-only">Actions</span>,
+                cell: (info) => {
+                  const row = info.row.original;
+                  return (
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost-muted"
+                        size="xs"
+                        onClick={() => {
+                          setEditingTenant(row);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                        <span className="sr-only sm:not-sr-only">Edit</span>
+                      </Button>
+                      <Button
+                        variant="ghost-destructive"
+                        size="icon-sm"
+                        onClick={() => setDeletingTenant(row)}
+                      >
+                        <Trash2 className="size-3.5" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </div>
+                  );
+                },
+              }),
+            ]
+          : []),
       ]),
-    [roomsById]
+    [canManageTenants, roomsById]
   );
 
   const table = useTable({
@@ -311,16 +318,18 @@ export function TenantsView() {
             />
             Refresh
           </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditingTenant(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="size-4" />
-            Add tenant
-          </Button>
+          {canManageTenants ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingTenant(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="size-4" />
+              Add tenant
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -410,7 +419,7 @@ export function TenantsView() {
                   ? 'Add a tenant and link them to one of your rooms.'
                   : 'Try clearing your search term or switching the status filter.'}
               </p>
-              {tenants.length === 0 ? (
+              {tenants.length === 0 && canManageTenants ? (
                 <Button
                   size="sm"
                   className="mt-2"
@@ -491,7 +500,7 @@ export function TenantsView() {
             <DialogTitle>ID Scan — {previewingIdTenant?.name}</DialogTitle>
             <DialogDescription>
               NIK {previewingIdTenant?.idNumber} · Stored in private bucket{' '}
-              <code className="font-mono text-xs">kos-files</code> (kos-admin only).
+              <code className="font-mono text-xs">kos-files</code> (kos-admin &amp; kos-staff).
             </DialogDescription>
           </DialogHeader>
           {previewingIdTenant?.idScanFileId ? (

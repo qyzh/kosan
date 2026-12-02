@@ -51,14 +51,16 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
             <CardTitle>No Access to Admin Dashboard</CardTitle>
             <CardDescription>
               You are signed in as a resident ({user?.email || user?.name || 'tenant account'}).
-              Only members of the <code className="font-mono text-xs">kos-admin</code> team can
-              open the admin dashboard.
+              Only members of the <code className="font-mono text-xs">kos-admin</code> or{' '}
+              <code className="font-mono text-xs">kos-staff</code> team can open the operations
+              dashboard.
             </CardDescription>
           </CardHeader>
           <CardContent className="text-xs">
             <p className="text-muted-foreground">
-              If you are an admin, sign out and sign in with your admin account, or ask a team owner
-              to add your account to <code className="font-mono">kos-admin</code>.
+              If you are an admin or Penjaga Kos, sign out and sign in with your staff account, or
+              ask a team owner to add your account to <code className="font-mono">kos-admin</code>{' '}
+              or <code className="font-mono">kos-staff</code>.
             </p>
           </CardContent>
           <CardFooter className="flex justify-between gap-2">

@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useAddons, useUpdateAddon } from '@/hooks/use-addons';
 import { useRoomAddons } from '@/hooks/use-room-addons';
 import { useRooms } from '@/hooks/use-rooms';
@@ -69,6 +70,8 @@ const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
 const EMPTY_ROOMS: RoomRow[] = [];
 
 export function AddonsView() {
+  const { capabilities } = useAuth();
+  const canManageAddons = capabilities.canManageAddons;
   const addonsQuery = useAddons();
   const roomAddonsQuery = useRoomAddons();
   const roomsQuery = useRooms();
@@ -222,58 +225,64 @@ export function AddonsView() {
                   />
                   {active ? 'Active' : 'Inactive'}
                 </Badge>
-                <Button
-                  type="button"
-                  variant="ghost-muted"
-                  size="xs"
-                  disabled={isToggling}
-                  onClick={() => void handleToggleActive(row)}
-                  aria-label={`${active ? 'Deactivate' : 'Activate'} ${row.name}`}
-                >
-                  {isToggling ? (
-                    <Loader2 className="size-3 animate-spin" />
-                  ) : active ? (
-                    'Disable'
-                  ) : (
-                    'Enable'
-                  )}
-                </Button>
+                {canManageAddons ? (
+                  <Button
+                    type="button"
+                    variant="ghost-muted"
+                    size="xs"
+                    disabled={isToggling}
+                    onClick={() => void handleToggleActive(row)}
+                    aria-label={`${active ? 'Deactivate' : 'Activate'} ${row.name}`}
+                  >
+                    {isToggling ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : active ? (
+                      'Disable'
+                    ) : (
+                      'Enable'
+                    )}
+                  </Button>
+                ) : null}
               </div>
             );
           },
         }),
-        columnHelper.display({
-          id: 'actions',
-          header: () => <span className="sr-only">Actions</span>,
-          cell: (info) => {
-            const row = info.row.original;
-            return (
-              <div className="flex items-center justify-end gap-1">
-                <Button
-                  variant="ghost-muted"
-                  size="xs"
-                  onClick={() => {
-                    setEditingAddon(row);
-                    setFormOpen(true);
-                  }}
-                >
-                  <Pencil className="size-3.5" />
-                  <span className="sr-only sm:not-sr-only">Edit</span>
-                </Button>
-                <Button
-                  variant="ghost-destructive"
-                  size="icon-sm"
-                  onClick={() => setDeletingAddon(row)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete</span>
-                </Button>
-              </div>
-            );
-          },
-        }),
+        ...(canManageAddons
+          ? [
+              columnHelper.display({
+                id: 'actions',
+                header: () => <span className="sr-only">Actions</span>,
+                cell: (info) => {
+                  const row = info.row.original;
+                  return (
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost-muted"
+                        size="xs"
+                        onClick={() => {
+                          setEditingAddon(row);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                        <span className="sr-only sm:not-sr-only">Edit</span>
+                      </Button>
+                      <Button
+                        variant="ghost-destructive"
+                        size="icon-sm"
+                        onClick={() => setDeletingAddon(row)}
+                      >
+                        <Trash2 className="size-3.5" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </div>
+                  );
+                },
+              }),
+            ]
+          : []),
       ]),
-    [assignedRoomsByAddonId, handleToggleActive, togglingId]
+    [assignedRoomsByAddonId, canManageAddons, handleToggleActive, togglingId]
   );
 
   const table = useTable({
@@ -313,16 +322,18 @@ export function AddonsView() {
             <RefreshCw className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditingAddon(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="size-4" />
-            Add add-on
-          </Button>
+          {canManageAddons ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingAddon(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="size-4" />
+              Add add-on
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -409,7 +420,7 @@ export function AddonsView() {
                   ? 'Add catalog items like Wi-Fi, laundry, or parking to assign to rooms.'
                   : 'Try adjusting your search query or status filter.'}
               </p>
-              {addons.length === 0 ? (
+              {addons.length === 0 && canManageAddons ? (
                 <Button
                   size="sm"
                   className="mt-2"

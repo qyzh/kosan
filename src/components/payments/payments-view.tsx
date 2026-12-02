@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useAddons } from '@/hooks/use-addons';
 import { usePayments } from '@/hooks/use-payments';
 import { useRoomAddons } from '@/hooks/use-room-addons';
@@ -95,6 +96,8 @@ const EMPTY_ADDONS: AddonRow[] = [];
 const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
 
 export function PaymentsView() {
+  const { capabilities } = useAuth();
+  const canCreateOrDeletePayments = capabilities.canCreateOrDeletePayments;
   const currentPeriod = React.useMemo(() => getCurrentWibPeriod(), []);
   const todayWib = React.useMemo(() => getTodayWibDateString(), []);
 
@@ -333,20 +336,22 @@ export function PaymentsView() {
                   <SlidersHorizontal className="size-3.5" />
                   <span>{status === 'paid' ? 'Detail' : 'Mark paid'}</span>
                 </Button>
-                <Button
-                  variant="ghost-destructive"
-                  size="icon-sm"
-                  onClick={() => setDeletingPayment(row)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete</span>
-                </Button>
+                {canCreateOrDeletePayments ? (
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    onClick={() => setDeletingPayment(row)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span className="sr-only">Delete</span>
+                  </Button>
+                ) : null}
               </div>
             );
           },
         }),
       ]),
-    [resolvePaymentContext, todayWib]
+    [canCreateOrDeletePayments, resolvePaymentContext, todayWib]
   );
 
   const table = useTable({
@@ -397,14 +402,18 @@ export function PaymentsView() {
             <RefreshCw className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setGenerateOpen(true)}>
-            <CalendarPlus className="size-4" />
-            Generate monthly bills
-          </Button>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" />
-            Create bill
-          </Button>
+          {canCreateOrDeletePayments ? (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setGenerateOpen(true)}>
+                <CalendarPlus className="size-4" />
+                Generate monthly bills
+              </Button>
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="size-4" />
+                Create bill
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -581,7 +590,7 @@ export function PaymentsView() {
                   ? 'Generate monthly bills for all active tenants or create an individual bill.'
                   : 'Try adjusting your period, status filter, or search query.'}
               </p>
-              {periodScopedPayments.length === 0 ? (
+              {periodScopedPayments.length === 0 && canCreateOrDeletePayments ? (
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => setGenerateOpen(true)}>
                     <CalendarPlus className="size-4" />
