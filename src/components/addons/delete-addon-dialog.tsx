@@ -4,8 +4,9 @@ import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteAddon } from '@/hooks/use-addons';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { AddonRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +30,7 @@ export function DeleteAddonDialog({
   onOpenChange,
 }: DeleteAddonDialogProps) {
   const deleteAddon = useDeleteAddon();
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (addon) setErrorMsg(null);
@@ -48,10 +49,10 @@ export function DeleteAddonDialog({
       onOpenChange(false);
     } catch (error) {
       setErrorMsg(
-        getAppwriteErrorMessage(
-          error,
-          'Could not delete add-on. Unassign it from all rooms first.'
-        )
+        parseAppError(error, {
+          context: 'addon-delete',
+          fallback: 'Could not delete add-on. Unassign it from all rooms first.',
+        })
       );
     }
   }
@@ -81,14 +82,7 @@ export function DeleteAddonDialog({
           </div>
         ) : null}
 
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
+        <FormErrorAlert error={errorMsg} />
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteAddon.isPending}>Cancel</AlertDialogCancel>

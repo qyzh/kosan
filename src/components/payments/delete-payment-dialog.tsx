@@ -5,9 +5,10 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeletePayment } from '@/hooks/use-payments';
 import { deleteKosFile } from '@/lib/api/storage';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { formatIDR } from '@/lib/format';
 import { extractTenantData, type PaymentRow, type TenantRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +32,7 @@ export function DeletePaymentDialog({
   tenantsById,
 }: DeletePaymentDialogProps) {
   const deletePayment = useDeletePayment();
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (payment) setErrorMsg(null);
@@ -52,7 +53,12 @@ export function DeletePaymentDialog({
       toast.success(`Bill for ${tenantData?.name ?? 'tenant'} (${payment.period}) deleted.`);
       onOpenChange(false);
     } catch (error) {
-      setErrorMsg(getAppwriteErrorMessage(error, 'Failed to delete payment record.'));
+      setErrorMsg(
+        parseAppError(error, {
+          context: 'payment-delete',
+          fallback: 'Failed to delete payment record.',
+        })
+      );
     }
   }
 
@@ -72,14 +78,7 @@ export function DeletePaymentDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
+        <FormErrorAlert error={errorMsg} />
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deletePayment.isPending}>Cancel</AlertDialogCancel>

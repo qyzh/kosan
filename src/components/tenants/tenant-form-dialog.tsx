@@ -11,6 +11,7 @@ import {
   uploadAdminPrivateFile,
   validateKosFile,
 } from '@/lib/api/storage';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { tenantFormSchema, type TenantFormValues } from '@/lib/schemas';
 import {
   extractRoomId,
@@ -25,7 +26,6 @@ import {
   TENANT_STATUS_LABELS,
   toDateInputValue,
 } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
 
 const UNASSIGNED_ROOM = '__unassigned__';
@@ -121,7 +122,7 @@ export function TenantFormDialog({
   const [idScanError, setIdScanError] = React.useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = React.useState(false);
   const [errors, setErrors] = React.useState<Partial<Record<keyof TenantFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -189,10 +190,10 @@ export function TenantFormDialog({
       } catch (error) {
         setUploadingFile(false);
         setSubmitError(
-          getAppwriteErrorMessage(
-            error,
-            'Failed to upload ID scan to private bucket kos-files.'
-          )
+          parseAppError(error, {
+            context: 'storage',
+            fallback: 'Failed to upload ID scan to private bucket kos-files.',
+          })
         );
         return;
       }
@@ -242,12 +243,12 @@ export function TenantFormDialog({
           });
           toast.success(`Login User ID set to ${trimmedLoginId}.`);
         } catch (handleError) {
-          setSubmitError(
-            getAppwriteErrorMessage(
-              handleError,
-              'Tenant saved, but failed to update Login User ID.'
-            )
-          );
+          const info = parseAppError(handleError, {
+            context: 'handle',
+            fallback: 'Tenant saved, but failed to update Login User ID.',
+          });
+          setErrors((prev) => ({ ...prev, loginId: info.message }));
+          setSubmitError(info);
           return;
         }
       }
@@ -257,7 +258,12 @@ export function TenantFormDialog({
       if (uploadedNewFileId) {
         void deleteKosFile(uploadedNewFileId).catch(() => undefined);
       }
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to save tenant record.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'tenant',
+          fallback: 'Failed to save tenant record.',
+        })
+      );
     }
   }
 
@@ -273,14 +279,7 @@ export function TenantFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -289,8 +288,12 @@ export function TenantFormDialog({
               <Input
                 id="tenant-name"
                 placeholder="e.g. Budi Santoso"
+                aria-invalid={Boolean(errors.name)}
                 value={values.name}
-                onChange={(e) => setValues((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, name: e.target.value }));
+                  if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.name ? <p className="text-xs text-destructive">{errors.name}</p> : null}
@@ -302,8 +305,12 @@ export function TenantFormDialog({
                 id="tenant-phone"
                 type="tel"
                 placeholder="e.g. 081234567890"
+                aria-invalid={Boolean(errors.phone)}
                 value={values.phone}
-                onChange={(e) => setValues((prev) => ({ ...prev, phone: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, phone: e.target.value }));
+                  if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.phone ? <p className="text-xs text-destructive">{errors.phone}</p> : null}
@@ -316,8 +323,12 @@ export function TenantFormDialog({
               <Input
                 id="tenant-id-number"
                 placeholder="16-digit ID number"
+                aria-invalid={Boolean(errors.idNumber)}
                 value={values.idNumber}
-                onChange={(e) => setValues((prev) => ({ ...prev, idNumber: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, idNumber: e.target.value }));
+                  if (errors.idNumber) setErrors((prev) => ({ ...prev, idNumber: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.idNumber ? (
@@ -399,8 +410,12 @@ export function TenantFormDialog({
               <Input
                 id="tenant-move-in"
                 type="date"
+                aria-invalid={Boolean(errors.moveInDate)}
                 value={values.moveInDate}
-                onChange={(e) => setValues((prev) => ({ ...prev, moveInDate: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, moveInDate: e.target.value }));
+                  if (errors.moveInDate) setErrors((prev) => ({ ...prev, moveInDate: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.moveInDate ? (
@@ -413,8 +428,12 @@ export function TenantFormDialog({
               <Input
                 id="tenant-move-out"
                 type="date"
+                aria-invalid={Boolean(errors.moveOutDate)}
                 value={values.moveOutDate}
-                onChange={(e) => setValues((prev) => ({ ...prev, moveOutDate: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, moveOutDate: e.target.value }));
+                  if (errors.moveOutDate) setErrors((prev) => ({ ...prev, moveOutDate: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.moveOutDate ? (
@@ -431,8 +450,12 @@ export function TenantFormDialog({
                 min={1}
                 max={28}
                 placeholder="1–28"
+                aria-invalid={Boolean(errors.dueDay)}
                 value={values.dueDay}
-                onChange={(e) => setValues((prev) => ({ ...prev, dueDay: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, dueDay: e.target.value }));
+                  if (errors.dueDay) setErrors((prev) => ({ ...prev, dueDay: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.dueDay ? <p className="text-xs text-destructive">{errors.dueDay}</p> : null}
@@ -536,9 +559,13 @@ export function TenantFormDialog({
                   id="tenant-login-id"
                   inputSize="sm"
                   font="mono"
+                  aria-invalid={Boolean(errors.loginId)}
                   placeholder="Optional — e.g. budi#482 (override handle and 3-digit tag)"
                   value={values.loginId}
-                  onChange={(e) => setValues((prev) => ({ ...prev, loginId: e.target.value }))}
+                  onChange={(e) => {
+                    setValues((prev) => ({ ...prev, loginId: e.target.value }));
+                    if (errors.loginId) setErrors((prev) => ({ ...prev, loginId: undefined }));
+                  }}
                   disabled={isPending}
                 />
                 <p className="text-xs leading-relaxed text-muted-foreground">

@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useUpdateOwnUserHandle } from '@/hooks/use-user-handles';
 import { isValidHandleBase, parseLoginId } from '@/lib/user-handles';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,7 +70,7 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
   const parsedCurrent = userHandle ? parseLoginId(userHandle.loginId) : null;
   const [handleBase, setHandleBase] = React.useState(parsedCurrent?.handleBase ?? '');
   const [keepTag, setKeepTag] = React.useState(true);
-  const [fieldError, setFieldError] = React.useState<string | null>(null);
+  const [fieldError, setFieldError] = React.useState<AppErrorInfo | string | null>(null);
 
   React.useEffect(() => {
     setHandleBase(parsedCurrent?.handleBase ?? '');
@@ -104,7 +105,12 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
       setKeepTag(true);
       onSaved?.();
     } catch (error) {
-      setFieldError(getAppwriteErrorMessage(error, 'Failed to update User ID.'));
+      setFieldError(
+        parseAppError(error, {
+          context: 'handle',
+          fallback: 'Failed to update User ID.',
+        })
+      );
     }
   }
 
@@ -130,16 +136,24 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
               id="self-service-handle"
               inputSize="default"
               font="mono"
+              aria-invalid={Boolean(fieldError)}
               placeholder="e.g. budi.kos"
               value={handleBase}
-              onChange={(e) => setHandleBase(e.target.value)}
+              onChange={(e) => {
+                setHandleBase(e.target.value);
+                if (fieldError) setFieldError(null);
+              }}
               disabled={updateOwnHandle.isPending}
             />
             <span className="shrink-0 rounded-md border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs text-muted-foreground">
               #{keepTag && parsedCurrent ? parsedCurrent.tag : '???'}
             </span>
           </div>
-          {fieldError ? <p className="text-xs text-destructive">{fieldError}</p> : null}
+          {typeof fieldError === 'string' ? (
+            <p className="text-xs text-destructive">{fieldError}</p>
+          ) : (
+            <FormErrorAlert error={fieldError} />
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
