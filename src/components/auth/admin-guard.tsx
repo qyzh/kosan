@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,27 +10,72 @@ import { UnlinkedAccountScreen } from './unlinked-account-screen';
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { status, errorMessage, refreshAuth } = useAuth();
+  const { status, user, errorMessage, refreshAuth, logout } = useAuth();
+  const [signingOut, setSigningOut] = React.useState(false);
 
   React.useEffect(() => {
     if (status === 'unauthenticated') {
       router.replace('/login');
-    } else if (status === 'tenant') {
-      router.replace('/portal');
     }
   }, [status, router]);
 
-  if (status === 'loading' || status === 'unauthenticated' || status === 'tenant') {
+  async function handleSwitchAccount() {
+    setSigningOut(true);
+    try {
+      await logout();
+      router.replace('/login');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  if (status === 'loading' || status === 'unauthenticated') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4">
         <Loader2 className="size-6 animate-spin text-brand" />
         <p className="text-sm text-muted-foreground">
-          {status === 'loading'
-            ? 'Verifying session and access...'
-            : status === 'tenant'
-              ? 'Redirecting to resident portal...'
-              : 'Redirecting to sign in...'}
+          {status === 'loading' ? 'Verifying session and access...' : 'Redirecting to sign in...'}
         </p>
+      </div>
+    );
+  }
+
+  if (status === 'tenant') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card tone="warning" className="w-full max-w-md">
+          <CardHeader>
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+              <ShieldAlert className="size-5" />
+            </div>
+            <CardTitle>No Access to Admin Dashboard</CardTitle>
+            <CardDescription>
+              You are signed in as a resident ({user?.email || user?.name || 'tenant account'}).
+              Only members of the <code className="font-mono text-xs">kos-admin</code> team can
+              open the admin dashboard.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-xs">
+            <p className="text-muted-foreground">
+              If you are an admin, sign out and sign in with your admin account, or ask a team owner
+              to add your account to <code className="font-mono">kos-admin</code>.
+            </p>
+          </CardContent>
+          <CardFooter className="flex justify-between gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleSwitchAccount()}
+              disabled={signingOut}
+            >
+              <LogOut className="size-3.5" />
+              {signingOut ? 'Signing out...' : 'Sign out'}
+            </Button>
+            <Button size="sm" onClick={() => router.replace('/portal')}>
+              Go to Resident Portal
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
     );
   }

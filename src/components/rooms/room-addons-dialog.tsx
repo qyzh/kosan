@@ -9,11 +9,13 @@ import {
   useDeleteRoomAddon,
   useUpdateRoomAddon,
 } from '@/hooks/use-room-addons';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { roomAddonFormSchema, type RoomAddonFormValues } from '@/lib/schemas';
 import { computeRoomMonthlyPricing, type ResolvedRoomAddonItem } from '@/lib/pricing';
 import type { AddonRow, RoomAddonRow, RoomRow } from '@/lib/types';
 import { formatIDR } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -65,7 +67,7 @@ export function RoomAddonsDialog({
 
   const [values, setValues] = React.useState<RoomAddonFormValues>(EMPTY_FORM);
   const [errors, setErrors] = React.useState<Partial<Record<keyof RoomAddonFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   const [editingItemId, setEditingItemId] = React.useState<string | null>(null);
   const [editCustomPrice, setEditCustomPrice] = React.useState('');
@@ -153,7 +155,12 @@ export function RoomAddonsDialog({
         addon: '',
       });
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to assign add-on.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'room-addon',
+          fallback: 'Failed to assign add-on.',
+        })
+      );
     }
   }
 
@@ -457,14 +464,7 @@ export function RoomAddonsDialog({
             </Link>
           </div>
 
-          {submitError ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
-            >
-              {submitError}
-            </div>
-          ) : null}
+          <FormErrorAlert error={submitError} />
 
           {availableAddons.length === 0 ? (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">

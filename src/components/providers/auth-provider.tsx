@@ -9,6 +9,7 @@ import { ensureUserHandle, getUserHandleByAuthUserId } from '@/lib/api/user-hand
 import type { TenantRow, UserHandleRow } from '@/lib/types';
 import { isEmailIdentifier } from '@/lib/user-handles';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SESSION_EXPIRED_EVENT } from './query-provider';
 
 export type AuthStatus =
   | 'loading'
@@ -184,6 +185,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     void refreshAuth();
   }, [refreshAuth]);
+
+  React.useEffect(() => {
+    function handleSessionExpired() {
+      queryClient.clear();
+      void refreshAuth();
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [queryClient, refreshAuth]);
 
   const login = React.useCallback(
     async (identifier: string, password: string): Promise<AuthStatus> => {

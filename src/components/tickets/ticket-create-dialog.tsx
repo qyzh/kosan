@@ -10,6 +10,7 @@ import {
   uploadTicketAttachment,
   validateTicketAttachment,
 } from '@/lib/api/storage';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { ticketCreateSchema, type TicketCreateFormValues } from '@/lib/schemas';
 import {
   extractRoomId,
@@ -23,7 +24,7 @@ import {
   TICKET_CATEGORY_LABELS,
   TICKET_PRIORITY_LABELS,
 } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -76,7 +77,7 @@ export function TicketCreateDialog({
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof TicketCreateFormValues | 'attachment', string>>
   >({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
   const [uploading, setUploading] = React.useState(false);
 
   React.useEffect(() => {
@@ -158,7 +159,13 @@ export function TicketCreateDialog({
     }
 
     if (!user?.$id) {
-      setSubmitError('Signed-in session is missing. Please refresh and try again.');
+      setSubmitError({
+        kind: 'SESSION_EXPIRED',
+        title: 'Session expired',
+        message: 'Signed-in session is missing.',
+        actionHint: 'Refresh or sign in again to continue.',
+        isNoAccess: true,
+      });
       return;
     }
 
@@ -186,10 +193,10 @@ export function TicketCreateDialog({
       } catch (error) {
         setUploading(false);
         setSubmitError(
-          getAppwriteErrorMessage(
-            error,
-            'Failed to upload attachment to kos-files. Ensure the bucket is provisioned.'
-          )
+          parseAppError(error, {
+            context: 'storage',
+            fallback: 'Failed to upload attachment to kos-files. Ensure the bucket is provisioned.',
+          })
         );
         return;
       }
@@ -211,7 +218,12 @@ export function TicketCreateDialog({
       toast.success('Ticket created.');
       onOpenChange(false);
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to create ticket.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'ticket',
+          fallback: 'Failed to create ticket.',
+        })
+      );
     }
   }
 
@@ -226,14 +238,7 @@ export function TicketCreateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -344,8 +349,12 @@ export function TicketCreateDialog({
             <Input
               id="admin-ticket-title"
               placeholder="e.g. AC remote unresponsive or duplicate key request"
+              aria-invalid={Boolean(errors.title)}
               value={values.title}
-              onChange={(e) => setValues((prev) => ({ ...prev, title: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, title: e.target.value }));
+                if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
+              }}
               disabled={isPending}
             />
             {errors.title ? <p className="text-xs text-destructive">{errors.title}</p> : null}
@@ -357,8 +366,12 @@ export function TicketCreateDialog({
               id="admin-ticket-description"
               rows={3}
               placeholder="Include details, location, or requested schedule..."
+              aria-invalid={Boolean(errors.description)}
               value={values.description}
-              onChange={(e) => setValues((prev) => ({ ...prev, description: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, description: e.target.value }));
+                if (errors.description) setErrors((prev) => ({ ...prev, description: undefined }));
+              }}
               disabled={isPending}
             />
             {errors.description ? (

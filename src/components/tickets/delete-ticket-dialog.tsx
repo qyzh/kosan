@@ -5,8 +5,9 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteTicket } from '@/hooks/use-tickets';
 import { deleteTicketAttachment } from '@/lib/api/storage';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { TicketRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,9 +26,15 @@ interface DeleteTicketDialogProps {
 
 export function DeleteTicketDialog({ ticket, onOpenChange }: DeleteTicketDialogProps) {
   const deleteTicket = useDeleteTicket();
+  const [errorMsg, setErrorMsg] = React.useState<AppErrorInfo | null>(null);
+
+  React.useEffect(() => {
+    if (ticket) setErrorMsg(null);
+  }, [ticket]);
 
   async function handleConfirmDelete() {
     if (!ticket) return;
+    setErrorMsg(null);
     try {
       await deleteTicket.mutateAsync(ticket.$id);
       if (ticket.attachmentFileId) {
@@ -40,7 +47,12 @@ export function DeleteTicketDialog({ ticket, onOpenChange }: DeleteTicketDialogP
       toast.success(`Ticket "${ticket.title}" deleted.`);
       onOpenChange(false);
     } catch (error) {
-      toast.error(getAppwriteErrorMessage(error, 'Failed to delete ticket.'));
+      setErrorMsg(
+        parseAppError(error, {
+          context: 'ticket',
+          fallback: 'Failed to delete ticket.',
+        })
+      );
     }
   }
 
@@ -56,6 +68,7 @@ export function DeleteTicketDialog({ ticket, onOpenChange }: DeleteTicketDialogP
             undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        <FormErrorAlert error={errorMsg} />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteTicket.isPending}>Cancel</AlertDialogCancel>
           <Button

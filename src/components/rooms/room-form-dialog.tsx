@@ -3,12 +3,12 @@
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppwriteException } from 'appwrite';
 import { useCreateRoom, useUpdateRoom } from '@/hooks/use-rooms';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { roomFormSchema, type RoomFormValues } from '@/lib/schemas';
 import { ROOM_STATUSES, ROOM_TYPES, type RoomRow } from '@/lib/types';
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -65,7 +65,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
 
   const [values, setValues] = React.useState<RoomFormValues>(() => toFormValues(room));
   const [errors, setErrors] = React.useState<Partial<Record<keyof RoomFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -115,11 +115,14 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
       }
       onOpenChange(false);
     } catch (error) {
-      if (error instanceof AppwriteException && error.code === 409) {
-        setSubmitError(`Room number "${payload.number}" already exists. Use a unique room number.`);
-      } else {
-        setSubmitError(getAppwriteErrorMessage(error, 'Failed to save room.'));
+      const info = parseAppError(error, {
+        context: 'room',
+        fallback: 'Failed to save room.',
+      });
+      if (info.field === 'number') {
+        setErrors((prev) => ({ ...prev, number: info.message }));
       }
+      setSubmitError(info);
     }
   }
 
@@ -135,14 +138,7 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -151,8 +147,12 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               <Input
                 id="room-number"
                 placeholder="e.g. A1, B2"
+                aria-invalid={Boolean(errors.number)}
                 value={values.number}
-                onChange={(e) => setValues((prev) => ({ ...prev, number: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, number: e.target.value }));
+                  if (errors.number) setErrors((prev) => ({ ...prev, number: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.number ? <p className="text-xs text-destructive">{errors.number}</p> : null}
@@ -167,8 +167,12 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
                 min={0}
                 max={99}
                 placeholder="e.g. 1"
+                aria-invalid={Boolean(errors.floor)}
                 value={values.floor}
-                onChange={(e) => setValues((prev) => ({ ...prev, floor: e.target.value }))}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, floor: e.target.value }));
+                  if (errors.floor) setErrors((prev) => ({ ...prev, floor: undefined }));
+                }}
                 disabled={isPending}
               />
               {errors.floor ? <p className="text-xs text-destructive">{errors.floor}</p> : null}
@@ -232,8 +236,14 @@ export function RoomFormDialog({ open, onOpenChange, room }: RoomFormDialogProps
               min={1}
               step={50000}
               placeholder="e.g. 1500000"
+              aria-invalid={Boolean(errors.pricePerMonth)}
               value={values.pricePerMonth}
-              onChange={(e) => setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }));
+                if (errors.pricePerMonth) {
+                  setErrors((prev) => ({ ...prev, pricePerMonth: undefined }));
+                }
+              }}
               disabled={isPending}
             />
             <p className="text-xs text-muted-foreground">

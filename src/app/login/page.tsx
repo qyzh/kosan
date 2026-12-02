@@ -124,8 +124,14 @@ export default function LoginPage() {
                   type="text"
                   autoComplete="username"
                   placeholder="admin@kosan.local or budi#482"
+                  aria-invalid={Boolean(fieldErrors.identifier)}
                   value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    if (fieldErrors.identifier) {
+                      setFieldErrors((prev) => ({ ...prev, identifier: undefined }));
+                    }
+                  }}
                   disabled={submitting || status === 'misconfigured'}
                 />
                 {fieldErrors.identifier ? (
@@ -140,8 +146,14 @@ export default function LoginPage() {
                   type="password"
                   autoComplete="current-password"
                   placeholder="••••••••"
+                  aria-invalid={Boolean(fieldErrors.password)}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }
+                  }}
                   disabled={submitting || status === 'misconfigured'}
                 />
                 {fieldErrors.password ? (

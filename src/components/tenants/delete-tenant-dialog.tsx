@@ -5,8 +5,9 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteTenant } from '@/hooks/use-tenants';
 import { deleteKosFile } from '@/lib/api/storage';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { TenantRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +26,7 @@ interface DeleteTenantDialogProps {
 
 export function DeleteTenantDialog({ tenant, onOpenChange }: DeleteTenantDialogProps) {
   const deleteTenant = useDeleteTenant();
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (tenant) setErrorMsg(null);
@@ -45,10 +46,11 @@ export function DeleteTenantDialog({ tenant, onOpenChange }: DeleteTenantDialogP
       onOpenChange(false);
     } catch (error) {
       setErrorMsg(
-        getAppwriteErrorMessage(
-          error,
-          'Could not delete tenant. Tenants with existing payment records cannot be deleted — mark them as Moved Out instead.'
-        )
+        parseAppError(error, {
+          context: 'tenant-delete',
+          fallback:
+            'Could not delete tenant. Tenants with existing payment records cannot be deleted — mark them as Moved Out instead.',
+        })
       );
     }
   }
@@ -66,14 +68,7 @@ export function DeleteTenantDialog({ tenant, onOpenChange }: DeleteTenantDialogP
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2 text-xs text-destructive"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
+        <FormErrorAlert error={errorMsg} />
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteTenant.isPending}>Cancel</AlertDialogCancel>

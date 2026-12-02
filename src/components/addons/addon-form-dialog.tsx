@@ -3,11 +3,11 @@
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppwriteException } from 'appwrite';
 import { useCreateAddon, useUpdateAddon } from '@/hooks/use-addons';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { addonFormSchema, type AddonFormValues } from '@/lib/schemas';
 import type { AddonRow } from '@/lib/types';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -51,7 +51,7 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
 
   const [values, setValues] = React.useState<AddonFormValues>(() => toFormValues(addon));
   const [errors, setErrors] = React.useState<Partial<Record<keyof AddonFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (open) {
@@ -98,11 +98,14 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
       }
       onOpenChange(false);
     } catch (error) {
-      if (error instanceof AppwriteException && error.code === 409) {
-        setSubmitError(`An add-on named "${payload.name}" already exists. Use a unique name.`);
-      } else {
-        setSubmitError(getAppwriteErrorMessage(error, 'Failed to save add-on.'));
+      const info = parseAppError(error, {
+        context: 'addon',
+        fallback: 'Failed to save add-on.',
+      });
+      if (info.field === 'name') {
+        setErrors((prev) => ({ ...prev, name: info.message }));
       }
+      setSubmitError(info);
     }
   }
 
@@ -118,14 +121,7 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
           </DialogDescription>
         </DialogHeader>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        <FormErrorAlert error={submitError} />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">
@@ -133,8 +129,12 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
             <Input
               id="addon-name"
               placeholder="e.g. Wi-Fi, Laundry, Parking"
+              aria-invalid={Boolean(errors.name)}
               value={values.name}
-              onChange={(e) => setValues((prev) => ({ ...prev, name: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, name: e.target.value }));
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
               disabled={isPending}
             />
             {errors.name ? <p className="text-xs text-destructive">{errors.name}</p> : null}
@@ -149,8 +149,14 @@ export function AddonFormDialog({ open, onOpenChange, addon }: AddonFormDialogPr
               min={0}
               step={10000}
               placeholder="e.g. 100000"
+              aria-invalid={Boolean(errors.pricePerMonth)}
               value={values.pricePerMonth}
-              onChange={(e) => setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, pricePerMonth: e.target.value }));
+                if (errors.pricePerMonth) {
+                  setErrors((prev) => ({ ...prev, pricePerMonth: undefined }));
+                }
+              }}
               disabled={isPending}
             />
             <p className="text-xs text-muted-foreground">

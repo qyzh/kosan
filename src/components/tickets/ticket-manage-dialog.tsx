@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUpdateTicket } from '@/hooks/use-tickets';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { ticketManageSchema, type TicketManageFormValues } from '@/lib/schemas';
 import {
   extractRoomLabel,
@@ -19,7 +20,7 @@ import {
   TICKET_PRIORITY_LABELS,
   TICKET_STATUS_LABELS,
 } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -69,7 +70,7 @@ export function TicketManageDialog({
   const updateTicket = useUpdateTicket();
   const [values, setValues] = React.useState<TicketManageFormValues>(() => toFormValues(ticket));
   const [errors, setErrors] = React.useState<Partial<Record<keyof TicketManageFormValues, string>>>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
 
   React.useEffect(() => {
     if (ticket) {
@@ -128,7 +129,12 @@ export function TicketManageDialog({
       toast.success('Ticket updated.');
       onOpenChange(false);
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to update ticket.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'ticket',
+          fallback: 'Failed to update ticket.',
+        })
+      );
     }
   }
 
@@ -168,14 +174,7 @@ export function TicketManageDialog({
               </div>
             ) : null}
 
-            {submitError ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-              >
-                {submitError}
-              </div>
-            ) : null}
+            <FormErrorAlert error={submitError} />
 
             <form onSubmit={handleSubmit} className="space-y-4 border-t border-border pt-4" noValidate>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
