@@ -40,7 +40,8 @@ import {
   TICKET_PRIORITY_LABELS,
   TICKET_STATUS_LABELS,
 } from '@/lib/format';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -90,7 +91,7 @@ export function TenantPortalView() {
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof TicketCreateFormValues | 'attachment', string>>
   >({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
   const [uploading, setUploading] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
   const [statusFilter, setStatusFilter] = React.useState<string>('all');
@@ -114,7 +115,7 @@ export function TenantPortalView() {
       toast.success('Signed out.');
       router.replace('/login');
     } catch (error) {
-      toast.error(getAppwriteErrorMessage(error, 'Failed to sign out.'));
+      toast.error(parseAppError(error, { context: 'auth', fallback: 'Failed to sign out.' }).message);
     } finally {
       setSigningOut(false);
     }
@@ -150,7 +151,13 @@ export function TenantPortalView() {
     setSubmitError(null);
 
     if (!user?.$id || !tenantProfile) {
-      setSubmitError('Resident session or profile is missing. Please sign in again.');
+      setSubmitError({
+        kind: 'SESSION_EXPIRED',
+        title: 'Session expired',
+        message: 'Resident session or profile is missing.',
+        actionHint: 'Sign in again to continue.',
+        isNoAccess: true,
+      });
       return;
     }
 
@@ -183,10 +190,10 @@ export function TenantPortalView() {
       } catch (error) {
         setUploading(false);
         setSubmitError(
-          getAppwriteErrorMessage(
-            error,
-            'Failed to upload attachment. You can remove the photo or contact your kos admin.'
-          )
+          parseAppError(error, {
+            context: 'storage',
+            fallback: 'Failed to upload attachment. You can remove the photo or contact your kos admin.',
+          })
         );
         return;
       }
@@ -209,7 +216,12 @@ export function TenantPortalView() {
       setValues(DEFAULT_FORM_VALUES);
       clearSelectedFile();
     } catch (error) {
-      setSubmitError(getAppwriteErrorMessage(error, 'Failed to submit ticket.'));
+      setSubmitError(
+        parseAppError(error, {
+          context: 'ticket',
+          fallback: 'Failed to submit ticket.',
+        })
+      );
     }
   }
 
@@ -312,15 +324,8 @@ export function TenantPortalView() {
                 Report broken items, ask for replacements, or request a duplicate room key.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              {submitError ? (
-                <div
-                  role="alert"
-                  className="mb-4 rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-                >
-                  {submitError}
-                </div>
-              ) : null}
+            <CardContent className="space-y-4">
+              <FormErrorAlert error={submitError} />
 
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -386,8 +391,12 @@ export function TenantPortalView() {
                   <Input
                     id="portal-ticket-title"
                     placeholder="e.g. Bathroom faucet leaking"
+                    aria-invalid={Boolean(errors.title)}
                     value={values.title}
-                    onChange={(e) => setValues((prev) => ({ ...prev, title: e.target.value }))}
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, title: e.target.value }));
+                      if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
+                    }}
                     disabled={isSubmitting}
                   />
                   {errors.title ? (
@@ -401,10 +410,14 @@ export function TenantPortalView() {
                     id="portal-ticket-description"
                     rows={4}
                     placeholder="Describe the issue or request clearly..."
+                    aria-invalid={Boolean(errors.description)}
                     value={values.description}
-                    onChange={(e) =>
-                      setValues((prev) => ({ ...prev, description: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, description: e.target.value }));
+                      if (errors.description) {
+                        setErrors((prev) => ({ ...prev, description: undefined }));
+                      }
+                    }}
                     disabled={isSubmitting}
                   />
                   {errors.description ? (
@@ -512,7 +525,7 @@ export function TenantPortalView() {
                 <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
                   <p className="text-sm font-medium text-destructive">Failed to load your tickets</p>
                   <p className="max-w-sm text-xs text-muted-foreground">
-                    {getAppwriteErrorMessage(myTicketsQuery.error)}
+                    {parseAppError(myTicketsQuery.error, { context: 'ticket' }).message}
                   </p>
                   <Button variant="outline" size="sm" onClick={() => void myTicketsQuery.refetch()}>
                     Try again

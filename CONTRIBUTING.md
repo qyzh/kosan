@@ -29,5 +29,5 @@ All PRs targeting `dev` or `main` must pass:
 
 1. **Lint** (`npm run lint` when configured)
 2. **Typecheck** (`npm run typecheck`)
-3. **Tests** (`node --test tests/*.test.mjs`)
+3. **Tests** (`npm test`)
 4. **Build** (`npm run build`)

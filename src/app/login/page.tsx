@@ -6,8 +6,9 @@ import { Building2, Loader2, LockKeyhole } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { APPWRITE_CONFIG } from '@/lib/appwrite';
+import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { loginSchema } from '@/lib/schemas';
-import { getAppwriteErrorMessage } from '@/lib/utils';
+import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,7 +23,7 @@ export default function LoginPage() {
     identifier?: string;
     password?: string;
   }>({});
-  const [formError, setFormError] = React.useState<string | null>(null);
+  const [formError, setFormError] = React.useState<AppErrorInfo | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
@@ -69,7 +70,10 @@ export default function LoginPage() {
       }
     } catch (error) {
       setFormError(
-        getAppwriteErrorMessage(error, 'Invalid credentials. Please check your Email/User ID and password.')
+        parseAppError(error, {
+          context: 'auth',
+          fallback: 'Invalid credentials. Please check your Email/User ID and password.',
+        })
       );
     } finally {
       setSubmitting(false);
@@ -107,14 +111,7 @@ export default function LoginPage() {
               </div>
             ) : null}
 
-            {formError ? (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
-              >
-                {formError}
-              </div>
-            ) : null}
+            <FormErrorAlert error={formError} />
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">

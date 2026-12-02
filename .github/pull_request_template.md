@@ -13,5 +13,5 @@
 
 - [ ] `npm run lint` passed
 - [ ] `npm run typecheck` passed
-- [ ] `node --test tests/*.test.mjs` passed
+- [ ] `npm test` passed
 - [ ] `npm run build` passed
