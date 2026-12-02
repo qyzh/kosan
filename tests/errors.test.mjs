@@ -67,3 +67,19 @@ test('parseAppError handles validation, rate limit, and network errors cleanly',
   const network = parseAppError(new TypeError('Failed to fetch'));
   assert.equal(network.kind, 'NETWORK');
 });
+
+test('parseAppError distinguishes missing Appwrite tables from missing rows', () => {
+  const missingHandleTable = parseAppError(
+    new AppwriteException('Table with the requested ID could not be found.', 404, 'table_not_found'),
+    { context: 'handle' }
+  );
+  assert.equal(missingHandleTable.kind, 'NOT_FOUND');
+  assert.equal(missingHandleTable.title, 'User ID table not ready');
+  assert.match(missingHandleTable.actionHint ?? '', /npm run setup/);
+
+  const missingRow = parseAppError(
+    new AppwriteException('Row with the requested ID could not be found.', 404, 'row_not_found'),
+    { context: 'room' }
+  );
+  assert.equal(missingRow.title, 'Record not found');
+});
