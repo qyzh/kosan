@@ -698,7 +698,7 @@ export function TenantFormDialog({
             {verifyError ? <p className="text-xs text-destructive">{verifyError}</p> : null}
 
             {verifiedUser ? (
-              <div className="mt-2 space-y-2 rounded-md border border-brand-border bg-brand-subtle p-3 text-xs text-brand-foreground">
+              <div className="kos-item-enter mt-2 space-y-2 rounded-md border border-brand-border bg-brand-subtle p-3 text-xs text-brand-foreground">
                 <div className="flex flex-wrap items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span className="font-medium">{verifiedUser.name || verifiedUser.email}</span>
@@ -754,7 +754,7 @@ export function TenantFormDialog({
             ) : null}
 
             {createOpen ? (
-              <div className="mt-2 space-y-3 rounded-md border border-border bg-background p-3">
+              <div className="kos-item-enter mt-2 space-y-3 rounded-md border border-border bg-background p-3">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                   <KeyRound className="size-3.5" />
                   Create Resident Login

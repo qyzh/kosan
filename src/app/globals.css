@@ -106,4 +106,192 @@
 
 .progress-fill {
   width: var(--progress, 0%);
+  transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
+   Living UI micro-animations — pure CSS, zero dependencies.
+   Theme-token based; honors prefers-reduced-motion.
+   ============================================================ */
+
+/* Keyframes */
+@keyframes kos-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes kos-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kos-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes kos-fade-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes kos-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kos-pop-out {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+
+@keyframes kos-slide-in-left {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes kos-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+@keyframes kos-float-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.04);
+  }
+}
+
+/* Shimmer loading skeleton — theme tokens only */
+.kos-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    var(--card) 50%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: kos-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Entrances */
+.kos-page-enter {
+  animation: kos-fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kos-item-enter {
+  animation: kos-fade-up 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* KPI stagger delays */
+.kos-stagger-1 {
+  animation-delay: 40ms;
+}
+
+.kos-stagger-2 {
+  animation-delay: 80ms;
+}
+
+.kos-stagger-3 {
+  animation-delay: 120ms;
+}
+
+.kos-stagger-4 {
+  animation-delay: 160ms;
+}
+
+/* Overlay fade (Radix data-state) */
+.kos-overlay-anim[data-state="open"] {
+  animation: kos-fade-in 160ms ease-out both;
+}
+
+.kos-overlay-anim[data-state="closed"] {
+  animation: kos-fade-out 120ms ease-in both;
+}
+
+/* Dialog scale/fade (Radix data-state); preserves -translate-x-1/2 -translate-y-1/2 */
+.kos-dialog-anim[data-state="open"] {
+  animation: kos-pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kos-dialog-anim[data-state="closed"] {
+  animation: kos-pop-out 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Popover/select fade + 4px slide (Radix data-state) */
+.kos-popover-anim[data-state="open"] {
+  animation: kos-pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kos-popover-anim[data-state="closed"] {
+  animation: kos-pop-out 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Mobile navigation drawer */
+.kos-drawer-enter {
+  animation: kos-slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Branded auth / route loader */
+.kos-loading-bar {
+  width: 25%;
+  animation: kos-indeterminate 1.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.kos-brand-pulse {
+  animation: kos-float-pulse 1.8s ease-in-out infinite;
+}
+
+/* Accessibility: collapse motion for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
