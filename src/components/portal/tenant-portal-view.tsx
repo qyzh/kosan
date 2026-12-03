@@ -226,7 +226,7 @@ export function TenantPortalView() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="kos-page-enter min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -265,7 +265,7 @@ export function TenantPortalView() {
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         {/* Room Summary */}
-        <Card>
+        <Card interactive>
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/50 text-brand-foreground">
@@ -548,10 +548,11 @@ export function TenantPortalView() {
               ) : (
                 <div className="space-y-3">
                   {filteredTickets.map((ticket) => (
-                    <div
+                    <Card
                       key={ticket.$id}
-                      className="rounded-lg border border-border bg-card p-4 space-y-3"
+                      interactive
                     >
+                      <CardContent className="space-y-3 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
                           <h3 className="text-sm font-semibold text-foreground">{ticket.title}</h3>
@@ -593,7 +594,8 @@ export function TenantPortalView() {
                           ) : null}
                         </div>
                       ) : null}
-                    </div>
+                      </CardContent>
+                    </Card>
                   ))}
                 </div>
               )}

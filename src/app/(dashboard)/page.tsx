@@ -115,99 +115,107 @@ export default function OverviewPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Occupancy Rate</CardDescription>
-              <Home className="size-4 text-brand" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-24" />
-            ) : (
-              <>
-                <div className="text-2xl font-semibold tabular-nums">{occupancyPct}%</div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {occupiedRooms.length} of {rooms.length} rooms occupied
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <div className="kos-item-enter kos-stagger-1 h-full">
+          <Card interactive className="h-full">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardDescription>Occupancy Rate</CardDescription>
+                <Home className="size-4 text-brand" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <>
+                  <div className="text-2xl font-semibold tabular-nums">{occupancyPct}%</div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {occupiedRooms.length} of {rooms.length} rooms occupied
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Vacant Rooms</CardDescription>
-              <DoorOpen className="size-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-20" />
-            ) : (
-              <>
-                <div className="text-2xl font-semibold tabular-nums">{emptyRooms.length}</div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {maintenanceRooms.length > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-warning">
-                      <Wrench className="size-3" /> {maintenanceRooms.length} in maintenance
-                    </span>
-                  ) : (
-                    'Ready for new tenants'
-                  )}
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <div className="kos-item-enter kos-stagger-2 h-full">
+          <Card interactive className="h-full">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardDescription>Vacant Rooms</CardDescription>
+                <DoorOpen className="size-4 text-muted-foreground" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <Skeleton className="h-8 w-20" />
+              ) : (
+                <>
+                  <div className="text-2xl font-semibold tabular-nums">{emptyRooms.length}</div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {maintenanceRooms.length > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-warning">
+                        <Wrench className="size-3" /> {maintenanceRooms.length} in maintenance
+                      </span>
+                    ) : (
+                      'Ready for new tenants'
+                    )}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Active Tenants</CardDescription>
-              <Users className="size-4 text-brand" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-20" />
-            ) : (
-              <>
-                <div className="text-2xl font-semibold tabular-nums">{activeTenants.length}</div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {tenants.length} total tenant record{tenants.length === 1 ? '' : 's'}
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <div className="kos-item-enter kos-stagger-3 h-full">
+          <Card interactive className="h-full">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardDescription>Active Tenants</CardDescription>
+                <Users className="size-4 text-brand" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <Skeleton className="h-8 w-20" />
+              ) : (
+                <>
+                  <div className="text-2xl font-semibold tabular-nums">{activeTenants.length}</div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {tenants.length} total tenant record{tenants.length === 1 ? '' : 's'}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardDescription>Occupied Rent Roll</CardDescription>
-              <CreditCard className="size-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-8 w-32" />
-            ) : (
-              <>
-                <div className="font-mono text-xl font-semibold tabular-nums">
-                  {formatIDR(occupiedMonthlyRent)}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {occupiedAddonsRent > 0
-                    ? `Base ${formatIDR(occupiedBaseRent)} + ${formatIDR(occupiedAddonsRent)} add-ons`
-                    : 'Base monthly room rate sum'}
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <div className="kos-item-enter kos-stagger-4 h-full">
+          <Card interactive className="h-full">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardDescription>Occupied Rent Roll</CardDescription>
+                <CreditCard className="size-4 text-muted-foreground" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <Skeleton className="h-8 w-32" />
+              ) : (
+                <>
+                  <div className="font-mono text-xl font-semibold tabular-nums">
+                    {formatIDR(occupiedMonthlyRent)}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {occupiedAddonsRent > 0
+                      ? `Base ${formatIDR(occupiedBaseRent)} + ${formatIDR(occupiedAddonsRent)} add-ons`
+                      : 'Base monthly room rate sum'}
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Main two-column operational preview */}
@@ -218,10 +226,10 @@ export default function OverviewPage() {
               <CardTitle>Room Directory</CardTitle>
               <CardDescription>Quick occupancy overview by room number.</CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="ghost" size="sm" asChild className="group">
               <Link href="/rooms">
                 View all
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
             </Button>
           </CardHeader>
@@ -246,7 +254,7 @@ export default function OverviewPage() {
                   return (
                     <div
                       key={room.$id}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-muted/50"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold">
@@ -300,10 +308,10 @@ export default function OverviewPage() {
                 <CardTitle>Active Tenants</CardTitle>
                 <CardDescription>Assigned rooms & due days.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" asChild>
+              <Button variant="ghost" size="sm" asChild className="group">
                 <Link href="/tenants">
                   All
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </Button>
             </CardHeader>
@@ -322,7 +330,7 @@ export default function OverviewPage() {
                     return (
                       <div
                         key={tenant.$id}
-                        className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5"
+                        className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5 transition-colors duration-150 hover:bg-muted/60"
                       >
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium text-foreground">
@@ -428,12 +436,12 @@ export default function OverviewPage() {
                 </div>
               )}
 
-              <Button variant="outline" size="sm" className="w-full" asChild>
+              <Button variant="outline" size="sm" className="group w-full" asChild>
                 <Link href="/payments">
                   {currentPeriodSummary.overdueCount > 0
                     ? `Review ${currentPeriodSummary.overdueCount} overdue bill${currentPeriodSummary.overdueCount === 1 ? '' : 's'}`
                     : 'Open Payments workspace'}
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </Button>
             </CardContent>

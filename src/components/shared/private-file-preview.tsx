@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText, ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { getKosFile, getKosFileDownloadUrl, getKosFileViewUrl } from '@/lib/api/storage';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -30,6 +32,7 @@ export function PrivateFilePreview({
   removing = false,
 }: PrivateFilePreviewProps) {
   const [imageError, setImageError] = React.useState(false);
+  const [imageLoaded, setImageLoaded] = React.useState(false);
 
   const fileQuery = useQuery({
     queryKey: ['kos-files', fileId],
@@ -44,6 +47,7 @@ export function PrivateFilePreview({
 
   React.useEffect(() => {
     setImageError(false);
+    setImageLoaded(false);
   }, [fileId]);
 
   return (
@@ -103,11 +107,18 @@ export function PrivateFilePreview({
       ) : null}
 
       {isImage && !imageError ? (
-        <div className="overflow-hidden rounded-md border border-border bg-card">
+        <div className="relative overflow-hidden rounded-md border border-border bg-card">
+          {!imageLoaded ? (
+            <Skeleton className="absolute inset-0 h-full w-full" />
+          ) : null}
           <img
             src={viewUrl}
             alt={fileMeta?.name || alt}
-            className="max-h-64 w-full bg-muted object-contain"
+            className={cn(
+              'max-h-64 w-full bg-muted object-contain transition-opacity duration-300',
+              imageLoaded ? 'opacity-100' : 'opacity-0'
+            )}
+            onLoad={() => setImageLoaded(true)}
             onError={() => setImageError(true)}
           />
         </div>
