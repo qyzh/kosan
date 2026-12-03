@@ -1,7 +1,7 @@
 import { ID, Permission, Role, type Models } from 'appwrite';
-import { APPWRITE_CONFIG, storage } from '@/lib/appwrite';
+import { account, APPWRITE_CONFIG, storage } from '@/lib/appwrite';
 
-const { adminTeamId, staffTeamId, bucketId } = APPWRITE_CONFIG;
+const { bucketId } = APPWRITE_CONFIG;
 
 export const MAX_KOS_FILE_BYTES = 5 * 1024 * 1024; // 5 MiB
 export const ALLOWED_KOS_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'] as const;
@@ -47,12 +47,7 @@ export async function uploadAdminPrivateFile(file: File): Promise<Models.File> {
     bucketId,
     fileId: ID.unique(),
     file,
-    permissions: [
-      Permission.read(Role.team(adminTeamId)),
-      Permission.update(Role.team(adminTeamId)),
-      Permission.delete(Role.team(adminTeamId)),
-      Permission.read(Role.team(staffTeamId)),
-    ],
+    permissions: [],
   });
 }
 
@@ -65,17 +60,21 @@ export async function uploadTicketAttachment(
     throw new Error(validationError);
   }
 
+  let permissions: string[] = [];
+  try {
+    const me = await account.get();
+    if (me.$id === ownerUserId) {
+      permissions = [Permission.read(Role.user(ownerUserId))];
+    }
+  } catch {
+    permissions = [];
+  }
+
   return storage.createFile({
     bucketId,
     fileId: ID.unique(),
     file,
-    permissions: [
-      Permission.read(Role.user(ownerUserId)),
-      Permission.read(Role.team(adminTeamId)),
-      Permission.update(Role.team(adminTeamId)),
-      Permission.delete(Role.team(adminTeamId)),
-      Permission.read(Role.team(staffTeamId)),
-    ],
+    permissions,
   });
 }
 

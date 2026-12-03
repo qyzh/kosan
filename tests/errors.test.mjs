@@ -35,14 +35,33 @@ test('parseAppError maps delete restrictions clearly by context', () => {
   });
   assert.equal(roomRestricted.kind, 'DELETE_RESTRICTED');
   assert.match(roomRestricted.message, /tenant is still assigned/i);
+
+  const rowDeleteRestricted403 = parseAppError(
+    new AppwriteException(
+      'Row cannot be deleted because it is referenced by another row.',
+      403,
+      'row_delete_restricted'
+    ),
+    { context: 'tenant-delete' }
+  );
+  assert.equal(rowDeleteRestricted403.kind, 'DELETE_RESTRICTED');
+  assert.equal(rowDeleteRestricted403.isNoAccess, false);
+  assert.match(rowDeleteRestricted403.actionHint ?? '', /Moved Out/);
 });
 
 test('parseAppError clearly distinguishes session expiry, no access, and disabled account', () => {
   const expired = parseAppError(
-    new AppwriteException('Unauthorized', 401, 'general_unauthorized_scope')
+    new AppwriteException('User (role: guests) missing scopes (["account"])', 401, 'general_unauthorized_scope')
   );
   assert.equal(expired.kind, 'SESSION_EXPIRED');
   assert.equal(expired.isNoAccess, true);
+
+  const permissionDenied401 = parseAppError(
+    new AppwriteException('Permissions must be one of: (team:kos-admin)', 401, 'user_unauthorized')
+  );
+  assert.equal(permissionDenied401.kind, 'NO_ACCESS');
+  assert.equal(permissionDenied401.title, 'Permission denied');
+  assert.equal(permissionDenied401.isNoAccess, true);
 
   const forbidden = parseAppError(new AppwriteException('Forbidden', 403, 'user_unauthorized'));
   assert.equal(forbidden.kind, 'NO_ACCESS');

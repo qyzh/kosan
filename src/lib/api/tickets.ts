@@ -1,18 +1,12 @@
 import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
-import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { account, APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import type { TicketCreateInput, TicketRow, TicketUpdateInput } from '@/lib/types';
 
-const { adminTeamId, staffTeamId, databaseId, tables } = APPWRITE_CONFIG;
+const { databaseId, tables } = APPWRITE_CONFIG;
 
-function buildTicketRowPermissions(reporterUserId: string): string[] {
-  return [
-    Permission.read(Role.user(reporterUserId)),
-    Permission.read(Role.team(adminTeamId)),
-    Permission.update(Role.team(adminTeamId)),
-    Permission.delete(Role.team(adminTeamId)),
-    Permission.read(Role.team(staffTeamId)),
-    Permission.update(Role.team(staffTeamId)),
-  ];
+async function syncTicketResidentPermission(rowId: string, reporterUserId: string): Promise<void> {
+  await postWithAppwriteJwt('/api/operator/tickets/permissions', { rowId, reporterUserId });
 }
 
 export async function listTickets(): Promise<TicketRow[]> {
@@ -38,7 +32,15 @@ export async function listMyTickets(reporterUserId: string): Promise<TicketRow[]
 }
 
 export async function createTicket(input: TicketCreateInput): Promise<TicketRow> {
-  const permissions = buildTicketRowPermissions(input.reporterUserId);
+  let isSelfReporter = false;
+  try {
+    const me = await account.get();
+    isSelfReporter = me.$id === input.reporterUserId;
+  } catch {
+    isSelfReporter = false;
+  }
+
+  const permissions = isSelfReporter ? [Permission.read(Role.user(input.reporterUserId))] : [];
   const baseData = {
     tenant: input.tenant,
     reporterUserId: input.reporterUserId,
@@ -53,8 +55,9 @@ export async function createTicket(input: TicketCreateInput): Promise<TicketRow>
     resolvedAt: null,
   };
 
+  let created: TicketRow;
   try {
-    return await tablesDB.createRow<TicketRow>({
+    created = await tablesDB.createRow<TicketRow>({
       databaseId,
       tableId: tables.tickets,
       rowId: ID.unique(),
@@ -73,7 +76,7 @@ export async function createTicket(input: TicketCreateInput): Promise<TicketRow>
       error instanceof AppwriteException &&
       (error.code === 401 || error.code === 403)
     ) {
-      return tablesDB.createRow<TicketRow>({
+      created = await tablesDB.createRow<TicketRow>({
         databaseId,
         tableId: tables.tickets,
         rowId: ID.unique(),
@@ -83,9 +86,16 @@ export async function createTicket(input: TicketCreateInput): Promise<TicketRow>
           room: null,
         },
       });
+    } else {
+      throw error;
     }
-    throw error;
   }
+
+  if (!isSelfReporter && input.reporterUserId) {
+    await syncTicketResidentPermission(created.$id, input.reporterUserId).catch(() => undefined);
+  }
+
+  return created;
 }
 
 export async function updateTicket(rowId: string, input: TicketUpdateInput): Promise<TicketRow> {
