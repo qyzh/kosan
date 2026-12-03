@@ -1,22 +1,16 @@
-import { ID, Permission, Query, Role } from 'appwrite';
+import { ID, Query } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import type { TenantMutationInput, TenantRow } from '@/lib/types';
 
-const { adminTeamId, staffTeamId, databaseId, tables } = APPWRITE_CONFIG;
+const { databaseId, tables } = APPWRITE_CONFIG;
 
-function buildTenantRowPermissions(userId: string | null): string[] {
-  const permissions = [
-    Permission.read(Role.team(adminTeamId)),
-    Permission.update(Role.team(adminTeamId)),
-    Permission.delete(Role.team(adminTeamId)),
-    Permission.read(Role.team(staffTeamId)),
-  ];
-
-  if (userId) {
-    permissions.push(Permission.read(Role.user(userId)));
-  }
-
-  return permissions;
+async function syncTenantRowPermissions(rowId: string, userId: string | null): Promise<TenantRow> {
+  const { row } = await postWithAppwriteJwt<{ row: TenantRow }>(
+    '/api/admin/tenants/permissions',
+    { rowId, userId }
+  );
+  return row;
 }
 
 export async function listTenants(): Promise<TenantRow[]> {
@@ -39,11 +33,11 @@ export async function getTenantByUserId(userId: string): Promise<TenantRow | nul
 }
 
 export async function createTenant(input: TenantMutationInput): Promise<TenantRow> {
-  return tablesDB.createRow<TenantRow>({
+  const created = await tablesDB.createRow<TenantRow>({
     databaseId,
     tableId: tables.tenants,
     rowId: ID.unique(),
-    permissions: buildTenantRowPermissions(input.userId),
+    permissions: [],
     data: {
       name: input.name,
       phone: input.phone,
@@ -59,14 +53,19 @@ export async function createTenant(input: TenantMutationInput): Promise<TenantRo
       roomNumberSnapshot: input.roomNumberSnapshot,
     },
   });
+
+  if (input.userId) {
+    return syncTenantRowPermissions(created.$id, input.userId);
+  }
+  return created;
 }
 
 export async function updateTenant(rowId: string, input: TenantMutationInput): Promise<TenantRow> {
-  return tablesDB.updateRow<TenantRow>({
+  const updated = await tablesDB.updateRow<TenantRow>({
     databaseId,
     tableId: tables.tenants,
     rowId,
-    permissions: buildTenantRowPermissions(input.userId),
+    permissions: input.userId ? undefined : [],
     data: {
       name: input.name,
       phone: input.phone,
@@ -82,6 +81,11 @@ export async function updateTenant(rowId: string, input: TenantMutationInput): P
       roomNumberSnapshot: input.roomNumberSnapshot,
     },
   });
+
+  if (input.userId) {
+    return syncTenantRowPermissions(rowId, input.userId);
+  }
+  return updated;
 }
 
 export async function deleteTenant(rowId: string): Promise<void> {

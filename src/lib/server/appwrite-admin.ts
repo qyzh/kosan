@@ -17,6 +17,7 @@ export interface ServerAppwriteConfig {
   databaseId: string;
   userHandlesTableId: string;
   tenantsTableId: string;
+  ticketsTableId: string;
   adminTeamId: string;
   staffTeamId: string;
 }
@@ -40,6 +41,7 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     databaseId,
     userHandlesTableId: 'user_handles',
     tenantsTableId: 'tenants',
+    ticketsTableId: 'tickets',
     adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
     staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
   };
@@ -73,11 +75,11 @@ export type RequireAdminResult =
   | { ok: true; config: ServerAppwriteConfig; adminUserId: string }
   | { ok: false; status: number; error: string };
 
-/**
- * Verifies the caller's Appwrite JWT (`Authorization: Bearer <jwt>`) and that
- * they belong to the kos-admin team before any API-key powered action runs.
- */
-export async function requireAdminRequest(request: Request): Promise<RequireAdminResult> {
+async function verifyCallerTeamMembership(
+  request: Request,
+  selectTeamIds: (config: ServerAppwriteConfig) => string[],
+  forbiddenMessage: string
+): Promise<RequireAdminResult> {
   const config = getServerAppwriteConfig();
   if (!config) {
     return {
@@ -101,23 +103,59 @@ export async function requireAdminRequest(request: Request): Promise<RequireAdmi
 
   try {
     const me = await new Account(jwtClient).get();
-    await new Teams(jwtClient).get({ teamId: config.adminTeamId });
-    return { ok: true, config, adminUserId: me.$id };
+    const teamsClient = new Teams(jwtClient);
+
+    for (const teamId of selectTeamIds(config)) {
+      try {
+        await teamsClient.get({ teamId });
+        return { ok: true, config, adminUserId: me.$id };
+      } catch (teamError) {
+        if (
+          teamError instanceof AppwriteException &&
+          (teamError.code === 403 || teamError.code === 404)
+        ) {
+          continue;
+        }
+        throw teamError;
+      }
+    }
+
+    return { ok: false, status: 403, error: forbiddenMessage };
   } catch (error) {
     if (error instanceof AppwriteException) {
       if (error.code === 401) {
         return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
       }
       if (error.code === 403 || error.code === 404) {
-        return {
-          ok: false,
-          status: 403,
-          error: 'Only kos-admin members can manage resident login accounts.',
-        };
+        return { ok: false, status: 403, error: forbiddenMessage };
       }
     }
-    return { ok: false, status: 500, error: 'Unable to verify admin access.' };
+    return { ok: false, status: 500, error: 'Unable to verify dashboard access.' };
   }
+}
+
+/**
+ * Verifies the caller's Appwrite JWT (`Authorization: Bearer <jwt>`) and that
+ * they belong to the kos-admin team before any API-key powered admin action runs.
+ */
+export function requireAdminRequest(request: Request): Promise<RequireAdminResult> {
+  return verifyCallerTeamMembership(
+    request,
+    (config) => [config.adminTeamId],
+    'Only kos-admin members can perform this action.'
+  );
+}
+
+/**
+ * Verifies the caller's Appwrite JWT and that they belong to either kos-admin
+ * or kos-staff before granting resident read access to staff-created records.
+ */
+export function requireOperatorRequest(request: Request): Promise<RequireAdminResult> {
+  return verifyCallerTeamMembership(
+    request,
+    (config) => [config.adminTeamId, config.staffTeamId],
+    'Only kos-admin or kos-staff members can perform this action.'
+  );
 }
 
 interface HandleRowLike {
