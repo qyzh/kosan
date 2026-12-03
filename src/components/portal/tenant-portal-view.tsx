@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
-import { useCreateTicket, useMyTickets } from '@/hooks/use-tickets';
+import { useCreatePortalTicket, useMyTickets } from '@/hooks/use-tickets';
 import {
   TICKET_ATTACHMENT_ACCEPT,
   uploadTicketAttachment,
@@ -82,7 +82,7 @@ const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
 export function TenantPortalView() {
   const router = useRouter();
   const { user, tenantProfile, logout } = useAuth();
-  const createTicket = useCreateTicket();
+  const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -106,7 +106,7 @@ export function TenantPortalView() {
   const roomNumber = roomInfo?.number ?? tenantProfile?.roomNumberSnapshot ?? null;
   const roomId = tenantProfile ? extractRoomId(tenantProfile.room) : null;
 
-  const isSubmitting = uploading || createTicket.isPending;
+  const isSubmitting = uploading || createPortalTicket.isPending;
 
   async function handleLogout() {
     setSigningOut(true);
@@ -201,11 +201,7 @@ export function TenantPortalView() {
     }
 
     try {
-      await createTicket.mutateAsync({
-        room: roomId,
-        tenant: tenantProfile.$id,
-        reporterUserId: user.$id,
-        roomNumberSnapshot: roomNumber,
+      await createPortalTicket.mutateAsync({
         category: parsed.data.category,
         title: parsed.data.title,
         description: parsed.data.description,

@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createPortalTicket,
   createTicket,
   deleteTicket,
   listMyTickets,
   listTickets,
   updateTicket,
+  type PortalTicketCreateInput,
 } from '@/lib/api/tickets';
 import type { TicketCreateInput, TicketUpdateInput } from '@/lib/types';
 
@@ -36,6 +38,16 @@ export function useCreateTicket() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: TicketCreateInput) => createTicket(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useCreatePortalTicket() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PortalTicketCreateInput) => createPortalTicket(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
     },
