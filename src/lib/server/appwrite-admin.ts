@@ -17,6 +17,7 @@ export interface ServerAppwriteConfig {
   databaseId: string;
   userHandlesTableId: string;
   tenantsTableId: string;
+  roomsTableId: string;
   ticketsTableId: string;
   adminTeamId: string;
   staffTeamId: string;
@@ -41,6 +42,7 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     databaseId,
     userHandlesTableId: 'user_handles',
     tenantsTableId: 'tenants',
+    roomsTableId: 'rooms',
     ticketsTableId: 'tickets',
     adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
     staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
@@ -156,6 +158,96 @@ export function requireOperatorRequest(request: Request): Promise<RequireAdminRe
     (config) => [config.adminTeamId, config.staffTeamId],
     'Only kos-admin or kos-staff members can perform this action.'
   );
+}
+
+export interface LinkedResidentTenant {
+  $id: string;
+  name: string;
+  status: string;
+  room?: string | { $id?: string; number?: string } | null;
+  roomNumberSnapshot?: string | null;
+}
+
+export type RequireResidentResult =
+  | {
+      ok: true;
+      config: ServerAppwriteConfig;
+      userId: string;
+      tenant: LinkedResidentTenant;
+    }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Verifies the caller's Appwrite JWT and resolves their linked resident row
+ * in `tenants` so portal endpoints never trust client-supplied tenant/room IDs.
+ */
+export async function requireResidentRequest(request: Request): Promise<RequireResidentResult> {
+  const config = getServerAppwriteConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        'Server authentication is not configured. Set APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, and APPWRITE_API_KEY on the server.',
+    };
+  }
+
+  const header = request.headers.get('authorization') ?? '';
+  const jwt = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  if (!jwt) {
+    return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+  }
+
+  const jwtClient = new Client()
+    .setEndpoint(config.endpoint)
+    .setProject(config.projectId)
+    .setJWT(jwt);
+
+  let userId = '';
+  try {
+    const me = await new Account(jwtClient).get();
+    userId = me.$id;
+  } catch (error) {
+    if (error instanceof AppwriteException && error.code === 401) {
+      return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+    }
+    return { ok: false, status: 500, error: 'Unable to verify resident session.' };
+  }
+
+  try {
+    const { tablesDB } = createServerAdminClients(config);
+    const list = await tablesDB.listRows<Models.Row & LinkedResidentTenant>({
+      databaseId: config.databaseId,
+      tableId: config.tenantsTableId,
+      queries: [
+        Query.equal('userId', userId),
+        Query.orderDesc('moveInDate'),
+        Query.limit(10),
+      ],
+    });
+    const active = list.rows.find((row) => row.status === 'active');
+    const tenant = active ?? list.rows[0];
+    if (!tenant) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Your account is not linked to a tenant room yet.',
+      };
+    }
+    return { ok: true, config, userId, tenant };
+  } catch (error) {
+    if (
+      error instanceof AppwriteException &&
+      (error.code === 401 || error.code === 403 || error.type === 'general_unauthorized_scope')
+    ) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Server API key is missing required scope (rows.read).',
+      };
+    }
+    return { ok: false, status: 500, error: 'Unable to resolve linked tenant profile.' };
+  }
 }
 
 interface HandleRowLike {

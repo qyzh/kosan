@@ -1,7 +1,29 @@
 import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
 import { account, APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
 import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
-import type { TicketCreateInput, TicketRow, TicketUpdateInput } from '@/lib/types';
+import type {
+  TicketCategory,
+  TicketCreateInput,
+  TicketPriority,
+  TicketRow,
+  TicketUpdateInput,
+} from '@/lib/types';
+
+export interface PortalTicketCreateInput {
+  category: TicketCategory;
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  attachmentFileId?: string | null;
+}
+
+export async function createPortalTicket(input: PortalTicketCreateInput): Promise<TicketRow> {
+  const { ticket } = await postWithAppwriteJwt<{ ticket: TicketRow }>(
+    '/api/portal/tickets',
+    input
+  );
+  return ticket;
+}
 
 const { databaseId, tables } = APPWRITE_CONFIG;
 
