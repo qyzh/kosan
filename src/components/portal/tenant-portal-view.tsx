@@ -21,6 +21,9 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useCreatePortalTicket, useMyTickets } from '@/hooks/use-tickets';
 import {
+  deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   TICKET_ATTACHMENT_ACCEPT,
   uploadTicketAttachment,
   validateTicketAttachment,
@@ -185,10 +188,15 @@ export function TenantPortalView() {
     setErrors({});
 
     let attachmentFileId: string | null = null;
+    let optimizationSummary: string | null = null;
     if (selectedFile) {
       setUploading(true);
       try {
-        const uploaded = await uploadTicketAttachment(selectedFile, user.$id);
+        const uploaded = await uploadTicketAttachment(selectedFile, user.$id, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         attachmentFileId = uploaded.$id;
       } catch (error) {
         setUploading(false);
@@ -211,10 +219,17 @@ export function TenantPortalView() {
         priority: parsed.data.priority,
         attachmentFileId,
       });
-      toast.success('Ticket submitted! Our team will review it shortly.');
+      toast.success(
+        optimizationSummary
+          ? `Ticket submitted (${optimizationSummary}).`
+          : 'Ticket submitted! Our team will review it shortly.'
+      );
       setValues(DEFAULT_FORM_VALUES);
       clearSelectedFile();
     } catch (error) {
+      if (attachmentFileId) {
+        void deleteKosFile(attachmentFileId).catch(() => undefined);
+      }
       setSubmitError(
         parseAppError(error, {
           context: 'ticket',
@@ -462,11 +477,12 @@ export function TenantPortalView() {
                   {selectedFile ? (
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Paperclip className="size-3" />
-                      {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+                      {selectedFile.name} ({formatByteSize(selectedFile.size)})
                     </p>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Only you and kos admins can view it.
+                      JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Photos are auto-optimized to HD; only
+                      you and kos admins can view it.
                     </p>
                   )}
                   {errors.attachment ? (

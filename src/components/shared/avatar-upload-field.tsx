@@ -12,6 +12,7 @@ import { readPrefsAvatarFileId, updateAccountAvatar } from '@/lib/api/profile';
 import {
   AVATAR_ACCEPT,
   deleteAccountAvatar,
+  formatOptimizationNote,
   uploadAccountAvatar,
   validateAvatarFile,
 } from '@/lib/api/storage';
@@ -36,6 +37,7 @@ export function AvatarUploadField({
   const [fileId, setFileId] = React.useState<string | null | undefined>(avatarFileId);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [optimizationNote, setOptimizationNote] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setFileId(avatarFileId);
@@ -64,10 +66,21 @@ export function AvatarUploadField({
     }
 
     setBusy(true);
+    setOptimizationNote(null);
+    let uploadedFileId: string | null = null;
+    let optimizationSummary: string | null = null;
     try {
-      const uploaded = await uploadAccountAvatar(file, user.$id);
+      const uploaded = await uploadAccountAvatar(file, user.$id, {
+        onOptimized: (result) => {
+          optimizationSummary = formatOptimizationNote(result);
+        },
+      });
+      uploadedFileId = uploaded.$id;
       const result = await updateAccountAvatar(uploaded.$id);
       setFileId(uploaded.$id);
+      if (optimizationSummary) {
+        setOptimizationNote(optimizationSummary);
+      }
       if (effectiveFileId && effectiveFileId !== uploaded.$id) {
         try {
           await deleteAccountAvatar(effectiveFileId, user.$id);
@@ -75,10 +88,19 @@ export function AvatarUploadField({
           // Old file cleanup is best effort; the pointer has already moved.
         }
       }
-      toast.success('Avatar updated.');
+      toast.success(
+        optimizationSummary ? `Avatar updated (${optimizationSummary}).` : 'Avatar updated.'
+      );
       if (result.warning) toast.warning(result.warning);
       await onSaved?.(uploaded.$id, result.warning);
     } catch (caught) {
+      if (uploadedFileId) {
+        try {
+          await deleteAccountAvatar(uploadedFileId, user.$id);
+        } catch {
+          // Best-effort rollback when updating the avatar pointer fails.
+        }
+      }
       setError(
         parseAppError(caught, {
           context: 'storage',
@@ -95,6 +117,7 @@ export function AvatarUploadField({
     if (!effectiveFileId || !user?.$id) return;
     setBusy(true);
     setError(null);
+    setOptimizationNote(null);
     const removedId = effectiveFileId;
     try {
       await updateAccountAvatar(null);
@@ -130,7 +153,8 @@ export function AvatarUploadField({
         <div className="min-w-0 space-y-1">
           <div className="text-sm font-medium text-foreground">Profile photo</div>
           <div className="text-xs text-muted-foreground">
-            JPG, PNG, or WEBP up to 2 MB. Visible to signed-in Kosan Desk users.
+            JPG, PNG, or WEBP up to 2 MB (auto-optimized to 512px WebP). Visible to signed-in Kosan
+            Desk users.
           </div>
         </div>
       </div>
@@ -169,6 +193,8 @@ export function AvatarUploadField({
             <Loader2 className="size-3 animate-spin" />
             Saving avatar...
           </p>
+        ) : optimizationNote ? (
+          <p className="text-xs text-muted-foreground">Last upload {optimizationNote}.</p>
         ) : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
       </div>
