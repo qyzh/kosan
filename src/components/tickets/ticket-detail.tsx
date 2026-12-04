@@ -314,15 +314,21 @@ function ResidentSummary({ ticket }: { ticket: TicketRow }) {
 
 export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
   const isOperator = mode === 'operator';
-  const { user } = useAuth();
+  const { user, tenantProfile } = useAuth();
   const ticketQuery = useTicket(ticketId);
   const messagesQuery = useTicketMessages(ticketId);
-  const roomsQuery = useRooms();
-  const tenantsQuery = useTenants();
+  // Residents cannot read the rooms/tenants tables; firing either list query
+  // returns 401 user_unauthorized and the global error toast. Only operators
+  // need these lookups, and residents already have their own tenant row.
+  const roomsQuery = useRooms(isOperator);
+  const tenantsQuery = useTenants(isOperator);
 
   const ticket = ticketQuery.data;
   const rooms = roomsQuery.data ?? [];
-  const tenants = tenantsQuery.data ?? [];
+  const tenants = React.useMemo(
+    () => (isOperator ? (tenantsQuery.data ?? []) : tenantProfile ? [tenantProfile] : []),
+    [isOperator, tenantsQuery.data, tenantProfile]
+  );
 
   const roomsById = React.useMemo(
     () => new Map<string, RoomRow>(rooms.map((room) => [room.$id, room])),
@@ -372,12 +378,19 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
   const tenantData = extractTenantData(ticket.tenant, tenantsById);
   const roomFromTicket = extractRoomLabel(ticket.room, roomsById);
   const roomFromTenant = tenantData ? extractRoomLabel(tenantData.room, roomsById) : null;
-  const roomNumber =
-    roomFromTicket?.number ??
-    roomFromTenant?.number ??
-    ticket.roomNumberSnapshot ??
-    tenantData?.roomNumberSnapshot ??
-    null;
+  // Residents have no rooms list to expand relationship IDs with, so the
+  // snapshots on the ticket/tenant row are the reliable room label in the portal.
+  const roomNumber = isOperator
+    ? roomFromTicket?.number ??
+      roomFromTenant?.number ??
+      ticket.roomNumberSnapshot ??
+      tenantData?.roomNumberSnapshot ??
+      null
+    : ticket.roomNumberSnapshot ??
+      tenantData?.roomNumberSnapshot ??
+      roomFromTicket?.number ??
+      roomFromTenant?.number ??
+      null;
 
   return (
     <div className="kos-page-enter space-y-6">
