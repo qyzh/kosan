@@ -19,6 +19,7 @@ export interface ServerAppwriteConfig {
   tenantsTableId: string;
   roomsTableId: string;
   ticketsTableId: string;
+  ticketMessagesTableId: string;
   adminTeamId: string;
   staffTeamId: string;
 }
@@ -44,6 +45,7 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     tenantsTableId: 'tenants',
     roomsTableId: 'rooms',
     ticketsTableId: 'tickets',
+    ticketMessagesTableId: 'ticket_messages',
     adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
     staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
   };
@@ -201,6 +203,29 @@ export async function getAuthenticatedRequestUser(
     }
     return { ok: false, status: 500, error: 'Unable to verify your session.' };
   }
+}
+
+export type OperatorRole = 'admin' | 'staff';
+
+/**
+ * Resolves which operator team a verified caller belongs to. Uses
+ * `users.listMemberships` (per-user) because the server key cannot list team
+ * memberships.
+ */
+export async function getOperatorRole(
+  config: ServerAppwriteConfig,
+  clients: { users: Users },
+  userId: string
+): Promise<OperatorRole> {
+  try {
+    const memberships = await clients.users.listMemberships({ userId });
+    if (memberships.memberships.some((membership) => membership.teamId === config.adminTeamId)) {
+      return 'admin';
+    }
+  } catch {
+    // Fall through to the staff label; team access was already verified by JWT.
+  }
+  return 'staff';
 }
 
 export interface LinkedResidentTenant {

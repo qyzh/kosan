@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowUpRight,
   Building2,
   Calendar,
   Loader2,
@@ -562,7 +564,12 @@ export function TenantPortalView() {
                       <CardContent className="space-y-3 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
-                          <h3 className="text-sm font-semibold text-foreground">{ticket.title}</h3>
+                          <Link
+                            href={`/portal/tickets/${ticket.$id}`}
+                            className="text-sm font-semibold text-foreground hover:underline"
+                          >
+                            {ticket.title}
+                          </Link>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <TicketCategoryBadge category={ticket.category} />
                             <TicketPriorityBadge priority={ticket.priority} />
@@ -601,6 +608,16 @@ export function TenantPortalView() {
                           ) : null}
                         </div>
                       ) : null}
+
+                      <div className="flex justify-end border-t border-border pt-3">
+                        <Button variant="ghost-brand" size="xs" asChild>
+                          <Link href={`/portal/tickets/${ticket.$id}`}>
+                            <MessageSquareText className="size-3.5" />
+                            Open conversation
+                            <ArrowUpRight className="size-3.5" />
+                          </Link>
+                        </Button>
+                      </div>
                       </CardContent>
                     </Card>
                   ))}

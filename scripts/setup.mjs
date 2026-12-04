@@ -68,6 +68,14 @@ const ticketTablePermissions = () => [
   Permission.create(Role.users()),
 ];
 
+const ticketMessageTablePermissions = () => [
+  ...tablePermissions(),
+  Permission.read(Role.team(STAFF_TEAM_ID)),
+  Permission.create(Role.team(STAFF_TEAM_ID)),
+  Permission.update(Role.team(STAFF_TEAM_ID)),
+  Permission.create(Role.users()),
+];
+
 const userHandleTablePermissions = () => [
   ...tablePermissions(),
   Permission.create(Role.users()),
@@ -188,11 +196,42 @@ const tables = [
       { key: 'attachmentFileId', type: 'varchar', size: 64, required: false },
       { key: 'adminNotes', type: 'text', required: false },
       { key: 'resolvedAt', type: 'datetime', required: false },
+      { key: 'lastMessageAt', type: 'datetime', required: false },
+      {
+        key: 'lastResponderRole',
+        type: 'enum',
+        elements: ['admin', 'staff', 'tenant'],
+        required: false,
+      },
     ],
     indexes: [
       { key: 'idx_reporterUserId', type: 'key', attributes: ['reporterUserId'] },
       { key: 'idx_status', type: 'key', attributes: ['status'] },
       { key: 'idx_category', type: 'key', attributes: ['category'] },
+    ],
+  },
+  {
+    id: 'ticket_messages',
+    name: 'Ticket Messages',
+    rowSecurity: true,
+    permissions: ticketMessageTablePermissions(),
+    columns: [
+      { key: 'ticketId', type: 'varchar', size: 64, required: true },
+      { key: 'senderUserId', type: 'varchar', size: 64, required: true },
+      {
+        key: 'senderRole',
+        type: 'enum',
+        elements: ['admin', 'staff', 'tenant'],
+        required: true,
+      },
+      { key: 'senderName', type: 'varchar', size: 120, required: true },
+      { key: 'body', type: 'text', required: false },
+      { key: 'attachmentFileId', type: 'varchar', size: 64, required: false },
+      { key: 'isInternal', type: 'boolean', required: false, default: false },
+    ],
+    indexes: [
+      { key: 'idx_ticketId', type: 'key', attributes: ['ticketId'] },
+      { key: 'idx_senderUserId', type: 'key', attributes: ['senderUserId'] },
     ],
   },
   {
@@ -221,6 +260,13 @@ const relationships = [
   { tableId: 'room_addons', key: 'addon', relatedTableId: 'addons', type: 'manyToOne', onDelete: 'restrict' },
   { tableId: 'tickets', key: 'room', relatedTableId: 'rooms', type: 'manyToOne', onDelete: 'setNull' },
   { tableId: 'tickets', key: 'tenant', relatedTableId: 'tenants', type: 'manyToOne', onDelete: 'setNull' },
+  {
+    tableId: 'ticket_messages',
+    key: 'ticket',
+    relatedTableId: 'tickets',
+    type: 'manyToOne',
+    onDelete: 'cascade',
+  },
 ];
 
 // ---------- data contoh ----------

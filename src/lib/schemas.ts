@@ -237,6 +237,35 @@ export const ticketManageSchema = z.object({
 
 export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;
 
+export const ticketMessageCreateSchema = z
+  .object({
+    body: z
+      .string()
+      .trim()
+      .max(4000, 'Message must be at most 4000 characters')
+      .optional()
+      .default(''),
+    attachmentFileId: z
+      .string()
+      .trim()
+      .max(64, 'Invalid attachment reference')
+      .nullable()
+      .optional()
+      .transform((value) => (value ? value : null)),
+    isInternal: z.boolean().optional().default(false),
+  })
+  .superRefine((values, ctx) => {
+    if (!values.body && !values.attachmentFileId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['body'],
+        message: 'Write a message or attach a photo/file.',
+      });
+    }
+  });
+
+export type TicketMessageCreateValues = z.infer<typeof ticketMessageCreateSchema>;
+
 export const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const paymentCreateSchema = z.object({
