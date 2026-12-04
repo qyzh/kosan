@@ -4,6 +4,7 @@ import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import type {
   TicketCategory,
   TicketCreateInput,
+  TicketMessageRow,
   TicketPriority,
   TicketRow,
   TicketUpdateInput,
@@ -25,7 +26,46 @@ export async function createPortalTicket(input: PortalTicketCreateInput): Promis
   return ticket;
 }
 
+export interface TicketMessageInput {
+  body?: string;
+  attachmentFileId?: string | null;
+  isInternal?: boolean;
+}
+
+export async function sendPortalTicketMessage(
+  ticketId: string,
+  input: TicketMessageInput
+): Promise<TicketMessageRow> {
+  const { message } = await postWithAppwriteJwt<{ message: TicketMessageRow }>(
+    `/api/portal/tickets/${encodeURIComponent(ticketId)}/messages`,
+    input
+  );
+  return message;
+}
+
+export async function sendOperatorTicketMessage(
+  ticketId: string,
+  input: TicketMessageInput
+): Promise<TicketMessageRow> {
+  const { message } = await postWithAppwriteJwt<{ message: TicketMessageRow }>(
+    `/api/operator/tickets/${encodeURIComponent(ticketId)}/messages`,
+    input
+  );
+  return message;
+}
+
 const { databaseId, tables } = APPWRITE_CONFIG;
+
+function isMissingTicketChatSchema(error: unknown): boolean {
+  if (!(error instanceof AppwriteException)) return false;
+  const type = (error.type ?? '').toLowerCase();
+  return (
+    error.code === 404 ||
+    (error.code === 400 && (type.includes('attribute') || type.includes('column'))) ||
+    type === 'table_not_found' ||
+    type === 'collection_not_found'
+  );
+}
 
 async function syncTicketResidentPermission(rowId: string, reporterUserId: string): Promise<void> {
   await postWithAppwriteJwt('/api/operator/tickets/permissions', { rowId, reporterUserId });
@@ -51,6 +91,38 @@ export async function listMyTickets(reporterUserId: string): Promise<TicketRow[]
     ],
   });
   return response.rows;
+}
+
+export async function getTicketById(rowId: string): Promise<TicketRow> {
+  return tablesDB.getRow<TicketRow>({
+    databaseId,
+    tableId: tables.tickets,
+    rowId,
+  });
+}
+
+export async function listTicketMessages(ticketId: string): Promise<TicketMessageRow[]> {
+  try {
+    const response = await tablesDB.listRows<TicketMessageRow>({
+      databaseId,
+      tableId: tables.ticketMessages,
+      queries: [
+        Query.equal('ticketId', ticketId),
+        Query.orderAsc('$createdAt'),
+        Query.limit(200),
+      ],
+    });
+    return response.rows;
+  } catch (error) {
+    // The table is added by `npm run setup`; treat its absence as an empty chat.
+    if (
+      isMissingTicketChatSchema(error) ||
+      (error instanceof AppwriteException && error.code === 403)
+    ) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 export async function createTicket(input: TicketCreateInput): Promise<TicketRow> {

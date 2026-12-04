@@ -18,6 +18,9 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+export const TICKET_SENDER_ROLES = ['admin', 'staff', 'tenant'] as const;
+export type TicketSenderRole = (typeof TICKET_SENDER_ROLES)[number];
+
 export const PAYMENT_METHODS = ['transfer', 'cash', 'other'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -128,6 +131,20 @@ export interface TicketRow extends Models.Row {
   attachmentFileId?: string | null;
   adminNotes?: string | null;
   resolvedAt?: string | null;
+  /** Optional until `npm run setup` adds the chat summary columns. */
+  lastMessageAt?: string | null;
+  /** Optional until `npm run setup` adds the chat summary columns. */
+  lastResponderRole?: TicketSenderRole | null;
+}
+
+export interface TicketMessageRow extends Models.Row {
+  ticketId: string;
+  senderUserId: string;
+  senderRole: TicketSenderRole;
+  senderName: string;
+  body?: string | null;
+  attachmentFileId?: string | null;
+  isInternal?: boolean | null;
 }
 
 export interface TicketCreateInput {
@@ -274,4 +291,19 @@ export function extractRoomLabel(
   }
 
   return null;
+}
+
+/**
+ * A ticket is waiting on admin/staff when the resident spoke last and the
+ * ticket is still active. Summary columns may be absent before setup is re-run.
+ */
+export function isTicketWaitingOnAdmin(ticket: TicketRow): boolean {
+  return (
+    (ticket.status === 'open' || ticket.status === 'in_progress') &&
+    ticket.lastResponderRole === 'tenant'
+  );
+}
+
+export function getTicketLastActivity(ticket: TicketRow): string | null {
+  return ticket.lastMessageAt ?? ticket.$updatedAt ?? ticket.$createdAt ?? null;
 }

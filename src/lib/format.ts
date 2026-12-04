@@ -53,6 +53,22 @@ export function formatDateTime(isoValue: string | null | undefined): string {
   return dateTimeFormatter.format(parsed);
 }
 
+export function formatRelativeAge(isoValue: string | null | undefined, now = Date.now()): string {
+  if (!isoValue) return '—';
+  const parsed = new Date(isoValue);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  const minutes = Math.max(0, Math.floor((now - parsed.getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  return `${Math.floor(months / 12)}y ago`;
+}
+
 export const ROOM_TYPE_LABELS: Record<RoomType, string> = {
   studio: 'Studio',
   '1br': '1 Bedroom',
