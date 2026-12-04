@@ -34,6 +34,7 @@ import {
 } from '@/lib/types';
 import { formatIDR } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -193,7 +194,7 @@ export function AddonsView() {
                   {roomNumbers.slice(0, 4).map((num) => (
                     <span
                       key={num}
-                      className="inline-flex min-w-7 justify-center rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-medium text-foreground"
+                      className="inline-flex min-w-7 justify-center rounded border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-medium text-foreground"
                     >
                       {num}
                     </span>
@@ -220,7 +221,7 @@ export function AddonsView() {
                 <Badge variant={active ? 'success' : 'neutral'}>
                   <span
                     className={
-                      active ? 'size-1.5 rounded-full bg-success' : 'size-1.5 rounded-full bg-muted-foreground'
+                      active ? 'size-1.5 rounded-full bg-foreground' : 'size-1.5 rounded-full bg-muted-foreground'
                     }
                   />
                   {active ? 'Active' : 'Inactive'}
@@ -304,7 +305,7 @@ export function AddonsView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Add-ons</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">Add-ons</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage global monthly add-ons (Wi-Fi, laundry, parking) included in room rent totals.
           </p>
@@ -339,25 +340,27 @@ export function AddonsView() {
 
       {/* Compact summary strip */}
       <div className="kos-item-enter grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Catalog items</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{addons.length}</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            {addons.length}
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Active</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
             {activeCount}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Inactive</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-muted-foreground">
             {inactiveCount}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Active room links</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-brand">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
             {activeAssignmentsCount}
           </div>
         </div>
@@ -408,11 +411,13 @@ export function AddonsView() {
               </Button>
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <PackagePlus className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <SketchIllustration
+                name="empty-rooms"
+                alt="Graphite sketch of folded linens, teacup, and room key"
+                size="md"
+              />
+              <p className="font-serif text-lg font-medium text-foreground">
                 {addons.length === 0 ? 'No add-ons yet' : 'No matching add-ons'}
               </p>
               <p className="max-w-sm text-xs text-muted-foreground">

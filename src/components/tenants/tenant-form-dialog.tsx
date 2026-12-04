@@ -596,7 +596,7 @@ export function TenantFormDialog({
           <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="tenant-id-scan">ID Scan (KTP / Passport)</Label>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
                 <ShieldCheck className="size-3" />
                 kos-admin &amp; kos-staff
               </span>
@@ -614,7 +614,7 @@ export function TenantFormDialog({
             ) : null}
 
             {removeExistingIdScan && !selectedIdFile ? (
-              <div className="flex items-center justify-between rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+              <div className="flex items-center justify-between rounded-md border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
                 <span>Current ID scan will be removed when you save.</span>
                 <Button
                   type="button"
@@ -652,7 +652,7 @@ export function TenantFormDialog({
             </div>
 
             {selectedIdFile ? (
-              <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
+              <p className="flex items-center gap-1.5 text-xs text-foreground">
                 <Paperclip className="size-3" />
                 Ready to upload: {selectedIdFile.name} ({formatByteSize(selectedIdFile.size)})
               </p>
@@ -714,7 +714,7 @@ export function TenantFormDialog({
             {verifyError ? <p className="text-xs text-destructive">{verifyError}</p> : null}
 
             {verifiedUser ? (
-              <div className="kos-item-enter mt-2 space-y-2 rounded-md border border-brand-border bg-brand-subtle p-3 text-xs text-brand-foreground">
+              <div className="kos-item-enter mt-2 space-y-2 rounded-md border border-foreground bg-card p-3 text-xs text-foreground">
                 <div className="flex flex-wrap items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span className="font-medium">{verifiedUser.name || verifiedUser.email}</span>
@@ -728,7 +728,7 @@ export function TenantFormDialog({
                   <div className="font-mono">User ID: {verifiedUser.loginId}</div>
                 ) : null}
                 {verifiedUser.isAdmin || verifiedUser.isStaff ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-warning-foreground">
+                  <div className="flex items-start gap-1.5 rounded-md border border-dashed border-foreground kos-hatch-subtle px-2.5 py-2 text-foreground">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       This account belongs to{' '}
@@ -741,7 +741,7 @@ export function TenantFormDialog({
                   </div>
                 ) : null}
                 {verifiedUser.linkedTenant && verifiedUser.linkedTenant.id !== tenant?.$id ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-warning-foreground">
+                  <div className="flex items-start gap-1.5 rounded-md border border-dashed border-foreground kos-hatch-subtle px-2.5 py-2 text-foreground">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       Already linked to resident{' '}
@@ -750,7 +750,7 @@ export function TenantFormDialog({
                   </div>
                 ) : null}
                 {createdCredentials ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
                     <span>
                       Click {isEditing ? 'Save changes' : 'Create tenant'} below to finish
                       linking this account.

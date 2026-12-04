@@ -17,10 +17,10 @@ export default function ResidentTicketDetailPage() {
             <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Building2 className="size-4" />
             </div>
-            <span className="text-sm font-semibold tracking-tight text-foreground">
+            <span className="font-serif text-base font-medium tracking-tight text-foreground">
               Kosan Desk
             </span>
-            <span className="rounded-full bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground">
+            <span className="rounded-full border border-foreground bg-card px-2 py-0.5 text-xs font-medium text-foreground">
               Resident Portal
             </span>
           </div>

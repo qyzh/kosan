@@ -11,7 +11,7 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
   if (status === 'open') {
     return (
       <Badge variant="warning">
-        <span className="size-1.5 rounded-full bg-warning" />
+        <span className="size-1.5 rounded-full bg-foreground" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );
@@ -19,7 +19,7 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
   if (status === 'in_progress') {
     return (
       <Badge variant="info">
-        <span className="size-1.5 rounded-full bg-info" />
+        <span className="size-1.5 rounded-full bg-foreground" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );
@@ -27,7 +27,7 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
   if (status === 'resolved') {
     return (
       <Badge variant="success">
-        <span className="size-1.5 rounded-full bg-success" />
+        <span className="size-1.5 rounded-full bg-foreground" />
         {TICKET_STATUS_LABELS[status]}
       </Badge>
     );

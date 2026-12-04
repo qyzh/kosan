@@ -15,11 +15,7 @@ export function PaymentStatusBadge({
     status === 'paid' ? 'success' : status === 'overdue' ? 'destructive' : 'warning';
 
   const dotClass =
-    status === 'paid'
-      ? 'bg-success'
-      : status === 'overdue'
-        ? 'bg-destructive'
-        : 'bg-warning';
+    status === 'overdue' ? 'bg-destructive-foreground' : 'bg-foreground';
 
   return (
     <Badge variant={variant}>

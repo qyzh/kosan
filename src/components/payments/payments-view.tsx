@@ -55,6 +55,7 @@ import {
   PAYMENT_STATUS_LABELS,
 } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -208,7 +209,7 @@ export function PaymentsView() {
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     {roomNumber ? (
-                      <span className="inline-flex min-w-8 justify-center rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
+                      <span className="inline-flex min-w-8 justify-center rounded border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                         {roomNumber}
                       </span>
                     ) : (
@@ -256,7 +257,7 @@ export function PaymentsView() {
               <div className="space-y-0.5 text-xs tabular-nums">
                 <div className="text-foreground">{formatDate(info.getValue())}</div>
                 {daysOverdue > 0 ? (
-                  <div className="text-xs font-medium text-destructive">
+                  <div className="text-xs font-semibold text-foreground">
                     {daysOverdue}d overdue
                   </div>
                 ) : null}
@@ -312,7 +313,7 @@ export function PaymentsView() {
               <button
                 type="button"
                 onClick={() => setManagingPayment(row)}
-                className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground transition-all duration-150 hover:bg-brand-border/40 active:scale-95 hover:brightness-95 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded border border-foreground bg-card px-2 py-0.5 text-xs font-medium text-foreground transition-all duration-150 hover:bg-primary hover:text-primary-foreground active:scale-95 cursor-pointer"
               >
                 <FileCheck2 className="size-3" />
                 Proof
@@ -391,7 +392,7 @@ export function PaymentsView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Payments</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">Payments</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Track monthly rent bills, billing-time add-on snapshots, derived due status, and
             private transfer proofs.
@@ -444,13 +445,13 @@ export function PaymentsView() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Collected</span>
-              <CheckCircle2 className="size-4 text-success" />
+              <CheckCircle2 className="size-4 text-foreground" />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-28" />
             ) : (
               <>
-                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-success">
+                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
                   {formatIDR(kpiSummary.collectedAmount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -465,13 +466,13 @@ export function PaymentsView() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Outstanding</span>
-              <Clock className="size-4 text-warning" />
+              <Clock className="size-4 text-muted-foreground" />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-28" />
             ) : (
               <>
-                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-warning">
+                <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
                   {formatIDR(kpiSummary.outstandingAmount)}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -483,23 +484,19 @@ export function PaymentsView() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card tone={kpiSummary.overdueCount > 0 ? 'warning' : 'default'}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Overdue</span>
               <AlertTriangle
-                className={`size-4 ${kpiSummary.overdueCount > 0 ? 'text-destructive' : 'text-muted-foreground'}`}
+                className={`size-4 ${kpiSummary.overdueCount > 0 ? 'text-foreground' : 'text-muted-foreground'}`}
               />
             </div>
             {isLoading ? (
               <Skeleton className="mt-2 h-7 w-20" />
             ) : (
               <>
-                <div
-                  className={`mt-1 text-xl font-semibold tabular-nums ${
-                    kpiSummary.overdueCount > 0 ? 'text-destructive' : 'text-foreground'
-                  }`}
-                >
+                <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
                   {kpiSummary.overdueCount}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -576,11 +573,13 @@ export function PaymentsView() {
               </Button>
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <CreditCard className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <SketchIllustration
+                name="empty-rooms"
+                alt="Graphite sketch of folded linens, teacup, and room key"
+                size="md"
+              />
+              <p className="font-serif text-lg font-medium text-foreground">
                 {periodScopedPayments.length === 0
                   ? `No bills for ${periodHeading}`
                   : 'No matching bills'}

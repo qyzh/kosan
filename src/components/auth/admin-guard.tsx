@@ -43,7 +43,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card tone="warning" className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
               <ShieldAlert className="size-5" />
             </div>
             <CardTitle>No Access to Admin Dashboard</CardTitle>
@@ -85,7 +85,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card tone="warning" className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
               <AlertTriangle className="size-5" />
             </div>
             <CardTitle>Appwrite Client Not Configured</CardTitle>
@@ -115,7 +115,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+            <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
               <AlertTriangle className="size-5" />
             </div>
             <CardTitle>Connection Error</CardTitle>

@@ -39,13 +39,11 @@ const avatarFallbackVariants = cva(
   {
     variants: {
       tone: {
-        default: 'bg-muted text-muted-foreground',
-        brand: 'bg-brand-subtle text-brand',
-        info: 'bg-info-subtle text-info',
-        success: 'bg-success-subtle text-success',
-        warning: 'bg-warning-subtle text-warning',
-        secondary: 'bg-secondary text-secondary-foreground',
-        accent: 'bg-accent text-accent-foreground',
+        default: 'border border-border bg-card text-foreground',
+        ink: 'border border-primary bg-primary text-primary-foreground',
+        paper: 'border border-foreground bg-card text-foreground',
+        graphite: 'border border-muted-foreground bg-muted-foreground text-primary-foreground',
+        hatched: 'border border-border kos-hatch text-foreground',
       },
     },
     defaultVariants: {

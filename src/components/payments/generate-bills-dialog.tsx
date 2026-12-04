@@ -197,8 +197,8 @@ export function GenerateBillsDialog({
               </div>
 
               {plan.candidates.length === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-lg border border-success-border bg-success-subtle px-4 py-3 text-xs text-success-foreground">
-                  <CheckCircle2 className="size-4 shrink-0 text-success" />
+                <div className="flex items-center gap-2.5 rounded-lg border border-foreground bg-card px-4 py-3 text-xs text-foreground">
+                  <CheckCircle2 className="size-4 shrink-0 text-foreground" />
                   <span>
                     All eligible active tenants already have a bill for{' '}
                     <span className="font-mono font-semibold">{plan.period}</span>. Nothing new to
@@ -244,8 +244,8 @@ export function GenerateBillsDialog({
               )}
 
               {plan.skippedMissingRoom.length > 0 ? (
-                <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
-                  <Info className="mt-0.5 size-3.5 shrink-0 text-warning" />
+                <div className="flex items-start gap-2 rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
+                  <Info className="mt-0.5 size-3.5 shrink-0 text-foreground" />
                   <span>
                     Skipped {plan.skippedMissingRoom.length} active tenant
                     {plan.skippedMissingRoom.length === 1 ? '' : 's'} without an assigned room:{' '}

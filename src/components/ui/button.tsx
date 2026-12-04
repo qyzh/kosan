@@ -8,20 +8,22 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm',
+        default:
+          'border border-primary bg-primary text-primary-foreground kos-paper-shadow hover:bg-primary/90',
         destructive:
-          'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 hover:shadow-sm',
+          'border border-destructive bg-destructive text-destructive-foreground kos-paper-shadow hover:bg-destructive/90',
         outline:
-          'border border-input bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground hover:shadow-sm',
+          'border border-input bg-card text-foreground kos-paper-shadow hover:border-foreground hover:bg-accent/20',
         'outline-destructive':
-          'border border-destructive-border bg-card text-destructive shadow-xs hover:bg-destructive-subtle',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        'ghost-muted': 'text-muted-foreground hover:bg-accent hover:text-foreground',
+          'border border-dashed border-foreground bg-card text-foreground hover:bg-primary hover:text-primary-foreground',
+        secondary:
+          'border border-border bg-card text-foreground hover:border-foreground hover:bg-accent/20',
+        ghost: 'text-foreground hover:bg-accent/20',
+        'ghost-muted': 'text-muted-foreground hover:bg-accent/20 hover:text-foreground',
         'ghost-destructive':
-          'text-destructive hover:bg-destructive-subtle hover:text-destructive',
-        'ghost-brand': 'text-brand-foreground hover:bg-brand-subtle hover:text-brand-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+          'text-muted-foreground hover:bg-primary hover:text-primary-foreground',
+        'ghost-brand': 'text-foreground hover:bg-accent/20',
+        link: 'text-foreground underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-9 px-4 py-2',

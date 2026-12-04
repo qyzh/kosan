@@ -39,6 +39,7 @@ import {
 } from '@/lib/types';
 import { formatIDR, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -162,7 +163,7 @@ export function RoomsView() {
           header: 'Room',
           cell: (info) => (
             <div className="flex items-center gap-2">
-              <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+              <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
                 {info.getValue()}
               </span>
             </div>
@@ -255,11 +256,9 @@ export function RoomsView() {
               <Badge variant={statusBadgeVariant(status)}>
                 <span
                   className={
-                    status === 'occupied'
-                      ? 'size-1.5 rounded-full bg-success'
-                      : status === 'maintenance'
-                        ? 'size-1.5 rounded-full bg-warning'
-                        : 'size-1.5 rounded-full bg-muted-foreground'
+                    status === 'empty'
+                      ? 'size-1.5 rounded-full bg-muted-foreground'
+                      : 'size-1.5 rounded-full bg-foreground'
                   }
                 />
                 {ROOM_STATUS_LABELS[status]}
@@ -348,7 +347,7 @@ export function RoomsView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Rooms</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">Rooms</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage room inventory, monthly rent rates, and availability across floors.
           </p>
@@ -386,23 +385,27 @@ export function RoomsView() {
 
       {/* Compact summary strip */}
       <div className="kos-item-enter grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Total rooms</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{rooms.length}</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            {rooms.length}
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Occupied</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
             {occupiedCount}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Vacant</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">{emptyCount}</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-muted-foreground">
+            {emptyCount}
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Maintenance</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
             {maintenanceCount}
           </div>
         </div>
@@ -470,11 +473,13 @@ export function RoomsView() {
               </Button>
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <DoorOpen className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <SketchIllustration
+                name="empty-rooms"
+                alt="Graphite sketch of folded linens, teacup, and room key"
+                size="md"
+              />
+              <p className="font-serif text-lg font-medium text-foreground">
                 {rooms.length === 0 ? 'No rooms yet' : 'No matching rooms'}
               </p>
               <p className="max-w-sm text-xs text-muted-foreground">

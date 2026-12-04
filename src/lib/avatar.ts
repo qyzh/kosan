@@ -10,12 +10,10 @@ export const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp';
 export const AVATAR_FILE_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
 export const AVATAR_FALLBACK_TONES = [
-  'brand',
-  'info',
-  'success',
-  'warning',
-  'secondary',
-  'accent',
+  'ink',
+  'paper',
+  'graphite',
+  'hatched',
 ] as const;
 
 export type AvatarFallbackTone = (typeof AVATAR_FALLBACK_TONES)[number];
@@ -61,5 +59,5 @@ export function getAvatarFallbackTone(seed: string | null | undefined): AvatarFa
   for (let index = 0; index < text.length; index += 1) {
     hash = (hash * 31 + text.charCodeAt(index)) % 100000;
   }
-  return AVATAR_FALLBACK_TONES[hash % AVATAR_FALLBACK_TONES.length] ?? 'brand';
+  return AVATAR_FALLBACK_TONES[hash % AVATAR_FALLBACK_TONES.length] ?? 'ink';
 }

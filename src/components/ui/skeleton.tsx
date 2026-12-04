@@ -5,7 +5,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return (
     <div
       data-slot="skeleton"
-      className={cn('kos-shimmer rounded-md bg-muted', className)}
+      className={cn('kos-shimmer rounded-md border border-border/50 bg-card', className)}
       {...props}
     />
   );

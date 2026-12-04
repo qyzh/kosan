@@ -37,13 +37,13 @@ export function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-card p-6 shadow-xl focus:outline-none max-h-[90vh] overflow-y-auto kos-dialog-anim',
+          'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-foreground bg-card p-6 kos-paper-shadow focus:outline-none max-h-[90vh] overflow-y-auto kos-dialog-anim',
           className
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground opacity-80 transition-all duration-150 hover:scale-105 hover:bg-accent hover:opacity-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer">
+        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground opacity-80 transition-all duration-150 hover:scale-105 hover:bg-accent/25 hover:text-foreground hover:opacity-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer">
           <X className="size-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -79,7 +79,7 @@ export function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg font-semibold leading-none tracking-tight text-foreground', className)}
+      className={cn('font-serif text-xl font-medium leading-none tracking-tight text-foreground', className)}
       {...props}
     />
   );
