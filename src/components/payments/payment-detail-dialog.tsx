@@ -383,7 +383,7 @@ export function PaymentDetailDialog({
                 ) : null}
 
                 {removeExistingProof && !selectedProofFile ? (
-                  <div className="flex items-center justify-between rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+                  <div className="flex items-center justify-between rounded-md border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
                     <span>Current transfer proof will be removed when you save.</span>
                     <Button
                       type="button"

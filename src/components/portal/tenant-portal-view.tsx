@@ -46,6 +46,7 @@ import {
 } from '@/lib/format';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -248,10 +249,10 @@ export function TenantPortalView() {
               <Building2 className="size-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold tracking-tight text-foreground">
+              <span className="font-serif text-base font-medium tracking-tight text-foreground">
                 Kosan Desk
               </span>
-              <span className="ml-2 hidden rounded-full bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground sm:inline-block">
+              <span className="ml-2 hidden rounded-full border border-foreground bg-card px-2 py-0.5 text-xs font-medium text-foreground sm:inline-block">
                 Resident Portal
               </span>
             </div>
@@ -287,30 +288,38 @@ export function TenantPortalView() {
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         {/* Room Summary */}
         <Card interactive>
-          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <AccountAvatar
-                avatarFileId={userHandle?.avatarFileId}
-                name={tenantProfile?.name ?? user?.name}
-                email={user?.email}
-                size="lg"
+          <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <SketchIllustration
+                name="doorway-key"
+                alt="Graphite sketch of a room doorway and keys"
+                size="sm"
+                className="shrink-0 p-0"
               />
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg font-semibold tracking-tight text-foreground">
-                    {roomNumber ? `Room ${roomNumber}` : 'Room Unassigned'}
-                  </h1>
-                  {tenantProfile ? (
-                    <Badge variant={tenantProfile.status === 'active' ? 'success' : 'neutral'}>
-                      {TENANT_STATUS_LABELS[tenantProfile.status]}
-                    </Badge>
-                  ) : null}
+              <div className="flex items-start gap-3.5">
+                <AccountAvatar
+                  avatarFileId={userHandle?.avatarFileId}
+                  name={tenantProfile?.name ?? user?.name}
+                  email={user?.email}
+                  size="lg"
+                />
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
+                      {roomNumber ? `Room ${roomNumber}` : 'Room Unassigned'}
+                    </h1>
+                    {tenantProfile ? (
+                      <Badge variant={tenantProfile.status === 'active' ? 'success' : 'neutral'}>
+                        {TENANT_STATUS_LABELS[tenantProfile.status]}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Welcome back,{' '}
+                    <span className="font-medium text-foreground">{tenantProfile?.name}</span>.
+                    Submit maintenance issues, replacement requests, or key requests below.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Welcome back,{' '}
-                  <span className="font-medium text-foreground">{tenantProfile?.name}</span>.
-                  Submit maintenance issues, replacement requests, or key requests below.
-                </p>
               </div>
             </div>
 
@@ -338,9 +347,9 @@ export function TenantPortalView() {
           {/* New Ticket Form */}
           <Card className="lg:col-span-2 h-fit">
             <CardHeader>
-              <CardTitle className="text-base">
+              <CardTitle className="font-serif text-lg font-medium">
                 <span className="flex items-center gap-2">
-                  <Plus className="size-4 text-brand" />
+                  <Plus className="size-4 text-foreground" />
                   New Ticket
                 </span>
               </CardTitle>
@@ -508,7 +517,7 @@ export function TenantPortalView() {
           <Card className="lg:col-span-3">
             <CardHeader bordered className="flex flex-col gap-3 space-y-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle className="text-base">My Tickets</CardTitle>
+                <CardTitle className="font-serif text-lg font-medium">My Tickets</CardTitle>
                 <CardDescription>
                   Track live status updates and admin notes for your requests.
                 </CardDescription>
@@ -557,11 +566,13 @@ export function TenantPortalView() {
                   </Button>
                 </div>
               ) : filteredTickets.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                    <Wrench className="size-5" />
-                  </div>
-                  <p className="text-sm font-medium text-foreground">
+                <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                  <SketchIllustration
+                    name="empty-tickets"
+                    alt="Graphite sketch of an open notebook, pencil, and wrench"
+                    size="md"
+                  />
+                  <p className="font-serif text-lg font-medium text-foreground">
                     {tickets.length === 0 ? 'No tickets submitted yet' : 'No matching tickets'}
                   </p>
                   <p className="max-w-xs text-xs text-muted-foreground">
@@ -606,18 +617,18 @@ export function TenantPortalView() {
                       ) : null}
 
                       {ticket.adminNotes || ticket.resolvedAt ? (
-                        <div className="rounded-md border border-brand-border bg-brand-subtle/60 px-3 py-2.5 text-xs space-y-1">
-                          <div className="flex items-center gap-1.5 font-medium text-brand-foreground">
+                        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2.5 text-xs space-y-1 text-foreground">
+                          <div className="flex items-center gap-1.5 font-medium text-foreground">
                             <MessageSquareText className="size-3.5" />
                             Admin Response
                           </div>
                           {ticket.adminNotes ? (
-                            <p className="text-brand-foreground whitespace-pre-wrap">
+                            <p className="text-foreground whitespace-pre-wrap">
                               {ticket.adminNotes}
                             </p>
                           ) : null}
                           {ticket.resolvedAt ? (
-                            <p className="text-xs text-brand-foreground">
+                            <p className="text-xs text-muted-foreground">
                               Marked {TICKET_STATUS_LABELS[ticket.status].toLowerCase()} on{' '}
                               {formatDateTime(ticket.resolvedAt)}
                             </p>

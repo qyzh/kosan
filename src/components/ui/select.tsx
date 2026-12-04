@@ -21,7 +21,7 @@ export function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'group flex w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-foreground shadow-xs placeholder:text-muted-foreground transition-all duration-150 hover:border-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer',
+        'group flex w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-foreground placeholder:text-muted-foreground transition-all duration-150 hover:border-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-foreground aria-invalid:border-dashed aria-invalid:border-foreground aria-invalid:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer',
         size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm',
         className
       )}
@@ -47,7 +47,7 @@ export function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          'relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md kos-popover-anim',
+          'relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground kos-paper-shadow kos-popover-anim',
           position === 'popper' && 'translate-y-1',
           className
         )}
@@ -76,14 +76,14 @@ export function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-3 text-sm outline-none focus:bg-accent/20 focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
       {...props}
     >
       <span className="absolute left-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Check className="size-4 text-brand" />
+          <Check className="size-4 text-foreground" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

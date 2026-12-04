@@ -116,7 +116,7 @@ export function UserHandleSelfServiceForm({ onSaved }: { onSaved?: () => void })
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
         <div className="min-w-0">
           <div className="text-xs font-medium text-muted-foreground">Current User ID</div>
           <div className="truncate font-mono text-sm font-semibold text-foreground">
@@ -191,9 +191,9 @@ export function MyUserIdCard() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">
+        <CardTitle className="font-serif text-lg font-medium">
           <span className="flex items-center gap-2">
-            <AtSign className="size-4 text-brand" />
+            <AtSign className="size-4 text-foreground" />
             My User ID
           </span>
         </CardTitle>

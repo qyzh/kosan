@@ -52,6 +52,7 @@ test('getAvatarInitials derives initials from names and emails', () => {
 });
 
 test('getAvatarFallbackTone is deterministic and theme-token based', () => {
+  assert.deepEqual(AVATAR_FALLBACK_TONES, ['ink', 'paper', 'graphite', 'hatched']);
   assert.equal(getAvatarFallbackTone('budi'), getAvatarFallbackTone('budi'));
   assert.ok(AVATAR_FALLBACK_TONES.includes(getAvatarFallbackTone('budi')));
   assert.ok(AVATAR_FALLBACK_TONES.includes(getAvatarFallbackTone('')));

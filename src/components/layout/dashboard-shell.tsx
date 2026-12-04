@@ -64,11 +64,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs transition-transform duration-200 hover:scale-105">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-transform duration-200 hover:scale-105">
           <Building2 className="size-4" />
         </div>
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold tracking-tight text-foreground">
+          <div className="truncate font-serif text-base font-medium tracking-tight text-foreground">
             Kosan Desk
           </div>
           <div className="truncate text-xs text-muted-foreground">Boarding-house Ops</div>
@@ -89,8 +89,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
                 active
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-accent/20 hover:text-foreground'
               )}
             >
               <span className="flex items-center gap-2.5">
@@ -103,7 +103,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className="p-3">
-        <div className="rounded-lg border border-border bg-muted/50 p-3">
+        <div className="rounded-lg border border-border bg-card p-3">
           <div className="flex items-center gap-2.5">
             <AccountAvatar
               avatarFileId={userHandle?.avatarFileId}
@@ -112,7 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               size="md"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-brand-foreground">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <ShieldCheck className="size-3.5 shrink-0" />
                 <span className="truncate">
                   {capabilities.isStaff
@@ -190,7 +190,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-5" />
             </Button>
             <div className="flex items-center gap-2 text-sm">
-              <span className="font-semibold text-foreground lg:hidden">Kosan Desk</span>
+              <span className="font-serif text-base font-medium text-foreground lg:hidden">
+                Kosan Desk
+              </span>
               <Badge variant="neutral" font="mono" className="hidden sm:inline-flex">
                 db:{APPWRITE_CONFIG.databaseId}
               </Badge>
@@ -204,7 +206,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main key={pathname} className="kos-page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="kos-page-enter mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-10">{children}</main>
       </div>
     </div>
   );

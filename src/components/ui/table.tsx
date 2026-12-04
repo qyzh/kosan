@@ -20,7 +20,7 @@ export function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn('border-b border-border bg-muted/40 [&_tr]:border-b', className)}
+      className={cn('border-b border-border bg-card [&_tr]:border-b', className)}
       {...props}
     />
   );
@@ -46,7 +46,7 @@ export function TableFooter({
   return (
     <tfoot
       data-slot="table-footer"
-      className={cn('border-t bg-muted/50 font-medium [&>tr]:last:border-b-0', className)}
+      className={cn('border-t border-border bg-card font-medium [&>tr]:last:border-b-0', className)}
       {...props}
     />
   );
@@ -61,8 +61,8 @@ export function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b border-border/80 transition-colors data-[state=selected]:bg-muted',
-        interactive && 'transition-colors duration-150 hover:bg-muted/50',
+        'border-b border-border transition-colors data-[state=selected]:bg-accent/25',
+        interactive && 'transition-colors duration-150 hover:bg-accent/15',
         className
       )}
       {...props}

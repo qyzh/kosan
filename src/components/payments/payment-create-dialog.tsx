@@ -327,11 +327,11 @@ export function PaymentCreateDialog({
           </div>
 
           {duplicatePayment ? (
-            <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning-foreground">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+            <div className="flex items-start gap-2 rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2.5 text-xs text-foreground">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-foreground" />
               <div>
                 <p className="font-medium">Duplicate period blocked</p>
-                <p className="text-warning-foreground">
+                <p className="text-muted-foreground">
                   {selectedContext.tenant?.name} already has a bill of{' '}
                   <span className="font-mono font-medium">
                     {formatIDR(duplicatePayment.amount)}
@@ -384,7 +384,7 @@ export function PaymentCreateDialog({
               </div>
             </div>
           ) : selectedContext.tenant ? (
-            <div className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+            <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
               This tenant has no room assigned yet. Enter the bill amount manually below.
             </div>
           ) : null}

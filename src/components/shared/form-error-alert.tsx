@@ -25,7 +25,7 @@ export function FormErrorAlert({ error }: FormErrorAlertProps) {
   return (
     <div
       role="alert"
-      className="kos-item-enter flex items-start gap-2.5 rounded-lg border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-xs text-destructive"
+      className="kos-item-enter flex items-start gap-2.5 rounded-lg border border-primary bg-primary px-3 py-2.5 text-xs text-primary-foreground kos-paper-shadow"
     >
       <Icon className="mt-0.5 size-4 shrink-0" />
       <div className="space-y-0.5">

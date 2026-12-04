@@ -32,6 +32,7 @@ import type { TicketMessageRow, TicketSenderRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,16 +64,16 @@ function MessageBubble({ message, mode }: { message: TicketMessageRow; mode: Tic
       <div className={cn('max-w-[88%] space-y-2 sm:max-w-[75%]')}>
         <div className={cn('flex flex-wrap items-center gap-1.5', isTenant ? '' : 'justify-end')}>
           {isInternal ? (
-            <LockKeyhole className="size-3.5 text-warning-foreground" />
+            <LockKeyhole className="size-3.5 text-foreground" />
           ) : isTenant ? (
             <UserRound className="size-3.5 text-muted-foreground" />
           ) : (
-            <ShieldCheck className="size-3.5 text-brand-foreground" />
+            <ShieldCheck className="size-3.5 text-foreground" />
           )}
           <span className="text-xs font-semibold text-foreground">
             {message.senderName || ROLE_LABELS[message.senderRole]}
           </span>
-          <Badge variant={isInternal ? 'warning' : isTenant ? 'neutral' : 'brand'} size="xs">
+          <Badge variant={isInternal ? 'warning' : isTenant ? 'outline' : 'default'} size="xs">
             {isInternal ? 'Internal note' : ROLE_LABELS[message.senderRole]}
           </Badge>
           <span className="text-xs text-muted-foreground">
@@ -81,12 +82,12 @@ function MessageBubble({ message, mode }: { message: TicketMessageRow; mode: Tic
         </div>
         <div
           className={cn(
-            'rounded-lg border p-3 text-sm whitespace-pre-wrap break-words',
+            'rounded-lg border p-3 text-sm whitespace-pre-wrap break-words kos-paper-shadow',
             isInternal
-              ? 'border-warning-border bg-warning-subtle text-warning-foreground'
+              ? 'border-dashed border-foreground kos-hatch-subtle text-foreground'
               : isTenant
-                ? 'border-border bg-muted/40 text-foreground'
-                : 'border-brand-border bg-brand-subtle text-brand-foreground'
+                ? 'border-foreground bg-card text-foreground'
+                : 'border-primary bg-primary text-primary-foreground'
           )}
         >
           {message.body ? <p>{message.body}</p> : null}
@@ -233,27 +234,29 @@ export function TicketConversation({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <MessageSquareText className="size-4 text-brand" />
-          <h2 className="text-base font-semibold text-foreground">Conversation</h2>
+          <MessageSquareText className="size-4 text-foreground" />
+          <h2 className="font-serif text-lg font-medium text-foreground">Conversation</h2>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-success kos-brand-pulse" />
+          <span className="size-1.5 rounded-full bg-foreground kos-brand-pulse" />
           Live updates
         </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-border bg-card p-4">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-4">
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-16 w-3/4" />
             <Skeleton className="h-16 w-2/3" />
           </div>
         ) : visibleMessages.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <MessageSquareText className="size-5" />
-            </div>
-            <p className="text-sm font-medium text-foreground">No messages yet</p>
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <SketchIllustration
+              name="empty-tickets"
+              alt="Graphite sketch of an open notebook and pencil"
+              size="sm"
+            />
+            <p className="font-serif text-base font-medium text-foreground">No messages yet</p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {isOperator
                 ? 'Reply to the resident or leave an internal note to start the conversation.'
@@ -269,12 +272,12 @@ export function TicketConversation({
       </div>
 
       {!isOperator && isClosed ? (
-        <div className="rounded-lg border border-warning-border bg-warning-subtle p-4 text-sm text-warning-foreground">
+        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle p-4 text-sm text-foreground">
           <div className="flex items-center gap-2 font-semibold">
             <LockKeyhole className="size-4" />
             This ticket is closed
           </div>
-          <p className="mt-1 text-xs">
+          <p className="mt-1 text-xs text-muted-foreground">
             Replies are disabled. Contact the kos admin if you need this ticket reopened.
           </p>
         </div>
@@ -303,7 +306,7 @@ export function TicketConversation({
             Internal note
           </Button>
           {composerMode === 'internal' ? (
-            <span className="text-xs text-warning-foreground">
+            <span className="text-xs text-muted-foreground">
               Only admin and staff can see internal notes.
             </span>
           ) : null}
@@ -314,7 +317,7 @@ export function TicketConversation({
         <FormErrorAlert error={submitError} />
 
         {isOperator && composerMode === 'internal' ? (
-          <p className="rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+          <p className="rounded-md border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
             Internal notes are hidden from residents and do not mark the ticket as awaiting admin
             action.
           </p>

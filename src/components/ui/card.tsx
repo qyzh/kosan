@@ -3,19 +3,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const cardVariants = cva(
-  'rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
+  'rounded-lg border bg-card text-card-foreground kos-paper-shadow',
   {
     variants: {
       tone: {
         default: 'border-border',
-        warning: 'border-warning-border',
-        brand: 'border-brand-border',
-        info: 'border-info-border',
-        destructive: 'border-destructive-border',
+        warning: 'border-dashed border-foreground',
+        brand: 'border-foreground',
+        info: 'border-border',
+        destructive: 'border-foreground',
       },
       interactive: {
         false: '',
-        true: 'transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-ring/30 hover:shadow-md',
+        true: 'transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-foreground kos-paper-shadow-hover',
       },
     },
     defaultVariants: {

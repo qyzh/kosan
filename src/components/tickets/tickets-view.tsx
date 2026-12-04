@@ -49,6 +49,7 @@ import {
   TICKET_STATUS_LABELS,
 } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -225,7 +226,7 @@ export function TicketsView() {
                   </Link>
                   {row.attachmentFileId ? (
                     <Paperclip
-                      className="size-3.5 shrink-0 text-brand"
+                      className="size-3.5 shrink-0 text-foreground"
                       aria-label="Has attachment"
                     />
                   ) : null}
@@ -248,7 +249,7 @@ export function TicketsView() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     {roomNumber ? (
-                      <span className="inline-flex min-w-8 justify-center rounded-md border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
+                      <span className="inline-flex min-w-8 justify-center rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground">
                         {roomNumber}
                       </span>
                     ) : (
@@ -279,7 +280,7 @@ export function TicketsView() {
               <div className="flex flex-col items-start gap-1">
                 <TicketStatusBadge status={info.getValue()} />
                 {isTicketWaitingOnAdmin(row) ? (
-                  <span className="flex items-center gap-1 text-xs text-warning-foreground">
+                  <span className="flex items-center gap-1 text-xs font-medium text-foreground">
                     <MessageSquare className="size-3" />
                     Waiting on us
                   </span>
@@ -386,7 +387,7 @@ export function TicketsView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Tickets</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">Tickets</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage broken item repairs, replacement requests, and duplicate room key requests.
           </p>
@@ -415,25 +416,25 @@ export function TicketsView() {
       {/* Triage summary + quick filters */}
       <div className="kos-item-enter space-y-3">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
             <div className="text-xs text-muted-foreground">Total tickets</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums">{counts.all}</div>
+            <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{counts.all}</div>
           </div>
-          <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
             <div className="text-xs text-muted-foreground">Open</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
+            <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
               {counts.open}
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
             <div className="text-xs text-muted-foreground">In progress</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-info">
+            <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
               {counts.inProgress}
             </div>
           </div>
-          <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-4 py-3 kos-paper-shadow">
             <div className="text-xs text-muted-foreground">Waiting on admin</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-warning-foreground">
+            <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
               {counts.waiting}
             </div>
           </div>
@@ -554,11 +555,13 @@ export function TicketsView() {
               </Button>
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Wrench className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <SketchIllustration
+                name="empty-tickets"
+                alt="Graphite sketch of an open notebook, pencil, and wrench"
+                size="md"
+              />
+              <p className="font-serif text-lg font-medium text-foreground">
                 {tickets.length === 0 ? 'No tickets yet' : 'No matching tickets'}
               </p>
               <p className="max-w-sm text-xs text-muted-foreground">

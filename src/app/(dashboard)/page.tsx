@@ -20,6 +20,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
+import { cn } from '@/lib/utils';
 
 const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
 const EMPTY_PAYMENTS: PaymentRow[] = [];
@@ -98,7 +100,9 @@ export default function OverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Overview</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">
+            Overview
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Live snapshot of room occupancy and active tenants in Appwrite Cloud.
           </p>
@@ -120,7 +124,7 @@ export default function OverviewPage() {
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardDescription>Occupancy Rate</CardDescription>
-                <Home className="size-4 text-brand" />
+                <Home className="size-4 text-foreground" />
               </div>
             </CardHeader>
             <CardContent>
@@ -132,6 +136,12 @@ export default function OverviewPage() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {occupiedRooms.length} of {rooms.length} rooms occupied
                   </p>
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full border border-foreground bg-card">
+                    <div
+                      className="progress-fill kos-hatch-ink h-full"
+                      style={{ '--progress': `${occupancyPct}%` } as React.CSSProperties}
+                    />
+                  </div>
                 </>
               )}
             </CardContent>
@@ -154,7 +164,7 @@ export default function OverviewPage() {
                   <div className="text-2xl font-semibold tabular-nums">{emptyRooms.length}</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {maintenanceRooms.length > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-warning">
+                      <span className="inline-flex items-center gap-1 text-foreground">
                         <Wrench className="size-3" /> {maintenanceRooms.length} in maintenance
                       </span>
                     ) : (
@@ -172,7 +182,7 @@ export default function OverviewPage() {
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardDescription>Active Tenants</CardDescription>
-                <Users className="size-4 text-brand" />
+                <Users className="size-4 text-foreground" />
               </div>
             </CardHeader>
             <CardContent>
@@ -223,7 +233,7 @@ export default function OverviewPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>Room Directory</CardTitle>
+              <CardTitle className="font-serif text-lg font-medium">Room Directory</CardTitle>
               <CardDescription>Quick occupancy overview by room number.</CardDescription>
             </div>
             <Button variant="ghost" size="sm" asChild className="group">
@@ -241,9 +251,16 @@ export default function OverviewPage() {
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : rooms.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                No rooms configured yet.
-              </p>
+              <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                <SketchIllustration
+                  name="empty-rooms"
+                  alt="Graphite sketch of folded linens, teacup, and room key"
+                  size="sm"
+                />
+                <p className="font-serif text-base font-medium text-foreground">
+                  No rooms configured yet
+                </p>
+              </div>
             ) : (
               <div className="divide-y divide-border rounded-lg border border-border">
                 {rooms.slice(0, 6).map((room) => {
@@ -254,10 +271,10 @@ export default function OverviewPage() {
                   return (
                     <div
                       key={room.$id}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-muted/50"
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-accent/15"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold">
+                        <span className="inline-flex min-w-10 justify-center rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
                           {room.number}
                         </span>
                         <div className="min-w-0">
@@ -305,7 +322,7 @@ export default function OverviewPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle>Active Tenants</CardTitle>
+                <CardTitle className="font-serif text-lg font-medium">Active Tenants</CardTitle>
                 <CardDescription>Assigned rooms & due days.</CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild className="group">
@@ -330,7 +347,7 @@ export default function OverviewPage() {
                     return (
                       <div
                         key={tenant.$id}
-                        className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5 transition-colors duration-150 hover:bg-muted/60"
+                        className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2.5 transition-colors duration-150 hover:border-foreground"
                       >
                         <div className="min-w-0">
                           <div className="truncate text-sm font-medium text-foreground">
@@ -354,7 +371,9 @@ export default function OverviewPage() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-sm">Payments ({formatPeriodLabel(currentPeriod)})</CardTitle>
+                <CardTitle className="font-serif text-base font-medium">
+                  Payments ({formatPeriodLabel(currentPeriod)})
+                </CardTitle>
                 <Badge
                   variant={
                     currentPeriodSummary.overdueCount > 0
@@ -381,15 +400,15 @@ export default function OverviewPage() {
               ) : paymentsQuery.isError ? (
                 <p className="text-xs text-destructive">Failed to load payment summary.</p>
               ) : currentPeriodSummary.totalCount === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-card px-3 py-3 text-xs text-muted-foreground">
                   No bills issued for <span className="font-mono">{currentPeriod}</span> yet.
                 </p>
               ) : (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <div className="rounded-lg border border-border bg-card px-3 py-2">
                       <div className="text-xs text-muted-foreground">Collected</div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-success">
+                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
                         {formatIDR(currentPeriodSummary.collectedAmount)}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -397,15 +416,16 @@ export default function OverviewPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <div
+                      className={cn(
+                        'rounded-lg border px-3 py-2',
+                        currentPeriodSummary.outstandingAmount > 0
+                          ? 'border-dashed border-foreground kos-hatch-subtle'
+                          : 'border-border bg-card'
+                      )}
+                    >
                       <div className="text-xs text-muted-foreground">Unpaid / Overdue</div>
-                      <div
-                        className={`mt-0.5 font-mono text-sm font-semibold tabular-nums ${
-                          currentPeriodSummary.overdueCount > 0
-                            ? 'text-destructive'
-                            : 'text-warning'
-                        }`}
-                      >
+                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
                         {formatIDR(currentPeriodSummary.outstandingAmount)}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -422,9 +442,9 @@ export default function OverviewPage() {
                         {currentPeriodSummary.collectionRatePct}%
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-2 w-full overflow-hidden rounded-full border border-foreground bg-card">
                       <div
-                        className="progress-fill h-full rounded-full bg-success transition-all"
+                        className="progress-fill kos-hatch-ink h-full"
                         style={
                           {
                             '--progress': `${currentPeriodSummary.collectionRatePct}%`,

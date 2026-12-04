@@ -14,7 +14,7 @@ export default function NotFoundPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-foreground">
             <FileQuestion className="size-5" />
           </div>
           <CardTitle>Page Not Found</CardTitle>

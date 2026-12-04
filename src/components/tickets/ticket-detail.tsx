@@ -144,7 +144,7 @@ function ManagementPanel({ ticket }: { ticket: TicketRow }) {
   return (
     <Card className="h-fit">
       <CardHeader>
-        <CardTitle className="text-base">Management</CardTitle>
+        <CardTitle className="font-serif text-lg font-medium">Management</CardTitle>
         <CardDescription>
           Triage the queue, record staff-only context, and track resolution.
         </CardDescription>
@@ -282,7 +282,7 @@ function ResidentSummary({ ticket }: { ticket: TicketRow }) {
   return (
     <Card className="h-fit">
       <CardHeader>
-        <CardTitle className="text-base">Ticket summary</CardTitle>
+        <CardTitle className="font-serif text-lg font-medium">Ticket summary</CardTitle>
         <CardDescription>Live status of your request.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -353,7 +353,7 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
     return (
       <Card tone="warning">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+          <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
             <AlertTriangle className="size-5" />
           </div>
           <CardTitle>Ticket unavailable</CardTitle>
@@ -414,14 +414,14 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
                 <TicketStatusBadge status={ticket.status} />
                 <TicketPriorityBadge priority={ticket.priority} />
               </div>
-              <CardTitle className="mt-2 text-xl">{ticket.title}</CardTitle>
+              <CardTitle className="mt-2 font-serif text-2xl font-medium">{ticket.title}</CardTitle>
               <CardDescription>
                 Reported {formatDateTime(ticket.$createdAt)}
                 {roomNumber ? ` · Room ${roomNumber}` : ''}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 text-xs">
                 <div className="flex items-center gap-1.5">
                   <DoorOpen className="size-3.5 text-muted-foreground" />
                   <span className="text-muted-foreground">Room</span>
