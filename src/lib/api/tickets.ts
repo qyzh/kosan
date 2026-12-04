@@ -2,6 +2,7 @@ import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
 import { account, APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
 import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import { deleteKosFile } from '@/lib/api/storage';
+import { isTicketChatUnavailableError } from '@/lib/errors';
 import type {
   TicketCategory,
   TicketCreateInput,
@@ -57,17 +58,6 @@ export async function sendOperatorTicketMessage(
 
 const { databaseId, tables } = APPWRITE_CONFIG;
 
-function isMissingTicketChatSchema(error: unknown): boolean {
-  if (!(error instanceof AppwriteException)) return false;
-  const type = (error.type ?? '').toLowerCase();
-  return (
-    error.code === 404 ||
-    (error.code === 400 && (type.includes('attribute') || type.includes('column'))) ||
-    type === 'table_not_found' ||
-    type === 'collection_not_found'
-  );
-}
-
 async function syncTicketResidentPermission(rowId: string, reporterUserId: string): Promise<void> {
   await postWithAppwriteJwt('/api/operator/tickets/permissions', { rowId, reporterUserId });
 }
@@ -115,11 +105,11 @@ export async function listTicketMessages(ticketId: string): Promise<TicketMessag
     });
     return response.rows;
   } catch (error) {
-    // The table is added by `npm run setup`; treat its absence as an empty chat.
-    if (
-      isMissingTicketChatSchema(error) ||
-      (error instanceof AppwriteException && error.code === 403)
-    ) {
+    // The table is added by `npm run setup`. A resident whose role cannot read
+    // ticket_messages rows gets 401 user_unauthorized here; treat that like a
+    // missing chat instead of triggering the global "Permission denied" toast.
+    // Real session failures are still rethrown.
+    if (isTicketChatUnavailableError(error)) {
       return [];
     }
     throw error;
@@ -234,10 +224,7 @@ async function listAllTicketMessagesForCleanup(ticketId: string): Promise<Ticket
       cursorAfter = response.rows[response.rows.length - 1]?.$id ?? null;
       if (!cursorAfter) break;
     } catch (error) {
-      if (
-        isMissingTicketChatSchema(error) ||
-        (error instanceof AppwriteException && error.code === 403)
-      ) {
+      if (isTicketChatUnavailableError(error)) {
         break;
       }
       throw error;

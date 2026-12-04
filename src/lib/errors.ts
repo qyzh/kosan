@@ -125,6 +125,25 @@ function isDeleteRestrictedError(error: AppwriteException, context?: AppErrorCon
 }
 
 /**
+ * Chat is optional and provisioned by `npm run setup`. A missing table/column
+ * or a role that cannot read ticket_messages rows means "no chat yet", not a
+ * dashboard-wide failure. Session failures (other 401s) are deliberately not
+ * swallowed here so they still surface to the user.
+ */
+export function isTicketChatUnavailableError(error: unknown): boolean {
+  if (!(error instanceof AppwriteException)) return false;
+  const type = (error.type ?? '').toLowerCase();
+  return (
+    error.code === 404 ||
+    error.code === 403 ||
+    (error.code === 400 && (type.includes('attribute') || type.includes('column'))) ||
+    type === 'table_not_found' ||
+    type === 'collection_not_found' ||
+    (error.code === 401 && type === 'user_unauthorized')
+  );
+}
+
+/**
  * Normalizes Appwrite and client errors into structured, actionable definitions
  * focused on dashboard input errors and no-access / session failures.
  */

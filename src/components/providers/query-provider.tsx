@@ -10,7 +10,10 @@ export const SESSION_EXPIRED_EVENT = 'kosan:session-expired';
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const lastAuthNoticeRef = React.useRef(0);
 
-  const handleGlobalError = React.useCallback((error: unknown) => {
+  const handleGlobalError = React.useCallback((error: unknown, meta?: Record<string, unknown>) => {
+    // Queries with an inline error UI can opt out of the global no-access toast.
+    if (meta?.suppressGlobalError === true) return;
+
     const info = parseAppError(error);
     if (!info.isNoAccess) return;
 
@@ -35,10 +38,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         queryCache: new QueryCache({
-          onError: handleGlobalError,
+          onError: (error, query) => handleGlobalError(error, query.meta),
         }),
         mutationCache: new MutationCache({
-          onError: handleGlobalError,
+          onError: (error) => handleGlobalError(error),
         }),
         defaultOptions: {
           queries: {

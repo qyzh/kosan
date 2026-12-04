@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AppwriteException } from 'appwrite';
-import { parseAppError } from '../src/lib/errors.ts';
+import { isTicketChatUnavailableError, parseAppError } from '../src/lib/errors.ts';
 
 test('parseAppError maps 409 conflicts to context-specific field and guidance', () => {
   const roomConflict = parseAppError(new AppwriteException('Duplicate', 409), {
@@ -71,6 +71,37 @@ test('parseAppError clearly distinguishes session expiry, no access, and disable
   const disabled = parseAppError(new AppwriteException('Blocked', 401, 'user_blocked'));
   assert.equal(disabled.kind, 'ACCOUNT_DISABLED');
   assert.equal(disabled.isNoAccess, true);
+});
+
+test('isTicketChatUnavailableError treats missing or denied chat as empty but keeps session failures', () => {
+  assert.equal(
+    isTicketChatUnavailableError(
+      new AppwriteException('The current user is not authorized', 401, 'user_unauthorized')
+    ),
+    true
+  );
+  assert.equal(isTicketChatUnavailableError(new AppwriteException('Forbidden', 403)), true);
+  assert.equal(
+    isTicketChatUnavailableError(
+      new AppwriteException('Table not found', 404, 'table_not_found')
+    ),
+    true
+  );
+  assert.equal(
+    isTicketChatUnavailableError(
+      new AppwriteException('Missing attribute', 400, 'attribute_not_found')
+    ),
+    true
+  );
+
+  // An expired/invalid session must still surface instead of looking like an empty chat.
+  assert.equal(
+    isTicketChatUnavailableError(
+      new AppwriteException('Invalid token', 401, 'user_invalid_token')
+    ),
+    false
+  );
+  assert.equal(isTicketChatUnavailableError(new Error('Network down')), false);
 });
 
 test('parseAppError handles validation, rate limit, and network errors cleanly', () => {

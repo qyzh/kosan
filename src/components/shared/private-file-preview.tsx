@@ -38,6 +38,10 @@ export function PrivateFilePreview({
     queryKey: ['kos-files', fileId],
     queryFn: () => getKosFile(fileId),
     retry: false,
+    // Permission and missing-file errors are already explained inline below;
+    // suppress the global toast so a private attachment cannot flash
+    // "Permission denied" for a resident who can still load the ticket itself.
+    meta: { suppressGlobalError: true },
   });
 
   const viewUrl = getKosFileViewUrl(fileId);
