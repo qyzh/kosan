@@ -13,9 +13,14 @@ const cardVariants = cva(
         info: 'border-info-border',
         destructive: 'border-destructive-border',
       },
+      interactive: {
+        false: '',
+        true: 'transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-ring/30 hover:shadow-md',
+      },
     },
     defaultVariants: {
       tone: 'default',
+      interactive: false,
     },
   }
 );
@@ -24,11 +29,11 @@ export interface CardProps
   extends React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof cardVariants> {}
 
-export function Card({ className, tone, ...props }: CardProps) {
+export function Card({ className, tone, interactive, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
-      className={cn(cardVariants({ tone }), className)}
+      className={cn(cardVariants({ tone, interactive }), className)}
       {...props}
     />
   );

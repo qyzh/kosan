@@ -108,8 +108,14 @@ function isNetworkError(error: unknown): boolean {
 }
 
 function isDeleteRestrictedError(error: AppwriteException, context?: AppErrorContext): boolean {
+  const type = (error.type ?? '').toLowerCase();
   const msg = error.message.toLowerCase();
-  if (msg.includes('restrict') || msg.includes('cannot be deleted') || msg.includes('referenced')) {
+  if (
+    type === 'row_delete_restricted' ||
+    msg.includes('restrict') ||
+    msg.includes('cannot be deleted') ||
+    msg.includes('referenced')
+  ) {
     return true;
   }
   return (
@@ -173,12 +179,50 @@ export function parseAppError(
         };
       }
 
+      if (error.type === 'user_unauthorized') {
+        return {
+          kind: 'NO_ACCESS',
+          title: 'Permission denied',
+          message:
+            error.message ||
+            'Your account does not have permission for this dashboard action.',
+          actionHint: 'Ensure your account belongs to the required kos-admin or kos-staff team.',
+          isNoAccess: true,
+        };
+      }
+
+      if (
+        error.type === 'general_unauthorized_scope' &&
+        !error.message.toLowerCase().includes('role: guests')
+      ) {
+        return {
+          kind: 'NO_ACCESS',
+          title: 'Permission denied',
+          message:
+            error.message ||
+            'Missing required Appwrite scopes or permissions for this action.',
+          actionHint: 'Confirm your team membership and Appwrite API key scopes.',
+          isNoAccess: true,
+        };
+      }
+
       return {
         kind: 'SESSION_EXPIRED',
         title: 'Session expired',
         message: 'Your session has expired or you no longer have access.',
         actionHint: 'Sign in again to continue.',
         isNoAccess: true,
+      };
+    }
+
+    if (isDeleteRestrictedError(error, context)) {
+      const def = context ? DELETE_RESTRICTED_DEFINITIONS[context] : undefined;
+      return {
+        kind: 'DELETE_RESTRICTED',
+        title: 'Cannot delete record',
+        message: def?.message ?? (error.message || 'This record is still linked to other data.'),
+        actionHint: def?.actionHint ?? 'Remove linked references before deleting.',
+        isNoAccess: false,
       };
     }
 
@@ -192,17 +236,6 @@ export function parseAppError(
             : 'Your account does not have permission for this dashboard action.',
         actionHint: 'Ensure your account belongs to the required kos-admin or kos-staff team.',
         isNoAccess: true,
-      };
-    }
-
-    if (isDeleteRestrictedError(error, context)) {
-      const def = context ? DELETE_RESTRICTED_DEFINITIONS[context] : undefined;
-      return {
-        kind: 'DELETE_RESTRICTED',
-        title: 'Cannot delete record',
-        message: def?.message ?? (error.message || 'This record is still linked to other data.'),
-        actionHint: def?.actionHint ?? 'Remove linked references before deleting.',
-        isNoAccess: false,
       };
     }
 

@@ -62,7 +62,7 @@ export function TableRow({
       data-slot="table-row"
       className={cn(
         'border-b border-border/80 transition-colors data-[state=selected]:bg-muted',
-        interactive && 'hover:bg-muted/40',
+        interactive && 'transition-colors duration-150 hover:bg-muted/50',
         className
       )}
       {...props}

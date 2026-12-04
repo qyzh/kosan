@@ -191,7 +191,7 @@ export function TenantsView() {
                     <button
                       type="button"
                       onClick={() => setPreviewingIdTenant(row)}
-                      className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-1.5 py-0.5 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand-border/40 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-1.5 py-0.5 text-xs font-medium text-brand-foreground transition-all duration-150 hover:bg-brand-border/40 active:scale-95 hover:brightness-95 cursor-pointer"
                     >
                       <FileCheck2 className="size-2.5" />
                       ID Scan
@@ -334,7 +334,7 @@ export function TenantsView() {
       </div>
 
       {/* Compact summary strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="kos-item-enter grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-border bg-card px-4 py-3">
           <div className="text-xs text-muted-foreground">Total records</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">{tenants.length}</div>

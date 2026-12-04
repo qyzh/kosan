@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Loader2, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { UnlinkedAccountScreen } from './unlinked-account-screen';
+import { LoadingScreen } from '@/components/shared/loading-screen';
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -31,12 +32,9 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   if (status === 'loading' || status === 'unauthenticated') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4">
-        <Loader2 className="size-6 animate-spin text-brand" />
-        <p className="text-sm text-muted-foreground">
-          {status === 'loading' ? 'Verifying session and access...' : 'Redirecting to sign in...'}
-        </p>
-      </div>
+      <LoadingScreen
+        label={status === 'loading' ? 'Verifying session and access...' : 'Redirecting to sign in...'}
+      />
     );
   }
 

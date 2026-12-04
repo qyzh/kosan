@@ -1,5 +1,6 @@
 import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import type { UserHandleRow } from '@/lib/types';
 import {
   buildLoginId,
@@ -9,15 +10,12 @@ import {
   parseLoginId,
 } from '@/lib/user-handles';
 
-const { adminTeamId, databaseId, tables } = APPWRITE_CONFIG;
+const { databaseId, tables } = APPWRITE_CONFIG;
 
 const MAX_ENSURE_ATTEMPTS = 10;
 
 function buildUserHandleRowPermissions(authUserId: string): string[] {
   return [
-    Permission.read(Role.team(adminTeamId)),
-    Permission.update(Role.team(adminTeamId)),
-    Permission.delete(Role.team(adminTeamId)),
     Permission.read(Role.user(authUserId)),
     Permission.update(Role.user(authUserId)),
   ];
@@ -150,47 +148,9 @@ export async function adminSetUserHandle(
     throw new Error('User ID must follow <handle>#<3-digits> (e.g. budi#482).');
   }
 
-  const conflicting = await tablesDB.listRows<UserHandleRow>({
-    databaseId,
-    tableId: tables.userHandles,
-    queries: [Query.equal('loginId', parsed.loginId), Query.limit(1)],
-  });
-
-  const conflictRow = conflicting.rows[0];
-  if (conflictRow && conflictRow.authUserId !== authUserId) {
-    throw new Error(`User ID "${parsed.loginId}" is already assigned to another user.`);
-  }
-
-  const existing = await getUserHandleByAuthUserId(authUserId);
-
-  try {
-    if (existing) {
-      return await tablesDB.updateRow<UserHandleRow>({
-        databaseId,
-        tableId: tables.userHandles,
-        rowId: existing.$id,
-        data: {
-          loginId: parsed.loginId,
-          customByAdmin: true,
-        },
-      });
-    }
-
-    return await tablesDB.createRow<UserHandleRow>({
-      databaseId,
-      tableId: tables.userHandles,
-      rowId: ID.unique(),
-      permissions: buildUserHandleRowPermissions(authUserId),
-      data: {
-        authUserId,
-        loginId: parsed.loginId,
-        customByAdmin: true,
-      },
-    });
-  } catch (error) {
-    if (isConflictError(error)) {
-      throw new Error(`User ID "${parsed.loginId}" is already assigned to another user.`);
-    }
-    throw error;
-  }
+  const { handle } = await postWithAppwriteJwt<{ handle: UserHandleRow }>(
+    '/api/admin/user-handles',
+    { authUserId, loginId: parsed.loginId }
+  );
+  return handle;
 }

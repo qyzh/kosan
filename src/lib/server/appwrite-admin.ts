@@ -1,4 +1,14 @@
-import { Account, Client, TablesDB, Users } from 'node-appwrite';
+import {
+  Account,
+  AppwriteException,
+  Client,
+  Query,
+  TablesDB,
+  Teams,
+  Users,
+  type Models,
+} from 'node-appwrite';
+import type { VerifiedResidentUser } from '@/lib/resident-user-validation';
 
 export interface ServerAppwriteConfig {
   endpoint: string;
@@ -6,6 +16,11 @@ export interface ServerAppwriteConfig {
   apiKey: string;
   databaseId: string;
   userHandlesTableId: string;
+  tenantsTableId: string;
+  roomsTableId: string;
+  ticketsTableId: string;
+  adminTeamId: string;
+  staffTeamId: string;
 }
 
 export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
@@ -26,6 +41,11 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     apiKey,
     databaseId,
     userHandlesTableId: 'user_handles',
+    tenantsTableId: 'tenants',
+    roomsTableId: 'rooms',
+    ticketsTableId: 'tickets',
+    adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
+    staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
   };
 }
 
@@ -51,4 +71,242 @@ export function createServerAdminClients(config: ServerAppwriteConfig): {
 export function createServerAnonAccount(config: ServerAppwriteConfig): Account {
   const client = new Client().setEndpoint(config.endpoint).setProject(config.projectId);
   return new Account(client);
+}
+
+export type RequireAdminResult =
+  | { ok: true; config: ServerAppwriteConfig; adminUserId: string }
+  | { ok: false; status: number; error: string };
+
+async function verifyCallerTeamMembership(
+  request: Request,
+  selectTeamIds: (config: ServerAppwriteConfig) => string[],
+  forbiddenMessage: string
+): Promise<RequireAdminResult> {
+  const config = getServerAppwriteConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        'Server authentication is not configured. Set APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, and APPWRITE_API_KEY on the server.',
+    };
+  }
+
+  const header = request.headers.get('authorization') ?? '';
+  const jwt = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  if (!jwt) {
+    return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+  }
+
+  const jwtClient = new Client()
+    .setEndpoint(config.endpoint)
+    .setProject(config.projectId)
+    .setJWT(jwt);
+
+  try {
+    const me = await new Account(jwtClient).get();
+    const teamsClient = new Teams(jwtClient);
+
+    for (const teamId of selectTeamIds(config)) {
+      try {
+        await teamsClient.get({ teamId });
+        return { ok: true, config, adminUserId: me.$id };
+      } catch (teamError) {
+        if (
+          teamError instanceof AppwriteException &&
+          (teamError.code === 403 || teamError.code === 404)
+        ) {
+          continue;
+        }
+        throw teamError;
+      }
+    }
+
+    return { ok: false, status: 403, error: forbiddenMessage };
+  } catch (error) {
+    if (error instanceof AppwriteException) {
+      if (error.code === 401) {
+        return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+      }
+      if (error.code === 403 || error.code === 404) {
+        return { ok: false, status: 403, error: forbiddenMessage };
+      }
+    }
+    return { ok: false, status: 500, error: 'Unable to verify dashboard access.' };
+  }
+}
+
+/**
+ * Verifies the caller's Appwrite JWT (`Authorization: Bearer <jwt>`) and that
+ * they belong to the kos-admin team before any API-key powered admin action runs.
+ */
+export function requireAdminRequest(request: Request): Promise<RequireAdminResult> {
+  return verifyCallerTeamMembership(
+    request,
+    (config) => [config.adminTeamId],
+    'Only kos-admin members can perform this action.'
+  );
+}
+
+/**
+ * Verifies the caller's Appwrite JWT and that they belong to either kos-admin
+ * or kos-staff before granting resident read access to staff-created records.
+ */
+export function requireOperatorRequest(request: Request): Promise<RequireAdminResult> {
+  return verifyCallerTeamMembership(
+    request,
+    (config) => [config.adminTeamId, config.staffTeamId],
+    'Only kos-admin or kos-staff members can perform this action.'
+  );
+}
+
+export interface LinkedResidentTenant {
+  $id: string;
+  name: string;
+  status: string;
+  room?: string | { $id?: string; number?: string } | null;
+  roomNumberSnapshot?: string | null;
+}
+
+export type RequireResidentResult =
+  | {
+      ok: true;
+      config: ServerAppwriteConfig;
+      userId: string;
+      tenant: LinkedResidentTenant;
+    }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Verifies the caller's Appwrite JWT and resolves their linked resident row
+ * in `tenants` so portal endpoints never trust client-supplied tenant/room IDs.
+ */
+export async function requireResidentRequest(request: Request): Promise<RequireResidentResult> {
+  const config = getServerAppwriteConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        'Server authentication is not configured. Set APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, and APPWRITE_API_KEY on the server.',
+    };
+  }
+
+  const header = request.headers.get('authorization') ?? '';
+  const jwt = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  if (!jwt) {
+    return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+  }
+
+  const jwtClient = new Client()
+    .setEndpoint(config.endpoint)
+    .setProject(config.projectId)
+    .setJWT(jwt);
+
+  let userId = '';
+  try {
+    const me = await new Account(jwtClient).get();
+    userId = me.$id;
+  } catch (error) {
+    if (error instanceof AppwriteException && error.code === 401) {
+      return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+    }
+    return { ok: false, status: 500, error: 'Unable to verify resident session.' };
+  }
+
+  try {
+    const { tablesDB } = createServerAdminClients(config);
+    const list = await tablesDB.listRows<Models.Row & LinkedResidentTenant>({
+      databaseId: config.databaseId,
+      tableId: config.tenantsTableId,
+      queries: [
+        Query.equal('userId', userId),
+        Query.orderDesc('moveInDate'),
+        Query.limit(10),
+      ],
+    });
+    const active = list.rows.find((row) => row.status === 'active');
+    const tenant = active ?? list.rows[0];
+    if (!tenant) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Your account is not linked to a tenant room yet.',
+      };
+    }
+    return { ok: true, config, userId, tenant };
+  } catch (error) {
+    if (
+      error instanceof AppwriteException &&
+      (error.code === 401 || error.code === 403 || error.type === 'general_unauthorized_scope')
+    ) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Server API key is missing required scope (rows.read).',
+      };
+    }
+    return { ok: false, status: 500, error: 'Unable to resolve linked tenant profile.' };
+  }
+}
+
+interface HandleRowLike {
+  loginId?: string;
+}
+
+interface TenantRowLike {
+  $id: string;
+  name: string;
+}
+
+/**
+ * Builds the verification summary for an Auth user: team roles, login handle,
+ * and whether a tenant row is already linked to it.
+ */
+export async function buildVerifiedResidentUser(
+  config: ServerAppwriteConfig,
+  clients: { tablesDB: TablesDB; users: Users },
+  user: Models.User<Models.Preferences>
+): Promise<VerifiedResidentUser> {
+  const { tablesDB, users } = clients;
+
+  let isAdmin = false;
+  let isStaff = false;
+  const memberships = await users.listMemberships({ userId: user.$id });
+  for (const membership of memberships.memberships) {
+    if (membership.teamId === config.adminTeamId) isAdmin = true;
+    if (membership.teamId === config.staffTeamId) isStaff = true;
+  }
+
+  let loginId: string | null = null;
+  try {
+    const handles = await tablesDB.listRows<Models.Row & HandleRowLike>({
+      databaseId: config.databaseId,
+      tableId: config.userHandlesTableId,
+      queries: [Query.equal('authUserId', user.$id), Query.limit(1)],
+    });
+    loginId = handles.rows[0]?.loginId ?? null;
+  } catch (error) {
+    if (!(error instanceof AppwriteException && error.code === 404)) {
+      throw error;
+    }
+  }
+
+  const tenants = await tablesDB.listRows<Models.Row & TenantRowLike>({
+    databaseId: config.databaseId,
+    tableId: config.tenantsTableId,
+    queries: [Query.equal('userId', user.$id), Query.limit(1)],
+  });
+  const tenantRow = tenants.rows[0];
+
+  return {
+    $id: user.$id,
+    name: user.name,
+    email: user.email,
+    status: user.status !== false,
+    loginId,
+    isAdmin,
+    isStaff,
+    linkedTenant: tenantRow ? { id: tenantRow.$id, name: tenantRow.name } : null,
+  };
 }

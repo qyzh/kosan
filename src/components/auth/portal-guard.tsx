@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { UnlinkedAccountScreen } from './unlinked-account-screen';
+import { LoadingScreen } from '@/components/shared/loading-screen';
 
 export function PortalGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -34,16 +35,15 @@ export function PortalGuard({ children }: { children: React.ReactNode }) {
     status === 'staff'
   ) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4">
-        <Loader2 className="size-6 animate-spin text-brand" />
-        <p className="text-sm text-muted-foreground">
-          {status === 'loading'
+      <LoadingScreen
+        label={
+          status === 'loading'
             ? 'Loading resident portal...'
             : status === 'authorized' || status === 'staff'
               ? 'Redirecting to operations dashboard...'
-              : 'Redirecting to sign in...'}
-        </p>
-      </div>
+              : 'Redirecting to sign in...'
+        }
+      />
     );
   }
 

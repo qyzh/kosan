@@ -62,7 +62,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs transition-transform duration-200 hover:scale-105">
           <Building2 className="size-4" />
         </div>
         <div className="min-w-0">
@@ -85,14 +85,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                'flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                'group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
                 active
                   ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground'
               )}
             >
               <span className="flex items-center gap-2.5">
-                <Icon className="size-4 shrink-0" />
+                <Icon className="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
                 {item.label}
               </span>
             </Link>
@@ -143,10 +143,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
-            className="fixed inset-0 bg-overlay backdrop-blur-xs"
+            className="kos-overlay-anim fixed inset-0 bg-overlay backdrop-blur-xs"
+            data-state="open"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card shadow-xl">
+          <aside className="kos-drawer-enter fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card shadow-xl">
             <div className="absolute right-3 top-4">
               <Button
                 variant="ghost"
@@ -190,7 +191,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="kos-page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
