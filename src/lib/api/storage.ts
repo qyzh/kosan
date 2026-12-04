@@ -78,6 +78,39 @@ export async function uploadTicketAttachment(
   });
 }
 
+/**
+ * Uploads a ticket chat attachment. A client session cannot grant
+ * `Role.team(...)` or another user's `Role.user(...)`, so signed-in users get
+ * read access via `Role.users()` and the resident gets an explicit self-grant
+ * when they upload from the portal.
+ */
+export async function uploadTicketChatAttachment(
+  file: File,
+  residentUserId?: string
+): Promise<Models.File> {
+  const validationError = validateKosFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  const permissions = [Permission.read(Role.users())];
+  try {
+    const me = await account.get();
+    if (residentUserId && me.$id === residentUserId) {
+      permissions.push(Permission.read(Role.user(residentUserId)));
+    }
+  } catch {
+    // Keep the signed-in-user grant so staff can still preview the file.
+  }
+
+  return storage.createFile({
+    bucketId,
+    fileId: ID.unique(),
+    file,
+    permissions,
+  });
+}
+
 export async function getKosFile(fileId: string): Promise<Models.File> {
   return storage.getFile({ bucketId, fileId });
 }
