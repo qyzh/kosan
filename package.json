@@ -12,7 +12,8 @@
     "test": "node --test \"tests/*.test.mjs\" \"src/**/*.test.mjs\"",
     "typecheck": "tsc --noEmit",
     "setup": "node scripts/setup.mjs",
-    "setup:dry": "node scripts/setup.mjs --dry-run"
+    "setup:dry": "node scripts/setup.mjs --dry-run",
+    "cleanup:orphans": "node scripts/cleanup-orphans.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

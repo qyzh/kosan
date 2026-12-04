@@ -1,6 +1,13 @@
 import { ID, ImageGravity, Permission, Role, type Models } from 'appwrite';
 import { account, APPWRITE_CONFIG, storage } from '@/lib/appwrite';
 import { AVATAR_ACCEPT, validateAvatarFile } from '@/lib/avatar';
+import {
+  compressImage,
+  formatByteSize,
+  formatOptimizationNote,
+  type ImageCompressPreset,
+  type ImageCompressResult,
+} from '@/lib/image-compress';
 
 export {
   AVATAR_ACCEPT,
@@ -9,6 +16,11 @@ export {
   AVATAR_MIME_TYPES,
   validateAvatarFile,
 } from '@/lib/avatar';
+export { formatByteSize, formatOptimizationNote, type ImageCompressResult };
+
+export interface KosUploadOptions {
+  onOptimized?: (result: ImageCompressResult) => void;
+}
 
 const { bucketId } = APPWRITE_CONFIG;
 
@@ -42,32 +54,51 @@ export function validateKosFile(file: File): string | null {
 
 export const validateTicketAttachment = validateKosFile;
 
+async function prepareFileForUpload(
+  file: File,
+  preset: ImageCompressPreset,
+  validator: (candidate: File) => string | null,
+  options?: KosUploadOptions
+): Promise<File> {
+  const initialValidationError = validator(file);
+  if (initialValidationError) {
+    throw new Error(initialValidationError);
+  }
+
+  const optimized = await compressImage(file, preset);
+  const postValidationError = validator(optimized.file);
+  if (postValidationError) {
+    throw new Error(postValidationError);
+  }
+
+  options?.onOptimized?.(optimized);
+  return optimized.file;
+}
+
 /**
  * Uploads a private operational file (payment transfer proof or tenant ID scan)
  * to `kos-files`, readable by `kos-admin` and `kos-staff`, with delete restricted to `kos-admin`.
  */
-export async function uploadAdminPrivateFile(file: File): Promise<Models.File> {
-  const validationError = validateKosFile(file);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+export async function uploadAdminPrivateFile(
+  file: File,
+  options?: KosUploadOptions
+): Promise<Models.File> {
+  const readyFile = await prepareFileForUpload(file, 'document', validateKosFile, options);
 
   return storage.createFile({
     bucketId,
     fileId: ID.unique(),
-    file,
+    file: readyFile,
     permissions: [],
   });
 }
 
 export async function uploadTicketAttachment(
   file: File,
-  ownerUserId: string
+  ownerUserId: string,
+  options?: KosUploadOptions
 ): Promise<Models.File> {
-  const validationError = validateKosFile(file);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  const readyFile = await prepareFileForUpload(file, 'ticket', validateKosFile, options);
 
   let permissions: string[] = [];
   try {
@@ -82,7 +113,7 @@ export async function uploadTicketAttachment(
   return storage.createFile({
     bucketId,
     fileId: ID.unique(),
-    file,
+    file: readyFile,
     permissions,
   });
 }
@@ -95,12 +126,10 @@ export async function uploadTicketAttachment(
  */
 export async function uploadTicketChatAttachment(
   file: File,
-  residentUserId?: string
+  residentUserId?: string,
+  options?: KosUploadOptions
 ): Promise<Models.File> {
-  const validationError = validateKosFile(file);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  const readyFile = await prepareFileForUpload(file, 'ticket', validateKosFile, options);
 
   const permissions = [Permission.read(Role.users())];
   try {
@@ -115,7 +144,7 @@ export async function uploadTicketChatAttachment(
   return storage.createFile({
     bucketId,
     fileId: ID.unique(),
-    file,
+    file: readyFile,
     permissions,
   });
 }
@@ -148,12 +177,10 @@ export const deleteTicketAttachment = deleteKosFile;
  */
 export async function uploadAccountAvatar(
   file: File,
-  authUserId: string
+  authUserId: string,
+  options?: KosUploadOptions
 ): Promise<Models.File> {
-  const validationError = validateAvatarFile(file);
-  if (validationError) {
-    throw new Error(validationError);
-  }
+  const readyFile = await prepareFileForUpload(file, 'avatar', validateAvatarFile, options);
 
   const me = await account.get();
   if (me.$id !== authUserId) {
@@ -163,7 +190,7 @@ export async function uploadAccountAvatar(
   return storage.createFile({
     bucketId,
     fileId: ID.unique(),
-    file,
+    file: readyFile,
     permissions: [
       Permission.read(Role.users()),
       Permission.update(Role.user(authUserId)),

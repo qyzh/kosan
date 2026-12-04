@@ -7,6 +7,8 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { useUpdatePayment } from '@/hooks/use-payments';
 import {
   deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   KOS_FILE_ACCEPT,
   uploadAdminPrivateFile,
   validateKosFile,
@@ -169,11 +171,16 @@ export function PaymentDetailDialog({
     const existingProofFileId = payment.proofFileId ?? null;
     let nextProofFileId: string | null = removeExistingProof ? null : existingProofFileId;
     let uploadedNewFileId: string | null = null;
+    let optimizationSummary: string | null = null;
 
     if (selectedProofFile) {
       setUploading(true);
       try {
-        const uploaded = await uploadAdminPrivateFile(selectedProofFile);
+        const uploaded = await uploadAdminPrivateFile(selectedProofFile, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         uploadedNewFileId = uploaded.$id;
         nextProofFileId = uploaded.$id;
       } catch (error) {
@@ -204,7 +211,9 @@ export function PaymentDetailDialog({
         void deleteKosFile(existingProofFileId).catch(() => undefined);
       }
 
-      toast.success('Payment updated.');
+      toast.success(
+        optimizationSummary ? `Payment updated (${optimizationSummary}).` : 'Payment updated.'
+      );
       onOpenChange(false);
     } catch (error) {
       if (canRemoveProof && uploadedNewFileId) {
@@ -414,13 +423,12 @@ export function PaymentDetailDialog({
                 {selectedProofFile ? (
                   <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
                     <Paperclip className="size-3" />
-                    Ready to upload: {selectedProofFile.name} (
-                    {Math.round(selectedProofFile.size / 1024)} KB)
+                    Ready to upload: {selectedProofFile.name} ({formatByteSize(selectedProofFile.size)})
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
-                    <code className="font-mono">kos-files</code>.
+                    <code className="font-mono">kos-files</code>. Photos are auto-optimized to HD.
                   </p>
                 )}
                 {proofError ? <p className="text-xs text-destructive">{proofError}</p> : null}

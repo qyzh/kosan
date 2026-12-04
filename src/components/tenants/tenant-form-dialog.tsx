@@ -20,6 +20,8 @@ import { createResidentAuthUser, verifyResidentAuthUser } from '@/lib/api/reside
 import type { VerifiedResidentUser } from '@/lib/resident-user-validation';
 import {
   deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   KOS_FILE_ACCEPT,
   uploadAdminPrivateFile,
   validateKosFile,
@@ -296,11 +298,16 @@ export function TenantFormDialog({
     const existingIdScanFileId = tenant?.idScanFileId ?? null;
     let nextIdScanFileId: string | null = removeExistingIdScan ? null : existingIdScanFileId;
     let uploadedNewFileId: string | null = null;
+    let optimizationSummary: string | null = null;
 
     if (selectedIdFile) {
       setUploadingFile(true);
       try {
-        const uploaded = await uploadAdminPrivateFile(selectedIdFile);
+        const uploaded = await uploadAdminPrivateFile(selectedIdFile, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         uploadedNewFileId = uploaded.$id;
         nextIdScanFileId = uploaded.$id;
       } catch (error) {
@@ -336,10 +343,18 @@ export function TenantFormDialog({
     try {
       if (tenant) {
         await updateTenant.mutateAsync({ rowId: tenant.$id, input: payload });
-        toast.success(`Tenant ${payload.name} updated.`);
+        toast.success(
+          optimizationSummary
+            ? `Tenant ${payload.name} updated (${optimizationSummary}).`
+            : `Tenant ${payload.name} updated.`
+        );
       } else {
         await createTenant.mutateAsync(payload);
-        toast.success(`Tenant ${payload.name} added.`);
+        toast.success(
+          optimizationSummary
+            ? `Tenant ${payload.name} added (${optimizationSummary}).`
+            : `Tenant ${payload.name} added.`
+        );
       }
 
       if (existingIdScanFileId && existingIdScanFileId !== nextIdScanFileId) {
@@ -639,12 +654,13 @@ export function TenantFormDialog({
             {selectedIdFile ? (
               <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
                 <Paperclip className="size-3" />
-                Ready to upload: {selectedIdFile.name} ({Math.round(selectedIdFile.size / 1024)} KB)
+                Ready to upload: {selectedIdFile.name} ({formatByteSize(selectedIdFile.size)})
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
                 JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
-                <code className="font-mono">kos-files</code> (never public).
+                <code className="font-mono">kos-files</code> (never public). Photos are
+                auto-optimized to HD.
               </p>
             )}
             {idScanError ? <p className="text-xs text-destructive">{idScanError}</p> : null}

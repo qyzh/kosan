@@ -4,7 +4,6 @@ import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDeleteTicket } from '@/hooks/use-tickets';
-import { deleteTicketAttachment } from '@/lib/api/storage';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { TicketRow } from '@/lib/types';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
@@ -37,13 +36,6 @@ export function DeleteTicketDialog({ ticket, onOpenChange }: DeleteTicketDialogP
     setErrorMsg(null);
     try {
       await deleteTicket.mutateAsync(ticket.$id);
-      if (ticket.attachmentFileId) {
-        try {
-          await deleteTicketAttachment(ticket.attachmentFileId);
-        } catch {
-          // Best-effort cleanup of attachment; ticket row is already deleted.
-        }
-      }
       toast.success(`Ticket "${ticket.title}" deleted.`);
       onOpenChange(false);
     } catch (error) {
@@ -64,7 +56,7 @@ export function DeleteTicketDialog({ ticket, onOpenChange }: DeleteTicketDialogP
           <AlertDialogDescription>
             This permanently removes{' '}
             <span className="font-medium text-foreground">{ticket?.title}</span>
-            {ticket?.attachmentFileId ? ' and its attachment file' : ''}. This action cannot be
+            {ticket?.attachmentFileId ? ' and its attachment files' : ''}. This action cannot be
             undone.
           </AlertDialogDescription>
         </AlertDialogHeader>

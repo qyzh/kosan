@@ -148,8 +148,10 @@ export function useDeleteTicket() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (rowId: string) => deleteTicket(rowId),
-    onSuccess: () => {
+    onSuccess: (_data, rowId) => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ticketQueryKey(rowId) });
+      queryClient.invalidateQueries({ queryKey: ticketMessagesQueryKey(rowId) });
     },
   });
 }

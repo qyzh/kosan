@@ -1,6 +1,7 @@
 import { AppwriteException, ID, Permission, Query, Role } from 'appwrite';
 import { account, APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
 import { postWithAppwriteJwt } from '@/lib/api/jwt-fetch';
+import { deleteKosFile } from '@/lib/api/storage';
 import { isTicketChatUnavailableError } from '@/lib/errors';
 import type {
   TicketCategory,
@@ -196,10 +197,85 @@ export async function updateTicket(rowId: string, input: TicketUpdateInput): Pro
   });
 }
 
+async function listAllTicketMessagesForCleanup(ticketId: string): Promise<TicketMessageRow[]> {
+  const collected: TicketMessageRow[] = [];
+  let cursorAfter: string | null = null;
+
+  while (true) {
+    const queries = [
+      Query.equal('ticketId', ticketId),
+      Query.orderAsc('$id'),
+      Query.limit(100),
+    ];
+    if (cursorAfter) {
+      queries.push(Query.cursorAfter(cursorAfter));
+    }
+
+    try {
+      const response = await tablesDB.listRows<TicketMessageRow>({
+        databaseId,
+        tableId: tables.ticketMessages,
+        queries,
+      });
+      collected.push(...response.rows);
+      if (response.rows.length < 100) {
+        break;
+      }
+      cursorAfter = response.rows[response.rows.length - 1]?.$id ?? null;
+      if (!cursorAfter) break;
+    } catch (error) {
+      if (isTicketChatUnavailableError(error)) {
+        break;
+      }
+      throw error;
+    }
+  }
+
+  return collected;
+}
+
 export async function deleteTicket(rowId: string): Promise<void> {
+  const fileIds = new Set<string>();
+  let messages: TicketMessageRow[] = [];
+
+  try {
+    const ticket = await getTicketById(rowId);
+    if (ticket.attachmentFileId) {
+      fileIds.add(ticket.attachmentFileId);
+    }
+  } catch {
+    // Ignore pre-read errors so ticket deletion is never blocked.
+  }
+
+  try {
+    messages = await listAllTicketMessagesForCleanup(rowId);
+    for (const message of messages) {
+      if (message.attachmentFileId) {
+        fileIds.add(message.attachmentFileId);
+      }
+    }
+  } catch {
+    // Ignore message lookup errors so ticket deletion is never blocked.
+  }
+
   await tablesDB.deleteRow({
     databaseId,
     tableId: tables.tickets,
     rowId,
   });
+
+  // Best-effort cleanup of child chat rows and all attached kos-files objects.
+  // Permission or already-deleted errors are swallowed cleanly.
+  await Promise.allSettled([
+    ...messages.map((message) =>
+      tablesDB
+        .deleteRow({
+          databaseId,
+          tableId: tables.ticketMessages,
+          rowId: message.$id,
+        })
+        .catch(() => undefined)
+    ),
+    ...Array.from(fileIds).map((fileId) => deleteKosFile(fileId).catch(() => undefined)),
+  ]);
 }

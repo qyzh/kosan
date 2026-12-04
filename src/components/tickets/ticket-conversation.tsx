@@ -18,6 +18,9 @@ import {
   useSendPortalTicketMessage,
 } from '@/hooks/use-tickets';
 import {
+  deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   TICKET_ATTACHMENT_ACCEPT,
   uploadTicketChatAttachment,
   validateTicketAttachment,
@@ -176,10 +179,15 @@ export function TicketConversation({
     setErrors({});
 
     let attachmentFileId: string | null = null;
+    let optimizationSummary: string | null = null;
     if (selectedFile) {
       setUploading(true);
       try {
-        const uploaded = await uploadTicketChatAttachment(selectedFile, residentUserId);
+        const uploaded = await uploadTicketChatAttachment(selectedFile, residentUserId, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         attachmentFileId = uploaded.$id;
       } catch (error) {
         setUploading(false);
@@ -202,8 +210,14 @@ export function TicketConversation({
       });
       setBody('');
       clearSelectedFile();
-      toast.success(isInternal ? 'Internal note added.' : 'Reply sent.');
+      const baseToast = isInternal ? 'Internal note added' : 'Reply sent';
+      toast.success(
+        optimizationSummary ? `${baseToast} (${optimizationSummary}).` : `${baseToast}.`
+      );
     } catch (error) {
+      if (attachmentFileId) {
+        void deleteKosFile(attachmentFileId).catch(() => undefined);
+      }
       setSubmitError(
         parseAppError(error, {
           context: 'ticket',
@@ -357,11 +371,12 @@ export function TicketConversation({
           {selectedFile ? (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Paperclip className="size-3" />
-              {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+              {selectedFile.name} ({formatByteSize(selectedFile.size)})
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              JPG, PNG, WEBP, GIF, or PDF (max 5 MB). You can attach a file without writing text.
+              JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Photos are auto-optimized to HD; you can
+              attach a file without writing text.
             </p>
           )}
           {errors.attachment ? (
