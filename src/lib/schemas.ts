@@ -126,6 +126,58 @@ export const tenantFormSchema = z
 
 export type TenantFormValues = z.infer<typeof tenantFormSchema>;
 
+/**
+ * Resident-editable profile fields only. `.strict()` rejects lease/identity
+ * fields and link overrides instead of silently ignoring them.
+ */
+export const residentProfileUpdateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Name is required')
+      .max(100, 'Name must be at most 100 characters'),
+    phone: z
+      .string()
+      .trim()
+      .min(6, 'Phone number must be at least 6 characters')
+      .max(20, 'Phone number must be at most 20 characters'),
+    origin: z.string().trim().max(100, 'Origin must be at most 100 characters'),
+    avatarFileId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/, 'Invalid avatar file ID')
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export type ResidentProfileUpdateValues = z.infer<typeof residentProfileUpdateSchema>;
+
+export const accountAvatarUpdateSchema = z
+  .object({
+    avatarFileId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/, 'Invalid avatar file ID')
+      .nullable(),
+  })
+  .strict();
+
+export type AccountAvatarUpdateValues = z.infer<typeof accountAvatarUpdateSchema>;
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(8, 'Current password must be at least 8 characters'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters')
+      .max(72, 'New password must be at most 72 characters'),
+  })
+  .strict();
+
+export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>;
+
 export const addonFormSchema = z.object({
   name: z
     .string()

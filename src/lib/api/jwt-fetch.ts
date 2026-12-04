@@ -12,14 +12,14 @@ export class ApiRequestError extends Error {
   }
 }
 
-/**
- * Posts JSON to a Next.js App Router endpoint with the signed-in user's
- * Appwrite JWT in `Authorization: Bearer <jwt>`.
- */
-export async function postWithAppwriteJwt<T>(url: string, body: unknown): Promise<T> {
+async function sendWithAppwriteJwt<T>(
+  url: string,
+  method: 'POST' | 'PATCH',
+  body: unknown
+): Promise<T> {
   const { jwt } = await account.createJWT();
   const response = await fetch(url, {
-    method: 'POST',
+    method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${jwt}`,
@@ -44,4 +44,17 @@ export async function postWithAppwriteJwt<T>(url: string, body: unknown): Promis
   }
 
   return payload;
+}
+
+/**
+ * Posts JSON to a Next.js App Router endpoint with the signed-in user's
+ * Appwrite JWT in `Authorization: Bearer <jwt>`.
+ */
+export async function postWithAppwriteJwt<T>(url: string, body: unknown): Promise<T> {
+  return sendWithAppwriteJwt<T>(url, 'POST', body);
+}
+
+/** Same authenticated bridge as `postWithAppwriteJwt`, for PATCH endpoints. */
+export async function patchWithAppwriteJwt<T>(url: string, body: unknown): Promise<T> {
+  return sendWithAppwriteJwt<T>(url, 'PATCH', body);
 }

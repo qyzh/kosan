@@ -60,6 +60,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
+import { AccountAvatar } from '@/components/shared/account-avatar';
 import { TenantFormDialog } from './tenant-form-dialog';
 import { DeleteTenantDialog } from './delete-tenant-dialog';
 
@@ -131,21 +132,30 @@ export function TenantsView() {
             const row = info.row.original;
             const userHandle = row.userId ? handlesByAuthUserId.get(row.userId) : undefined;
             return (
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-medium text-foreground">{row.name}</span>
-                  {row.userId ? (
-                    <Badge variant="brand" size="xs" font="mono">
-                      Portal linked
-                    </Badge>
-                  ) : null}
-                  {userHandle?.loginId ? (
-                    <Badge variant="neutral" size="xs" font="mono">
-                      {userHandle.loginId}
-                    </Badge>
-                  ) : null}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <AccountAvatar
+                  avatarFileId={row.avatarFileId ?? userHandle?.avatarFileId ?? null}
+                  name={row.name}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium text-foreground">{row.name}</span>
+                    {row.userId ? (
+                      <Badge variant="brand" size="xs" font="mono">
+                        Portal linked
+                      </Badge>
+                    ) : null}
+                    {userHandle?.loginId ? (
+                      <Badge variant="neutral" size="xs" font="mono">
+                        {userHandle.loginId}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {row.origin || 'Origin not set'}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">{row.origin || 'Origin not set'}</div>
               </div>
             );
           },

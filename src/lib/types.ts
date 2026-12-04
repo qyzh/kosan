@@ -66,6 +66,8 @@ export interface TenantRow extends Models.Row {
   room?: RoomRelationshipValue;
   userId?: string | null;
   roomNumberSnapshot?: string | null;
+  /** Optional mirror of `user_handles.avatarFileId` when a deployment has it. */
+  avatarFileId?: string | null;
 }
 
 export interface TenantMutationInput {
@@ -211,6 +213,8 @@ export interface UserHandleRow extends Models.Row {
   authUserId: string;
   loginId: string;
   customByAdmin?: boolean | null;
+  /** Canonical per-Auth-user avatar pointer; may be absent until setup is re-run. */
+  avatarFileId?: string | null;
 }
 
 function extractRelationshipId<T extends Models.Row>(

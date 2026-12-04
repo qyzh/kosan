@@ -243,6 +243,7 @@ const tables = [
       { key: 'authUserId', type: 'varchar', size: 64, required: true },
       { key: 'loginId', type: 'varchar', size: 40, required: true },
       { key: 'customByAdmin', type: 'boolean', required: false, default: false },
+      { key: 'avatarFileId', type: 'varchar', size: 64, required: false },
     ],
     indexes: [
       { key: 'idx_authUserId_unique', type: 'unique', attributes: ['authUserId'] },

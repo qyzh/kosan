@@ -1,5 +1,14 @@
-import { ID, Permission, Role, type Models } from 'appwrite';
+import { ID, ImageGravity, Permission, Role, type Models } from 'appwrite';
 import { account, APPWRITE_CONFIG, storage } from '@/lib/appwrite';
+import { AVATAR_ACCEPT, validateAvatarFile } from '@/lib/avatar';
+
+export {
+  AVATAR_ACCEPT,
+  AVATAR_EXTENSIONS,
+  AVATAR_MAX_BYTES,
+  AVATAR_MIME_TYPES,
+  validateAvatarFile,
+} from '@/lib/avatar';
 
 const { bucketId } = APPWRITE_CONFIG;
 
@@ -131,3 +140,80 @@ export const getTicketAttachmentFile = getKosFile;
 export const getTicketAttachmentViewUrl = getKosFileViewUrl;
 export const getTicketAttachmentDownloadUrl = getKosFileDownloadUrl;
 export const deleteTicketAttachment = deleteKosFile;
+
+/**
+ * Uploads a signed-in user's avatar with per-file permissions: readable by any
+ * signed-in user, but only the owner may update or delete it. Bytes never pass
+ * through the server API key.
+ */
+export async function uploadAccountAvatar(
+  file: File,
+  authUserId: string
+): Promise<Models.File> {
+  const validationError = validateAvatarFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  const me = await account.get();
+  if (me.$id !== authUserId) {
+    throw new Error('You can only change your own avatar.');
+  }
+
+  return storage.createFile({
+    bucketId,
+    fileId: ID.unique(),
+    file,
+    permissions: [
+      Permission.read(Role.users()),
+      Permission.update(Role.user(authUserId)),
+      Permission.delete(Role.user(authUserId)),
+    ],
+  });
+}
+
+export async function deleteAccountAvatar(fileId: string, authUserId: string): Promise<void> {
+  const me = await account.get();
+  if (me.$id !== authUserId) {
+    throw new Error('You can only remove your own avatar.');
+  }
+  await storage.deleteFile({ bucketId, fileId });
+}
+
+/**
+ * Fetches an avatar through an authenticated Appwrite request and returns an
+ * object URL, so private files in `kos-files` never rely on an unauthenticated
+ * raw `<img>` request.
+ */
+export async function getAvatarObjectUrl(fileId: string): Promise<string> {
+  const urls = [
+    storage.getFilePreview({
+      bucketId,
+      fileId,
+      width: 160,
+      height: 160,
+      gravity: ImageGravity.Center,
+      quality: 85,
+    }),
+    storage.getFileView({ bucketId, fileId }),
+  ];
+
+  let lastError: unknown = new Error('Avatar image could not be loaded.');
+  for (const url of urls) {
+    try {
+      let response = await fetch(url, { credentials: 'include' });
+      if (!response.ok) {
+        const { jwt } = await account.createJWT();
+        const separator = url.includes('?') ? '&' : '?';
+        response = await fetch(`${url}${separator}jwt=${encodeURIComponent(jwt)}`);
+      }
+      if (!response.ok) {
+        throw new Error('Avatar image could not be loaded.');
+      }
+      return URL.createObjectURL(await response.blob());
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Avatar image could not be loaded.');
+}
