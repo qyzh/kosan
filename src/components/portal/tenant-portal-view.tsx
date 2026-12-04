@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
   Building2,
   Calendar,
-  DoorOpen,
   Loader2,
   LogOut,
   MessageSquareText,
@@ -69,6 +68,8 @@ import {
 } from '@/components/tickets/ticket-badges';
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
 import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
+import { AccountAvatar } from '@/components/shared/account-avatar';
+import { ResidentProfileDialog } from '@/components/portal/resident-profile-dialog';
 
 const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
   category: 'repair',
@@ -81,7 +82,7 @@ const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
 
 export function TenantPortalView() {
   const router = useRouter();
-  const { user, tenantProfile, logout } = useAuth();
+  const { user, userHandle, tenantProfile, logout } = useAuth();
   const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
 
@@ -240,12 +241,19 @@ export function TenantPortalView() {
           </div>
 
           <div className="flex items-center gap-3">
+            <AccountAvatar
+              avatarFileId={userHandle?.avatarFileId}
+              name={tenantProfile?.name ?? user?.name}
+              email={user?.email}
+              size="sm"
+            />
             <div className="hidden text-right sm:block">
               <div className="text-xs font-medium text-foreground">
                 {tenantProfile?.name || user?.name}
               </div>
               <div className="font-mono text-xs text-muted-foreground">{user?.email}</div>
             </div>
+            <ResidentProfileDialog>Account</ResidentProfileDialog>
             <Button
               variant="outline"
               size="sm"
@@ -264,9 +272,12 @@ export function TenantPortalView() {
         <Card interactive>
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/50 text-brand-foreground">
-                <DoorOpen className="size-5" />
-              </div>
+              <AccountAvatar
+                avatarFileId={userHandle?.avatarFileId}
+                name={tenantProfile?.name ?? user?.name}
+                email={user?.email}
+                size="lg"
+              />
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-lg font-semibold tracking-tight text-foreground">

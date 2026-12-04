@@ -160,6 +160,49 @@ export function requireOperatorRequest(request: Request): Promise<RequireAdminRe
   );
 }
 
+export type RequireAuthenticatedResult =
+  | { ok: true; config: ServerAppwriteConfig; userId: string }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Verifies a signed-in Appwrite user via JWT without inspecting team
+ * membership, so admin, staff, and residents can all manage their own avatar.
+ */
+export async function getAuthenticatedRequestUser(
+  request: Request
+): Promise<RequireAuthenticatedResult> {
+  const config = getServerAppwriteConfig();
+  if (!config) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        'Server authentication is not configured. Set APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, and APPWRITE_API_KEY on the server.',
+    };
+  }
+
+  const header = request.headers.get('authorization') ?? '';
+  const jwt = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  if (!jwt) {
+    return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+  }
+
+  const jwtClient = new Client()
+    .setEndpoint(config.endpoint)
+    .setProject(config.projectId)
+    .setJWT(jwt);
+
+  try {
+    const me = await new Account(jwtClient).get();
+    return { ok: true, config, userId: me.$id };
+  } catch (error) {
+    if (error instanceof AppwriteException && error.code === 401) {
+      return { ok: false, status: 401, error: 'Session expired. Please sign in again.' };
+    }
+    return { ok: false, status: 500, error: 'Unable to verify your session.' };
+  }
+}
+
 export interface LinkedResidentTenant {
   $id: string;
   name: string;
@@ -309,4 +352,72 @@ export async function buildVerifiedResidentUser(
     isStaff,
     linkedTenant: tenantRow ? { id: tenantRow.$id, name: tenantRow.name } : null,
   };
+}
+
+export interface AvatarSyncResult {
+  synced: boolean;
+  warning?: string;
+}
+
+function isMissingAvatarAttributeError(error: unknown): boolean {
+  if (!(error instanceof AppwriteException)) return false;
+  if (error.code !== 400 && error.code !== 404) return false;
+  const message = `${error.message ?? ''} ${error.type ?? ''}`.toLowerCase();
+  return message.includes('avatar') || message.includes('attribute') || message.includes('column');
+}
+
+export const AVATAR_SETUP_WARNING =
+  'Avatar saved to your account, but the user_handles.avatarFileId column is not available yet. Run npm run setup to enable cross-device sync.';
+
+/**
+ * Writes the canonical avatar pointer to the caller's `user_handles` row.
+ * When the new column has not been provisioned yet, this degrades gracefully
+ * so the client can keep the avatar in `account.prefs` until setup is re-run.
+ */
+export async function syncUserHandleAvatar(
+  config: ServerAppwriteConfig,
+  userId: string,
+  avatarFileId: string | null
+): Promise<AvatarSyncResult> {
+  const { tablesDB } = createServerAdminClients(config);
+
+  let handleRowId = '';
+  try {
+    const handles = await tablesDB.listRows<Models.Row>({
+      databaseId: config.databaseId,
+      tableId: config.userHandlesTableId,
+      queries: [Query.equal('authUserId', userId), Query.limit(1)],
+    });
+    handleRowId = handles.rows[0]?.$id ?? '';
+  } catch (error) {
+    if (
+      error instanceof AppwriteException &&
+      (error.code === 401 || error.code === 403 || error.type === 'general_unauthorized_scope')
+    ) {
+      throw error;
+    }
+    return { synced: false, warning: AVATAR_SETUP_WARNING };
+  }
+
+  if (!handleRowId) {
+    return {
+      synced: false,
+      warning: 'No user_handles row exists for this account yet; avatar saved to account preferences.',
+    };
+  }
+
+  try {
+    await tablesDB.updateRow({
+      databaseId: config.databaseId,
+      tableId: config.userHandlesTableId,
+      rowId: handleRowId,
+      data: { avatarFileId },
+    });
+    return { synced: true };
+  } catch (error) {
+    if (isMissingAvatarAttributeError(error)) {
+      return { synced: false, warning: AVATAR_SETUP_WARNING };
+    }
+    throw error;
+  }
 }
