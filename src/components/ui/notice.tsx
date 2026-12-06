@@ -12,7 +12,7 @@ const noticeBarVariants = cva('transition-colors', {
       general: 'border-border bg-card text-foreground',
     },
     surface: {
-      banner: 'border-b px-4 py-2.5 sm:px-6',
+      banner: 'border-b px-4 py-2.5 sm:px-6 scroll-mt-20',
       preview: 'rounded-md border px-3 py-2.5',
     },
   },
@@ -42,7 +42,7 @@ export function NoticeBarItem({
 }
 
 const noticeNoteVariants = cva(
-  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground',
+  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground scroll-mt-20 transition-shadow duration-300 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
   {
     variants: {
       category: {
@@ -51,9 +51,14 @@ const noticeNoteVariants = cva(
         info: 'border-dashed border-info-border',
         general: 'border-border',
       },
+      highlighted: {
+        true: 'ring-2 ring-ring ring-offset-2 ring-offset-background',
+        false: '',
+      },
     },
     defaultVariants: {
       category: 'general',
+      highlighted: false,
     },
   }
 );
@@ -79,13 +84,14 @@ export interface NoticeBoardNoteProps
 export function NoticeBoardNote({
   className,
   category,
+  highlighted,
   children,
   ...props
 }: NoticeBoardNoteProps) {
   return (
     <article
       data-slot="notice-board-note"
-      className={cn(noticeNoteVariants({ category }), className)}
+      className={cn(noticeNoteVariants({ category, highlighted }), className)}
       {...props}
     >
       <span aria-hidden="true" className={noticeNoteStripeVariants({ category })} />
