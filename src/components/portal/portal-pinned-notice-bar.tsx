@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { NoticeBarItem } from '@/components/ui/notice';
 import {
   AnnouncementCategoryBadge,
-  AnnouncementCategoryIcon,
   AnnouncementWindowLabel,
 } from '@/components/announcements/announcement-badges';
 
@@ -95,7 +94,6 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
             <div className="mx-auto max-w-5xl">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <AnnouncementCategoryIcon category={item.category} />
                   <AnnouncementCategoryBadge category={item.category} />
                   <span className="text-xs font-semibold sm:text-sm">{item.title}</span>
                   <AnnouncementWindowLabel>{windowLabel}</AnnouncementWindowLabel>

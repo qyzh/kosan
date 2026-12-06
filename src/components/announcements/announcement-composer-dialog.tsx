@@ -37,7 +37,6 @@ import { NoticeBarItem, NoticeBoardNote } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AnnouncementCategoryBadge,
-  AnnouncementCategoryIcon,
   AnnouncementServiceBadge,
   AnnouncementWindowLabel,
 } from './announcement-badges';
@@ -483,7 +482,6 @@ export function AnnouncementComposerDialog({
                 <NoticeBarItem category={values.category} surface="preview">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <AnnouncementCategoryIcon category={values.category} />
                       <AnnouncementCategoryBadge category={values.category} />
                       <span className="truncate text-xs font-semibold">{previewTitle}</span>
                     </div>
