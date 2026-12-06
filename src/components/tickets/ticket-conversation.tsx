@@ -73,7 +73,7 @@ function MessageBubble({ message, mode }: { message: TicketMessageRow; mode: Tic
           <span className="text-xs font-semibold text-foreground">
             {message.senderName || ROLE_LABELS[message.senderRole]}
           </span>
-          <Badge variant={isInternal ? 'warning' : isTenant ? 'outline' : 'default'} size="xs">
+          <Badge variant={isInternal ? 'neutral' : isTenant ? 'outline' : 'default'} size="xs">
             {isInternal ? 'Internal note' : ROLE_LABELS[message.senderRole]}
           </Badge>
           <span className="text-xs text-muted-foreground">

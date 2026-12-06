@@ -484,7 +484,7 @@ export function PaymentsView() {
           </CardContent>
         </Card>
 
-        <Card tone={kpiSummary.overdueCount > 0 ? 'warning' : 'default'}>
+        <Card tone={kpiSummary.overdueCount > 0 ? 'destructive' : 'default'}>
           <CardContent className="p-4">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Overdue</span>

@@ -43,6 +43,7 @@ import {
 } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import {
   Dialog,
   DialogContent,
@@ -614,7 +615,7 @@ export function TenantFormDialog({
             ) : null}
 
             {removeExistingIdScan && !selectedIdFile ? (
-              <div className="flex items-center justify-between rounded-md border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
+              <Callout variant="warning" size="sm" layout="split">
                 <span>Current ID scan will be removed when you save.</span>
                 <Button
                   type="button"
@@ -625,7 +626,7 @@ export function TenantFormDialog({
                 >
                   Undo
                 </Button>
-              </div>
+              </Callout>
             ) : null}
 
             <div className="flex items-center gap-2">
@@ -714,7 +715,7 @@ export function TenantFormDialog({
             {verifyError ? <p className="text-xs text-destructive">{verifyError}</p> : null}
 
             {verifiedUser ? (
-              <div className="kos-item-enter mt-2 space-y-2 rounded-md border border-foreground bg-card p-3 text-xs text-foreground">
+              <Callout variant="success" size="lg" layout="stack" enter className="mt-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span className="font-medium">{verifiedUser.name || verifiedUser.email}</span>
@@ -728,7 +729,7 @@ export function TenantFormDialog({
                   <div className="font-mono">User ID: {verifiedUser.loginId}</div>
                 ) : null}
                 {verifiedUser.isAdmin || verifiedUser.isStaff ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-dashed border-foreground kos-hatch-subtle px-2.5 py-2 text-foreground">
+                  <Callout variant="warning" size="sm" layout="row">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       This account belongs to{' '}
@@ -738,16 +739,16 @@ export function TenantFormDialog({
                       and will open the operations dashboard instead of{' '}
                       <code className="font-mono">/portal</code>.
                     </span>
-                  </div>
+                  </Callout>
                 ) : null}
                 {verifiedUser.linkedTenant && verifiedUser.linkedTenant.id !== tenant?.$id ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-dashed border-foreground kos-hatch-subtle px-2.5 py-2 text-foreground">
+                  <Callout variant="warning" size="sm" layout="row">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       Already linked to resident{' '}
                       <span className="font-medium">{verifiedUser.linkedTenant.name}</span>.
                     </span>
-                  </div>
+                  </Callout>
                 ) : null}
                 {createdCredentials ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
@@ -766,7 +767,7 @@ export function TenantFormDialog({
                     </Button>
                   </div>
                 ) : null}
-              </div>
+              </Callout>
             ) : null}
 
             {createOpen ? (

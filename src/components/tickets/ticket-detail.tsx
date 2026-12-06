@@ -42,6 +42,7 @@ import {
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { CalloutIcon } from '@/components/ui/callout';
 import {
   Card,
   CardContent,
@@ -353,9 +354,9 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
     return (
       <Card tone="warning">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
+          <CalloutIcon variant="warning">
             <AlertTriangle className="size-5" />
-          </div>
+          </CalloutIcon>
           <CardTitle>Ticket unavailable</CardTitle>
           <CardDescription>
             {ticketQuery.isError

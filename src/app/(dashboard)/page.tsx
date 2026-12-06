@@ -17,11 +17,11 @@ import { computeRoomMonthlyPricing, groupRoomAddonsByRoomId } from '@/lib/pricin
 import { extractRoomLabel, type PaymentRow, type RoomAddonRow } from '@/lib/types';
 import { formatIDR, formatPeriodLabel, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
+import { Callout } from '@/components/ui/callout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
-import { cn } from '@/lib/utils';
 
 const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
 const EMPTY_PAYMENTS: PaymentRow[] = [];
@@ -164,7 +164,7 @@ export default function OverviewPage() {
                   <div className="text-2xl font-semibold tabular-nums">{emptyRooms.length}</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {maintenanceRooms.length > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-foreground">
+                      <span className="inline-flex items-center gap-1 text-warning-foreground">
                         <Wrench className="size-3" /> {maintenanceRooms.length} in maintenance
                       </span>
                     ) : (
@@ -304,7 +304,7 @@ export default function OverviewPage() {
                               ? 'success'
                               : room.status === 'maintenance'
                                 ? 'warning'
-                                : 'neutral'
+                                : 'info'
                           }
                         >
                           {ROOM_STATUS_LABELS[room.status]}
@@ -416,23 +416,25 @@ export default function OverviewPage() {
                       </div>
                     </div>
 
-                    <div
-                      className={cn(
-                        'rounded-lg border px-3 py-2',
-                        currentPeriodSummary.outstandingAmount > 0
-                          ? 'border-dashed border-foreground kos-hatch-subtle'
-                          : 'border-border bg-card'
-                      )}
+                    <Callout
+                      variant={
+                        currentPeriodSummary.overdueCount > 0
+                          ? 'destructive'
+                          : currentPeriodSummary.outstandingAmount > 0
+                            ? 'warning'
+                            : 'success'
+                      }
+                      size="sm"
                     >
-                      <div className="text-xs text-muted-foreground">Unpaid / Overdue</div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+                      <div className="text-xs">Unpaid / Overdue</div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                         {formatIDR(currentPeriodSummary.outstandingAmount)}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs">
                         {currentPeriodSummary.unpaidCount} unpaid · {currentPeriodSummary.overdueCount}{' '}
                         overdue
                       </div>
-                    </div>
+                    </Callout>
                   </div>
 
                   <div className="space-y-1">

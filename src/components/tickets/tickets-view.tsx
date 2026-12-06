@@ -51,6 +51,7 @@ import {
 import { getAppwriteErrorMessage } from '@/lib/utils';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -432,12 +433,10 @@ export function TicketsView() {
               {counts.inProgress}
             </div>
           </div>
-          <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-4 py-3 kos-paper-shadow">
-            <div className="text-xs text-muted-foreground">Waiting on admin</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-              {counts.waiting}
-            </div>
-          </div>
+          <Callout variant="warning" size="tile" raised>
+            <div className="text-xs">Waiting on admin</div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">{counts.waiting}</div>
+          </Callout>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
