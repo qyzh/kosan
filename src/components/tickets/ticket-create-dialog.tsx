@@ -408,6 +408,7 @@ export function TicketCreateDialog({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  touch
                   onClick={() => setSelectedFile(null)}
                   disabled={isPending}
                   aria-label="Clear selected file"

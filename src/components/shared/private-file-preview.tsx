@@ -76,13 +76,13 @@ export function PrivateFilePreview({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="outline" size="xs" touch asChild>
             <a href={viewUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3" />
               Open
             </a>
           </Button>
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="outline" size="xs" touch asChild>
             <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
               <Download className="size-3" />
               Download
@@ -93,6 +93,7 @@ export function PrivateFilePreview({
               type="button"
               variant="outline-destructive"
               size="xs"
+              touch
               onClick={onRemove}
               disabled={removing}
             >

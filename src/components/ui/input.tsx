@@ -10,6 +10,12 @@ const inputVariants = cva(
         default: 'h-9 text-sm',
         sm: 'h-8 text-xs',
       },
+      // Native file pickers need room for the "Choose file" button: the plain
+      // h-8/h-9 heights clip it, and 40px keeps a comfortable touch target.
+      file: {
+        true: 'h-10 cursor-pointer items-center py-0 pl-1.5 pr-3 text-xs file:mr-3 file:h-7 file:cursor-pointer file:py-0 file:leading-6',
+        false: '',
+      },
       font: {
         sans: '',
         mono: 'font-mono',
@@ -21,6 +27,7 @@ const inputVariants = cva(
     },
     defaultVariants: {
       inputSize: 'default',
+      file: false,
       font: 'sans',
       leadingIcon: false,
     },
@@ -43,7 +50,7 @@ export function Input({
     <input
       type={type}
       data-slot="input"
-      className={cn(inputVariants({ inputSize, font, leadingIcon }), className)}
+      className={cn(inputVariants({ inputSize, file: type === 'file', font, leadingIcon }), className)}
       {...props}
     />
   );

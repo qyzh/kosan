@@ -390,6 +390,7 @@ export function PaymentDetailDialog({
                       type="button"
                       variant="ghost"
                       size="xs"
+                      touch
                       onClick={() => setRemoveExistingProof(false)}
                       disabled={isPending}
                     >
@@ -412,6 +413,7 @@ export function PaymentDetailDialog({
                       type="button"
                       variant="ghost"
                       size="icon"
+                      touch
                       onClick={() => setSelectedProofFile(null)}
                       disabled={isPending}
                       aria-label="Clear selected proof file"

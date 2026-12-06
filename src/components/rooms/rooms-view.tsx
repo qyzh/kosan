@@ -40,7 +40,7 @@ import {
 import { formatIDR, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
-import { Badge } from '@/components/ui/badge';
+import { Badge, BadgeDot } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { Card, CardContent } from '@/components/ui/card';
@@ -255,7 +255,7 @@ export function RoomsView() {
             const status = info.getValue();
             return (
               <Badge variant={statusBadgeVariant(status)}>
-                <span className="size-1.5 rounded-full bg-current" />
+                <BadgeDot />
                 {ROOM_STATUS_LABELS[status]}
               </Badge>
             );
