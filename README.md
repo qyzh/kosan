@@ -326,3 +326,7 @@ tests/                     node:test suites (roles, errors, tickets, images, ...
 - Before opening a PR, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.
 
 Full details are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## License
+
+Released under the [MIT License](LICENSE). © 2026 qyzh.
