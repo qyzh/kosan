@@ -19,6 +19,7 @@ export const APPWRITE_CONFIG = {
     tickets: 'tickets',
     ticketMessages: 'ticket_messages',
     userHandles: 'user_handles',
+    announcements: 'announcements',
   },
 } as const;
 

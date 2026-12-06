@@ -43,14 +43,16 @@ export function Card({ className, tone, interactive, ...props }: CardProps) {
 export function CardHeader({
   className,
   bordered = false,
+  hatch = false,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { bordered?: boolean }) {
+}: React.HTMLAttributes<HTMLDivElement> & { bordered?: boolean; hatch?: boolean }) {
   return (
     <div
       data-slot="card-header"
       className={cn(
         'flex flex-col space-y-1.5 p-5',
         bordered && 'border-b border-border',
+        hatch && 'kos-hatch-subtle',
         className
       )}
       {...props}

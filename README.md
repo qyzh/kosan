@@ -97,8 +97,16 @@ Catalog of optional services with a monthly price and an active flag. Inactive c
 - **Chat:** residents and operators exchange messages with image or PDF attachments. Operators can post **internal notes** that residents never see. The conversation refreshes automatically.
 - Residents cannot reply to a closed ticket.
 
+### Announcements (`/announcements`)
+
+- Post notices for residents with category (`general`, `info`, `maintenance`, `urgent`), optional affected service (`wifi`, `water`, `electricity`, `building`), start/end auto-expiry window, pin toggle, and audience (`all` residents or selected rooms).
+- Composer dialog with live resident preview, Save Draft / Publish / Archive actions, and one-click reuse for expired notices.
+- Live, Scheduled, Draft, and Expired status filters derived from `status` and the active time window at read time.
+
 ### Resident portal (`/portal`, `/portal/tickets/[id]`)
 
+- **Pinned notice bar** directly under the header for urgent and currently-active maintenance notices (urgent notices stay pinned; maintenance notices can be dismissed per resident).
+- **Notice Board** card at the top of the portal for active info and general updates (pinned first, then newest, with "View all").
 - Own room and profile summary; residents can edit their name, phone, and origin.
 - Avatar upload and password change.
 - View and change their own `handle#123` User ID.
@@ -127,13 +135,15 @@ Role is resolved after sign-in in this order: member of `kos-admin` → `admin`;
 | Tenants | Create, edit, delete; link logins; override User ID | Read, including ID scans; no edits or deletes | Own profile only, via portal |
 | Payments | Generate, create, edit, delete; remove proofs | Read; mark paid (paid date, method, note); upload proofs; no create, delete, or proof removal | No access |
 | Tickets | Read all, create, update, reply, internal notes, delete | Read all, create, update, reply, internal notes; no delete | Create own, view own, chat on own (no internal notes) |
+| Announcements | Read all, create, edit, archive, delete any | Read all, create; edit/delete own only | Read published, in-window, audience-matched notices on `/portal` |
 | User ID (`handle#123`) | Edit own; override any | Edit own | Edit own |
 | Resident portal (`/portal`) | Redirected to the dashboard | Redirected to the dashboard | Yes |
 
 Notes:
 
 - The UI shows or hides actions from `src/lib/roles.ts`, but the server is the source of truth: Appwrite table and bucket permissions plus API-key server routes enforce every limit above.
-- `kos-staff` has read-only table permissions on `rooms` and `payments` (Appwrite permissions are per table or row, not per column). Staff room `status`/`note` edits and mark-paid edits (`paidDate`, `method`, `note`, attaching a transfer proof) go through `operator/rooms/[id]` and `operator/payments/[id]`, which write only those whitelisted fields (`src/lib/operator-edit-policy.ts`) and reject anything else, such as `pricePerMonth` or a bill's `amount`, with 403. Staff cannot create or delete bills or rooms, and cannot detach an existing proof.
+- `kos-staff` has read-only table permissions on `rooms`, `payments`, and `announcements` (Appwrite permissions are per table or row, not per column). Staff room `status`/`note` edits and mark-paid edits (`paidDate`, `method`, `note`, attaching a transfer proof) go through `operator/rooms/[id]` and `operator/payments/[id]`, which write only those whitelisted fields (`src/lib/operator-edit-policy.ts`) and reject anything else, such as `pricePerMonth` or a bill's `amount`, with 403. Staff cannot create or delete bills or rooms, and cannot detach an existing proof.
+- Announcement mutations (`POST /api/operator/announcements`, `PATCH`/`DELETE /api/operator/announcements/[id]`) stamp `createdBy` from the verified caller JWT and enforce staff ownership (`createdBy === callerUserId`). Residents have no direct table read permission on `announcements` and read active, audience-matched notices through `GET /api/portal/announcements`.
 - Transfer proofs are uploaded straight to `kos-files` from the browser (`kos-staff` has bucket create and read, but no file delete); only the resulting file id is attached through the payments route.
 - Operations that touch other users' data run in server routes with the API key. Each route verifies the caller's Appwrite JWT and team membership first.
 
@@ -163,6 +173,7 @@ Appwrite Cloud                        Next.js route handlers (src/app/api)
   | `tickets` | Maintenance tickets |
   | `ticket_messages` | Ticket chat, including internal notes |
   | `user_handles` | `handle#123` User IDs and avatar pointers |
+  | `announcements` | Resident notices, schedule window, audience, and author |
 
   Relationships: `tenants.room`, `payments.tenant`, `room_addons.room` and `.addon`, `tickets.room` and `.tenant`, `ticket_messages.ticket`.
 - **Storage:** one private bucket, `kos-files`, with file-level security. It holds payment proofs, ID scans, ticket attachments, and avatars.
@@ -170,8 +181,9 @@ Appwrite Cloud                        Next.js route handlers (src/app/api)
   - `auth/login-by-id`: exchange a `handle#123` User ID and password for a session.
   - `admin/resident-users` (+ `/verify`), `admin/tenants/permissions`, `admin/user-handles`: resident login creation and verification, row permissions, User ID overrides (admin only).
   - `operator/tickets/*`: operator replies and ticket row permissions (admin or staff).
+  - `operator/announcements/*`: announcement creation and ownership-checked edits/deletes (admin or staff).
   - `operator/rooms/[id]`, `operator/payments/[id]`: staff room status/note edits and bill settlement (mark paid, attach proof), limited to whitelisted fields (admin or staff).
-  - `portal/*`: resident profile updates, ticket creation, and ticket replies, scoped to the caller's own tenant row.
+  - `portal/*`: resident profile updates, ticket creation, ticket replies, and active portal announcements feed, scoped to the caller's own tenant row.
   - `profile/avatar`: avatar pointer sync for any signed-in user.
 - **Appwrite Functions** (scheduled, Node 22, see [`functions/README.md`](functions/README.md)):
   - `functions/monthly-billing`: creates the monthly bill for each active tenant (room rent plus active add-ons). It skips tenants who already have a bill for the period.
@@ -288,6 +300,7 @@ src/
       page.tsx             overview
       rooms/  addons/  tenants/  payments/
       tickets/  tickets/[id]/
+      announcements/
     portal/                resident portal
       tickets/[id]/
     api/                   server routes (API key)

@@ -248,6 +248,44 @@ const tables = [
       { key: 'idx_loginId_unique', type: 'unique', attributes: ['loginId'] },
     ],
   },
+  {
+    id: 'announcements',
+    name: 'Pengumuman',
+    // kos-staff: read all only; creates/edits/deletes go through /api/operator/announcements*
+    // so ownership (staff edit/delete own only) and createdBy are enforced server-side.
+    // Residents have no table-level read and instead fetch filtered active notices from
+    // GET /api/portal/announcements so drafts and other rooms' notices stay private.
+    permissions: staffReadTablePermissions(),
+    columns: [
+      { key: 'title', type: 'varchar', size: 120, required: true },
+      { key: 'body', type: 'text', required: true },
+      {
+        key: 'category',
+        type: 'enum',
+        elements: ['general', 'info', 'maintenance', 'urgent'],
+        required: true,
+      },
+      {
+        key: 'service',
+        type: 'enum',
+        elements: ['wifi', 'water', 'electricity', 'building'],
+        required: false,
+      },
+      { key: 'startsAt', type: 'datetime', required: true },
+      { key: 'endsAt', type: 'datetime', required: false },
+      { key: 'pinned', type: 'boolean', required: false, default: false },
+      { key: 'audience', type: 'enum', elements: ['all', 'rooms'], required: true },
+      { key: 'roomIds', type: 'varchar', size: 64, required: false, array: true },
+      { key: 'status', type: 'enum', elements: ['draft', 'published', 'archived'], required: true },
+      { key: 'createdBy', type: 'varchar', size: 64, required: true },
+      { key: 'createdByName', type: 'varchar', size: 120, required: true },
+    ],
+    indexes: [
+      { key: 'idx_status', type: 'key', attributes: ['status'] },
+      { key: 'idx_startsAt', type: 'key', attributes: ['startsAt'] },
+      { key: 'idx_createdBy', type: 'key', attributes: ['createdBy'] },
+    ],
+  },
 ];
 
 // Relationship dibuat terpisah: createTable tidak menerima tipe relationship di server 2.7.x
@@ -271,7 +309,7 @@ const relationships = [
 // sudah tanpa update; selain itu izin tulis kos-staff di level baris (kalau ada,
 // mis. dari versi lama atau diedit manual di Console) dihapus supaya tetap aman
 // walaupun row security nanti dinyalakan.
-const STAFF_READ_ONLY_TABLE_IDS = ['rooms', 'payments'];
+const STAFF_READ_ONLY_TABLE_IDS = ['rooms', 'payments', 'announcements'];
 const STAFF_WRITE_PERMISSION = new RegExp(
   `^(create|update|delete|write)\\("team:${STAFF_TEAM_ID}(/[^"]*)?"\\)$`
 );
@@ -411,6 +449,7 @@ async function ensureColumn(tableId, col) {
         size: col.size,
         required: Boolean(col.required),
         xdefault: col.default ?? null,
+        array: Boolean(col.array),
       });
     } else if (col.type === 'text') {
       await tablesDB.createTextColumn({

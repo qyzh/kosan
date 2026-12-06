@@ -15,6 +15,8 @@ export interface RoleCapabilities {
   canRemoveStoredFiles: boolean;
   canCreateOrUpdateTickets: boolean;
   canDeleteTickets: boolean;
+  canPostAnnouncements: boolean;
+  canManageAllAnnouncements: boolean;
 }
 
 export const ROLE_LABELS: Record<AppRole, string> = {
@@ -43,5 +45,7 @@ export function getRoleCapabilities(role: AppRole | null): RoleCapabilities {
     canRemoveStoredFiles: isAdmin,
     canCreateOrUpdateTickets: isDashboardOperator || role === 'tenant',
     canDeleteTickets: isAdmin,
+    canPostAnnouncements: isDashboardOperator,
+    canManageAllAnnouncements: isAdmin,
   };
 }
