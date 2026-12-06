@@ -31,6 +31,7 @@ import {
   validateTicketAttachment,
 } from '@/lib/api/storage';
 import { ticketCreateSchema, type TicketCreateFormValues } from '@/lib/schemas';
+import type { AnnouncementRow } from '@/lib/types';
 import {
   extractRoomId,
   extractRoomLabel,
@@ -77,9 +78,13 @@ import {
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
 import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
 import { AccountAvatar } from '@/components/shared/account-avatar';
-import { PortalNoticeBoard } from '@/components/portal/portal-notice-board';
+import {
+  PortalNoticeBoard,
+  type NoticeBoardFocusRequest,
+} from '@/components/portal/portal-notice-board';
 import { PortalPinnedNoticeBar } from '@/components/portal/portal-pinned-notice-bar';
 import { ResidentProfileDialog } from '@/components/portal/resident-profile-dialog';
+import { useDismissedAnnouncements } from '@/components/portal/use-dismissed-announcements';
 
 const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
   category: 'repair',
@@ -129,6 +134,13 @@ export function TenantPortalView() {
       partitionPortalAnnouncements(portalAnnouncementsQuery.data ?? [], roomId, nowMs),
     [portalAnnouncementsQuery.data, roomId, nowMs]
   );
+
+  const { dismissedKeys, dismissItem, restoreItem } = useDismissedAnnouncements(pinnedBar);
+  const [focusRequest, setFocusRequest] = React.useState<NoticeBoardFocusRequest | null>(null);
+
+  const handleViewOnBoard = React.useCallback((item: AnnouncementRow) => {
+    setFocusRequest((prev) => ({ id: item.$id, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
 
   const isSubmitting = uploading || createPortalTicket.isPending;
 
@@ -302,10 +314,22 @@ export function TenantPortalView() {
         </div>
       </header>
 
-      <PortalPinnedNoticeBar items={pinnedBar} nowMs={nowMs} />
+      <PortalPinnedNoticeBar
+        items={pinnedBar}
+        nowMs={nowMs}
+        dismissedKeys={dismissedKeys}
+        onDismiss={dismissItem}
+        onViewOnBoard={handleViewOnBoard}
+      />
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-        <PortalNoticeBoard items={noticeBoard} nowMs={nowMs} />
+        <PortalNoticeBoard
+          items={noticeBoard}
+          nowMs={nowMs}
+          dismissedKeys={dismissedKeys}
+          onRestoreToBar={restoreItem}
+          focusRequest={focusRequest}
+        />
 
         {/* Room Summary */}
         <Card interactive>

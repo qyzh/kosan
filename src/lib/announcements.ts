@@ -149,10 +149,17 @@ function getAnnouncementSortTimestamp(
   return parseTimestamp(item.startsAt) ?? parseTimestamp(item.$createdAt) ?? 0;
 }
 
+export function isPinnedBarCategory(category: AnnouncementCategory): boolean {
+  return category === 'urgent' || category === 'maintenance';
+}
+
 function compareNoticeBoardOrder(a: AnnouncementLike, b: AnnouncementLike): number {
   const aPinned = Boolean(a.pinned);
   const bPinned = Boolean(b.pinned);
   if (aPinned !== bPinned) return aPinned ? -1 : 1;
+  const aUrgent = a.category === 'urgent';
+  const bUrgent = b.category === 'urgent';
+  if (aUrgent !== bUrgent) return aUrgent ? -1 : 1;
   return getAnnouncementSortTimestamp(b) - getAnnouncementSortTimestamp(a);
 }
 
@@ -167,7 +174,7 @@ function comparePinnedBarOrder(a: AnnouncementLike, b: AnnouncementLike): number
 /**
  * Splits resident-visible active announcements into Concept A (pinned top bar
  * for urgent + currently-active maintenance) and Concept B (Notice Board card
- * for info + general updates, sorted pinned-first then newest).
+ * containing all active announcements, sorted pinned-first, then urgent, then newest).
  */
 export function partitionPortalAnnouncements<T extends AnnouncementLike>(
   items: readonly T[],
@@ -176,13 +183,11 @@ export function partitionPortalAnnouncements<T extends AnnouncementLike>(
 ): { pinnedBar: T[]; noticeBoard: T[] } {
   const visible = filterAnnouncementsForResident(items, residentRoomId, now);
   const pinnedBar: T[] = [];
-  const noticeBoard: T[] = [];
+  const noticeBoard: T[] = [...visible];
 
   for (const item of visible) {
-    if (item.category === 'urgent' || item.category === 'maintenance') {
+    if (isPinnedBarCategory(item.category)) {
       pinnedBar.push(item);
-    } else {
-      noticeBoard.push(item);
     }
   }
 
@@ -211,6 +216,27 @@ export function getAnnouncementDismissKey(
   updatedAt?: string | null
 ): string {
   return `kosan:announcement:dismissed:${id}:${updatedAt || 'v1'}`;
+}
+
+export function isAnnouncementDismissedFromBar(
+  item: Pick<AnnouncementLike, '$id' | '$updatedAt' | 'category'>,
+  dismissedKeys: Readonly<Record<string, boolean>>
+): boolean {
+  if (!isPinnedBarCategory(item.category) || !isAnnouncementDismissible(item)) {
+    return false;
+  }
+  const key = getAnnouncementDismissKey(item.$id, item.$updatedAt);
+  return Boolean(dismissedKeys[key]);
+}
+
+export function filterVisiblePinnedBarAnnouncements<
+  T extends Pick<AnnouncementLike, '$id' | '$updatedAt' | 'category'>,
+>(items: readonly T[], dismissedKeys: Readonly<Record<string, boolean>>): T[] {
+  return items.filter((item) => !isAnnouncementDismissedFromBar(item, dismissedKeys));
+}
+
+export function getAnnouncementAnchorId(id: string): string {
+  return `announcement-${id}`;
 }
 
 export function canModifyAnnouncement(

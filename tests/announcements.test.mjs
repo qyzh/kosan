@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import {
   canModifyAnnouncement,
   filterAnnouncementsForResident,
+  filterVisiblePinnedBarAnnouncements,
+  getAnnouncementAnchorId,
   getAnnouncementDerivedState,
   getAnnouncementDismissKey,
+  isAnnouncementDismissedFromBar,
   isAnnouncementDismissible,
   isAnnouncementVisibleToResident,
   matchesResidentAudience,
@@ -139,19 +142,26 @@ test('filterAnnouncementsForResident excludes hidden items cleanly', () => {
   );
 });
 
-test('partitionPortalAnnouncements routes urgent/maintenance to pinnedBar and info/general to noticeBoard', () => {
+test('partitionPortalAnnouncements puts all active items on noticeBoard (pinned -> urgent -> newest) and urgent/maintenance subset on pinnedBar', () => {
   const items = [
     makeAnnouncement({
-      $id: 'maint-1',
+      $id: 'maint-pinned',
       category: 'maintenance',
       service: 'wifi',
       pinned: true,
       startsAt: new Date(NOW - 1000).toISOString(),
     }),
     makeAnnouncement({
-      $id: 'urgent-1',
+      $id: 'urgent-pinned',
       category: 'urgent',
       service: 'water',
+      pinned: true,
+      startsAt: new Date(NOW - 15000).toISOString(),
+    }),
+    makeAnnouncement({
+      $id: 'urgent-unpinned',
+      category: 'urgent',
+      service: 'electricity',
       pinned: false,
       startsAt: new Date(NOW - 5000).toISOString(),
     }),
@@ -178,17 +188,67 @@ test('partitionPortalAnnouncements routes urgent/maintenance to pinnedBar and in
       category: 'urgent',
       startsAt: new Date(NOW + 60000).toISOString(),
     }),
+    makeAnnouncement({
+      $id: 'other-room-maint',
+      category: 'maintenance',
+      audience: 'rooms',
+      roomIds: ['room-101'],
+      startsAt: new Date(NOW - 500).toISOString(),
+    }),
   ];
 
   const { pinnedBar, noticeBoard } = partitionPortalAnnouncements(items, 'room-204', NOW);
   assert.deepEqual(
     pinnedBar.map((i) => i.$id),
-    ['urgent-1', 'maint-1']
+    ['urgent-pinned', 'urgent-unpinned', 'maint-pinned']
   );
   assert.deepEqual(
     noticeBoard.map((i) => i.$id),
-    ['general-pinned', 'info-new', 'general-old']
+    ['urgent-pinned', 'maint-pinned', 'general-pinned', 'urgent-unpinned', 'info-new', 'general-old']
   );
+});
+
+test('bar dismissal only hides maintenance from pinnedBar while keeping it on noticeBoard', () => {
+  const maint = makeAnnouncement({
+    $id: 'maint-1',
+    category: 'maintenance',
+    startsAt: new Date(NOW - 1000).toISOString(),
+  });
+  const urgent = makeAnnouncement({
+    $id: 'urgent-1',
+    category: 'urgent',
+    startsAt: new Date(NOW - 2000).toISOString(),
+  });
+  const general = makeAnnouncement({
+    $id: 'general-1',
+    category: 'general',
+    startsAt: new Date(NOW - 3000).toISOString(),
+  });
+
+  const { pinnedBar, noticeBoard } = partitionPortalAnnouncements(
+    [maint, urgent, general],
+    'room-204',
+    NOW
+  );
+  const dismissedKeys = {
+    [getAnnouncementDismissKey(maint.$id, maint.$updatedAt)]: true,
+    [getAnnouncementDismissKey(urgent.$id, urgent.$updatedAt)]: true,
+    [getAnnouncementDismissKey(general.$id, general.$updatedAt)]: true,
+  };
+
+  assert.equal(isAnnouncementDismissedFromBar(maint, dismissedKeys), true);
+  assert.equal(isAnnouncementDismissedFromBar(urgent, dismissedKeys), false);
+  assert.equal(isAnnouncementDismissedFromBar(general, dismissedKeys), false);
+
+  assert.deepEqual(
+    filterVisiblePinnedBarAnnouncements(pinnedBar, dismissedKeys).map((i) => i.$id),
+    ['urgent-1']
+  );
+  assert.deepEqual(
+    noticeBoard.map((i) => i.$id),
+    ['urgent-1', 'maint-1', 'general-1']
+  );
+  assert.equal(getAnnouncementAnchorId('ann-42'), 'announcement-ann-42');
 });
 
 test('urgent notices are not dismissible while maintenance notices are keyed by id + updatedAt', () => {

@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ArrowDown, ChevronDown, ChevronUp, X } from 'lucide-react';
 import {
-  getAnnouncementDismissKey,
+  filterVisiblePinnedBarAnnouncements,
   isAnnouncementDismissible,
 } from '@/lib/announcements';
 import {
@@ -19,42 +19,33 @@ import {
   AnnouncementCategoryBadge,
   AnnouncementWindowLabel,
 } from '@/components/announcements/announcement-badges';
+import { useDismissedAnnouncements } from '@/components/portal/use-dismissed-announcements';
 
 interface PortalPinnedNoticeBarProps {
   items: AnnouncementRow[];
   nowMs?: number;
+  dismissedKeys?: Readonly<Record<string, boolean>>;
+  onDismiss?: (item: AnnouncementRow) => void;
+  onViewOnBoard?: (item: AnnouncementRow) => void;
 }
 
-export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarProps) {
+export function PortalPinnedNoticeBar({
+  items,
+  nowMs,
+  dismissedKeys,
+  onDismiss,
+  onViewOnBoard,
+}: PortalPinnedNoticeBarProps) {
   const [expandedIds, setExpandedIds] = React.useState<Record<string, boolean>>({});
-  const [dismissedKeys, setDismissedKeys] = React.useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = React.useState(false);
+  const localDismissal = useDismissedAnnouncements(items);
 
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const next: Record<string, boolean> = {};
-    for (const item of items) {
-      if (!isAnnouncementDismissible(item)) continue;
-      const key = getAnnouncementDismissKey(item.$id, item.$updatedAt);
-      try {
-        if (window.localStorage.getItem(key) === '1') {
-          next[key] = true;
-        }
-      } catch {
-        // Ignore storage read errors in restricted browsing contexts.
-      }
-    }
-    setDismissedKeys(next);
-  }, [items]);
+  const effectiveDismissedKeys = dismissedKeys ?? localDismissal.dismissedKeys;
+  const handleDismiss = onDismiss ?? localDismissal.dismissItem;
 
   const visibleItems = React.useMemo(
-    () =>
-      items.filter((item) => {
-        if (!isAnnouncementDismissible(item)) return true;
-        const key = getAnnouncementDismissKey(item.$id, item.$updatedAt);
-        return !dismissedKeys[key];
-      }),
-    [items, dismissedKeys]
+    () => filterVisiblePinnedBarAnnouncements(items, effectiveDismissedKeys),
+    [items, effectiveDismissedKeys]
   );
 
   if (visibleItems.length === 0) return null;
@@ -65,19 +56,6 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
 
   function toggleExpanded(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
-
-  function handleDismiss(item: AnnouncementRow) {
-    if (!isAnnouncementDismissible(item)) return;
-    const key = getAnnouncementDismissKey(item.$id, item.$updatedAt);
-    setDismissedKeys((prev) => ({ ...prev, [key]: true }));
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(key, '1');
-      } catch {
-        // Ignore storage write errors in restricted browsing contexts.
-      }
-    }
   }
 
   return (
@@ -100,26 +78,39 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    touch
-                    aria-expanded={isExpanded}
-                    onClick={() => toggleExpanded(item.$id)}
-                  >
-                    {isExpanded ? (
-                      <>
-                        Show less
-                        <ChevronUp className="size-3" />
-                      </>
-                    ) : (
-                      <>
-                        Read more
-                        <ChevronDown className="size-3" />
-                      </>
-                    )}
-                  </Button>
+                  {onViewOnBoard ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      touch
+                      onClick={() => onViewOnBoard(item)}
+                    >
+                      View on board
+                      <ArrowDown className="size-3" />
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      touch
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleExpanded(item.$id)}
+                    >
+                      {isExpanded ? (
+                        <>
+                          Show less
+                          <ChevronUp className="size-3" />
+                        </>
+                      ) : (
+                        <>
+                          Read more
+                          <ChevronDown className="size-3" />
+                        </>
+                      )}
+                    </Button>
+                  )}
 
                   {isPrimary && extraItems.length > 0 ? (
                     <Button
@@ -153,7 +144,7 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
                 </div>
               </div>
 
-              {isExpanded ? (
+              {!onViewOnBoard && isExpanded ? (
                 <div className="mt-2.5 space-y-1.5 border-t border-dashed border-current pt-2 text-xs leading-relaxed">
                   <p className="whitespace-pre-wrap">{item.body}</p>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
