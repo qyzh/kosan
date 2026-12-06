@@ -11,6 +11,7 @@ import { NoticeBoardNote } from '@/components/ui/notice';
 import {
   AnnouncementCategoryBadge,
   AnnouncementServiceBadge,
+  AnnouncementWindowLabel,
 } from '@/components/announcements/announcement-badges';
 
 interface PortalNoticeBoardProps {
@@ -37,7 +38,7 @@ export function PortalNoticeBoard({ items, nowMs }: PortalNoticeBoardProps) {
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="font-serif text-lg font-medium">Notice Board</CardTitle>
-              <Badge variant="brand" size="xs">
+              <Badge variant="brand">
                 {items.length} active
               </Badge>
             </div>
@@ -91,7 +92,7 @@ export function PortalNoticeBoard({ items, nowMs }: PortalNoticeBoardProps) {
                     Posted by <strong className="text-foreground">{item.createdByName}</strong> (
                     {authorRoleLabel})
                   </span>
-                  <span className="font-mono">{windowLabel}</span>
+                  <AnnouncementWindowLabel>{windowLabel}</AnnouncementWindowLabel>
                 </div>
               </NoticeBoardNote>
             );

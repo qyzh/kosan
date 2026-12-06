@@ -18,6 +18,7 @@ import { NoticeBarItem } from '@/components/ui/notice';
 import {
   AnnouncementCategoryBadge,
   AnnouncementCategoryIcon,
+  AnnouncementWindowLabel,
 } from '@/components/announcements/announcement-badges';
 
 interface PortalPinnedNoticeBarProps {
@@ -97,13 +98,7 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
                   <AnnouncementCategoryIcon category={item.category} />
                   <AnnouncementCategoryBadge category={item.category} />
                   <span className="text-xs font-semibold sm:text-sm">{item.title}</span>
-                  <Badge
-                    variant={item.category === 'urgent' ? 'destructive-soft' : 'neutral'}
-                    size="xs"
-                    font="mono"
-                  >
-                    {windowLabel}
-                  </Badge>
+                  <AnnouncementWindowLabel>{windowLabel}</AnnouncementWindowLabel>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -153,7 +148,7 @@ export function PortalPinnedNoticeBar({ items, nowMs }: PortalPinnedNoticeBarPro
                       <X className="size-3.5" />
                     </Button>
                   ) : (
-                    <Badge variant="destructive-soft" size="xs">
+                    <Badge variant="destructive-soft">
                       Pinned
                     </Badge>
                   )}
