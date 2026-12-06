@@ -64,7 +64,10 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
   return (
     <h3
       data-slot="card-title"
-      className={cn('text-base font-semibold leading-none tracking-tight', className)}
+      className={cn(
+        'text-base font-semibold leading-none tracking-tight focus:rounded-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+        className
+      )}
       {...props}
     />
   );

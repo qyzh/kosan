@@ -10,6 +10,7 @@ import type { AnnouncementRow } from '@/lib/types';
 
 export function useDismissedAnnouncements(items: readonly AnnouncementRow[]) {
   const [dismissedKeys, setDismissedKeys] = React.useState<Record<string, boolean>>({});
+  const [hydratedSignature, setHydratedSignature] = React.useState<string | null>(null);
 
   const dismissibleKeyList = React.useMemo(() => {
     const keys: string[] = [];
@@ -37,6 +38,7 @@ export function useDismissedAnnouncements(items: readonly AnnouncementRow[]) {
       }
     }
     setDismissedKeys(next);
+    setHydratedSignature(signature);
   }, [signature]);
 
   const dismissItem = React.useCallback((item: AnnouncementRow) => {
@@ -69,5 +71,7 @@ export function useDismissedAnnouncements(items: readonly AnnouncementRow[]) {
     }
   }, []);
 
-  return { dismissedKeys, dismissItem, restoreItem };
+  const ready = hydratedSignature === signature;
+
+  return { dismissedKeys, ready, dismissItem, restoreItem };
 }

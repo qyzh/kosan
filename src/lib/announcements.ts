@@ -231,12 +231,57 @@ export function isAnnouncementDismissedFromBar(
 
 export function filterVisiblePinnedBarAnnouncements<
   T extends Pick<AnnouncementLike, '$id' | '$updatedAt' | 'category'>,
->(items: readonly T[], dismissedKeys: Readonly<Record<string, boolean>>): T[] {
-  return items.filter((item) => !isAnnouncementDismissedFromBar(item, dismissedKeys));
+>(
+  items: readonly T[],
+  dismissedKeys: Readonly<Record<string, boolean>>,
+  options: { ready?: boolean } = {}
+): T[] {
+  const ready = options.ready ?? true;
+  return items.filter((item) => {
+    if (!ready && isAnnouncementDismissible(item)) {
+      return false;
+    }
+    return !isAnnouncementDismissedFromBar(item, dismissedKeys);
+  });
 }
+
+export function selectCollapsedNoticeBoardItems<
+  T extends Pick<AnnouncementLike, '$id' | '$updatedAt' | 'category'>,
+>(
+  items: readonly T[],
+  dismissedKeys: Readonly<Record<string, boolean>>,
+  limit = 2
+): T[] {
+  const result: T[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (index < limit || isAnnouncementDismissedFromBar(item, dismissedKeys)) {
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+export function formatPinnedBarExtraLabel(
+  extraItems: readonly Pick<AnnouncementLike, 'category'>[]
+): string {
+  if (extraItems.length === 0) return '';
+  const firstCategory = extraItems[0].category;
+  const allSameCategory = extraItems.every((item) => item.category === firstCategory);
+  if (allSameCategory) {
+    return `+${extraItems.length} ${firstCategory}`;
+  }
+  return `+${extraItems.length} more`;
+}
+
+export const PORTAL_NOTICE_BOARD_HEADING_ID = 'portal-notice-board-heading';
 
 export function getAnnouncementAnchorId(id: string): string {
   return `announcement-${id}`;
+}
+
+export function getAnnouncementBarActionId(id: string): string {
+  return `announcement-bar-action-${id}`;
 }
 
 export function canModifyAnnouncement(

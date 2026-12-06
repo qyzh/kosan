@@ -82,7 +82,10 @@ import {
   PortalNoticeBoard,
   type NoticeBoardFocusRequest,
 } from '@/components/portal/portal-notice-board';
-import { PortalPinnedNoticeBar } from '@/components/portal/portal-pinned-notice-bar';
+import {
+  PortalPinnedNoticeBar,
+  type PinnedBarFocusRequest,
+} from '@/components/portal/portal-pinned-notice-bar';
 import { ResidentProfileDialog } from '@/components/portal/resident-profile-dialog';
 import { useDismissedAnnouncements } from '@/components/portal/use-dismissed-announcements';
 
@@ -135,12 +138,26 @@ export function TenantPortalView() {
     [portalAnnouncementsQuery.data, roomId, nowMs]
   );
 
-  const { dismissedKeys, dismissItem, restoreItem } = useDismissedAnnouncements(pinnedBar);
+  const {
+    dismissedKeys,
+    ready: dismissalsReady,
+    dismissItem,
+    restoreItem,
+  } = useDismissedAnnouncements(pinnedBar);
   const [focusRequest, setFocusRequest] = React.useState<NoticeBoardFocusRequest | null>(null);
+  const [barFocusRequest, setBarFocusRequest] = React.useState<PinnedBarFocusRequest | null>(null);
 
   const handleViewOnBoard = React.useCallback((item: AnnouncementRow) => {
     setFocusRequest((prev) => ({ id: item.$id, nonce: (prev?.nonce ?? 0) + 1 }));
   }, []);
+
+  const handleRestoreToBar = React.useCallback(
+    (item: AnnouncementRow) => {
+      restoreItem(item);
+      setBarFocusRequest((prev) => ({ id: item.$id, nonce: (prev?.nonce ?? 0) + 1 }));
+    },
+    [restoreItem]
+  );
 
   const isSubmitting = uploading || createPortalTicket.isPending;
 
@@ -318,8 +335,10 @@ export function TenantPortalView() {
         items={pinnedBar}
         nowMs={nowMs}
         dismissedKeys={dismissedKeys}
+        dismissalsReady={dismissalsReady}
         onDismiss={dismissItem}
         onViewOnBoard={handleViewOnBoard}
+        focusRequest={barFocusRequest}
       />
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
@@ -327,7 +346,7 @@ export function TenantPortalView() {
           items={noticeBoard}
           nowMs={nowMs}
           dismissedKeys={dismissedKeys}
-          onRestoreToBar={restoreItem}
+          onRestoreToBar={handleRestoreToBar}
           focusRequest={focusRequest}
         />
 

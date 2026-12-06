@@ -5,6 +5,8 @@ import { Pin } from 'lucide-react';
 import {
   getAnnouncementAnchorId,
   isAnnouncementDismissedFromBar,
+  PORTAL_NOTICE_BOARD_HEADING_ID,
+  selectCollapsedNoticeBoardItems,
 } from '@/lib/announcements';
 import { formatAnnouncementWindow, formatRelativeAge } from '@/lib/format';
 import type { AnnouncementRow } from '@/lib/types';
@@ -51,15 +53,23 @@ export function PortalNoticeBoard({
     };
   }, []);
 
+  const collapsedItems = React.useMemo(
+    () => selectCollapsedNoticeBoardItems(items, dismissedKeys ?? {}),
+    [items, dismissedKeys]
+  );
+  const hasHiddenItems = collapsedItems.length < items.length;
+  const visibleItems = showAll ? items : collapsedItems;
+
   React.useEffect(() => {
     if (!focusRequest || lastHandledNonceRef.current === focusRequest.nonce) {
       return;
     }
 
-    const targetIndex = items.findIndex((item) => item.$id === focusRequest.id);
-    if (targetIndex === -1) return;
+    const targetExists = items.some((item) => item.$id === focusRequest.id);
+    if (!targetExists) return;
 
-    if (targetIndex >= 2 && !showAll) {
+    const isTargetVisible = visibleItems.some((item) => item.$id === focusRequest.id);
+    if (!isTargetVisible && !showAll) {
       setShowAll(true);
       return;
     }
@@ -75,6 +85,7 @@ export function PortalNoticeBoard({
         behavior: prefersReducedMotion ? 'auto' : 'smooth',
         block: 'center',
       });
+      el.focus({ preventScroll: true });
     }
 
     setHighlightedId(focusRequest.id);
@@ -85,11 +96,9 @@ export function PortalNoticeBoard({
       setHighlightedId((current) => (current === focusRequest.id ? null : current));
       highlightTimerRef.current = null;
     }, 1800);
-  }, [focusRequest, items, showAll]);
+  }, [focusRequest, items, visibleItems, showAll]);
 
   if (items.length === 0) return null;
-
-  const visibleItems = showAll ? items : items.slice(0, 2);
 
   return (
     <Card tone="brand">
@@ -102,7 +111,13 @@ export function PortalNoticeBoard({
           <Pin className="mt-1 size-4 shrink-0 text-foreground" aria-hidden="true" />
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="font-serif text-lg font-medium">Notice Board</CardTitle>
+              <CardTitle
+                id={PORTAL_NOTICE_BOARD_HEADING_ID}
+                tabIndex={-1}
+                className="font-serif text-lg font-medium"
+              >
+                Notice Board
+              </CardTitle>
               <Badge variant="brand">
                 {items.length} active
               </Badge>
@@ -113,7 +128,7 @@ export function PortalNoticeBoard({
           </div>
         </div>
 
-        {items.length > 2 ? (
+        {hasHiddenItems ? (
           <Button
             type="button"
             variant="outline"
@@ -121,7 +136,11 @@ export function PortalNoticeBoard({
             touch
             onClick={() => setShowAll((prev) => !prev)}
           >
-            {showAll ? 'Show top 2' : `View all (${items.length})`}
+            {showAll
+              ? collapsedItems.length === 2
+                ? 'Show top 2'
+                : 'Show fewer'
+              : `View all (${items.length})`}
           </Button>
         ) : null}
       </CardHeader>
@@ -140,6 +159,7 @@ export function PortalNoticeBoard({
               <NoticeBoardNote
                 key={item.$id}
                 id={getAnnouncementAnchorId(item.$id)}
+                tabIndex={-1}
                 category={item.category}
                 highlighted={highlightedId === item.$id}
               >

@@ -12,7 +12,7 @@ const noticeBarVariants = cva('transition-colors', {
       general: 'border-border bg-card text-foreground',
     },
     surface: {
-      banner: 'border-b px-4 py-2.5 sm:px-6',
+      banner: 'border-b px-4 py-2.5 sm:px-6 scroll-mt-20',
       preview: 'rounded-md border px-3 py-2.5',
     },
   },
@@ -42,7 +42,7 @@ export function NoticeBarItem({
 }
 
 const noticeNoteVariants = cva(
-  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground scroll-mt-20 transition-shadow duration-300',
+  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground scroll-mt-20 transition-shadow duration-300 motion-reduce:transition-none focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
   {
     variants: {
       category: {

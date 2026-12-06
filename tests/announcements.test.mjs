@@ -4,7 +4,9 @@ import {
   canModifyAnnouncement,
   filterAnnouncementsForResident,
   filterVisiblePinnedBarAnnouncements,
+  formatPinnedBarExtraLabel,
   getAnnouncementAnchorId,
+  getAnnouncementBarActionId,
   getAnnouncementDerivedState,
   getAnnouncementDismissKey,
   isAnnouncementDismissedFromBar,
@@ -12,7 +14,9 @@ import {
   isAnnouncementVisibleToResident,
   matchesResidentAudience,
   partitionPortalAnnouncements,
+  PORTAL_NOTICE_BOARD_HEADING_ID,
   sanitizeAnnouncementPayload,
+  selectCollapsedNoticeBoardItems,
 } from '../src/lib/announcements.ts';
 
 const NOW = Date.parse('2026-12-06T12:00:00.000Z');
@@ -249,6 +253,62 @@ test('bar dismissal only hides maintenance from pinnedBar while keeping it on no
     ['urgent-1', 'maint-1', 'general-1']
   );
   assert.equal(getAnnouncementAnchorId('ann-42'), 'announcement-ann-42');
+  assert.equal(getAnnouncementBarActionId('ann-42'), 'announcement-bar-action-ann-42');
+  assert.equal(PORTAL_NOTICE_BOARD_HEADING_ID, 'portal-notice-board-heading');
+});
+
+test('filterVisiblePinnedBarAnnouncements hides dismissible items until ready=true', () => {
+  const maint = makeAnnouncement({ $id: 'maint-1', category: 'maintenance' });
+  const urgent = makeAnnouncement({ $id: 'urgent-1', category: 'urgent' });
+
+  assert.deepEqual(
+    filterVisiblePinnedBarAnnouncements([urgent, maint], {}, { ready: false }).map((i) => i.$id),
+    ['urgent-1']
+  );
+  assert.deepEqual(
+    filterVisiblePinnedBarAnnouncements([urgent, maint], {}, { ready: true }).map((i) => i.$id),
+    ['urgent-1', 'maint-1']
+  );
+});
+
+test('selectCollapsedNoticeBoardItems keeps top 2 plus any bar-dismissed maintenance items', () => {
+  const items = [
+    makeAnnouncement({ $id: 'urgent-1', category: 'urgent' }),
+    makeAnnouncement({ $id: 'general-1', category: 'general' }),
+    makeAnnouncement({ $id: 'info-1', category: 'info' }),
+    makeAnnouncement({ $id: 'maint-3', category: 'maintenance' }),
+    makeAnnouncement({ $id: 'urgent-2', category: 'urgent' }),
+  ];
+
+  assert.deepEqual(
+    selectCollapsedNoticeBoardItems(items, {}).map((i) => i.$id),
+    ['urgent-1', 'general-1']
+  );
+
+  const dismissedKeys = {
+    [getAnnouncementDismissKey('maint-3', items[3].$updatedAt)]: true,
+    [getAnnouncementDismissKey('info-1', items[2].$updatedAt)]: true,
+    [getAnnouncementDismissKey('urgent-2', items[4].$updatedAt)]: true,
+  };
+
+  assert.deepEqual(
+    selectCollapsedNoticeBoardItems(items, dismissedKeys).map((i) => i.$id),
+    ['urgent-1', 'general-1', 'maint-3']
+  );
+});
+
+test('formatPinnedBarExtraLabel labels uniform categories or falls back to more when mixed', () => {
+  assert.equal(formatPinnedBarExtraLabel([]), '');
+  assert.equal(formatPinnedBarExtraLabel([{ category: 'maintenance' }]), '+1 maintenance');
+  assert.equal(
+    formatPinnedBarExtraLabel([{ category: 'maintenance' }, { category: 'maintenance' }]),
+    '+2 maintenance'
+  );
+  assert.equal(formatPinnedBarExtraLabel([{ category: 'urgent' }]), '+1 urgent');
+  assert.equal(
+    formatPinnedBarExtraLabel([{ category: 'urgent' }, { category: 'maintenance' }]),
+    '+2 more'
+  );
 });
 
 test('urgent notices are not dismissible while maintenance notices are keyed by id + updatedAt', () => {
