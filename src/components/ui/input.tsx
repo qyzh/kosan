@@ -10,10 +10,12 @@ const inputVariants = cva(
         default: 'h-9 text-sm',
         sm: 'h-8 text-xs',
       },
-      // Native file pickers need room for the "Choose file" button: the plain
-      // h-8/h-9 heights clip it, and 40px keeps a comfortable touch target.
+      // Native file pickers ignore flex centring: the "Choose file" button sits
+      // on the input's inner line box. Size the box explicitly instead: 40px
+      // tall (touch target) = 1px border + 5px padding + 28px (h-7) button +
+      // 5px padding + 1px border, so the button has equal space above/below.
       file: {
-        true: 'h-10 cursor-pointer items-center py-0 pl-1.5 pr-3 text-xs file:mr-3 file:h-7 file:cursor-pointer file:py-0 file:leading-6',
+        true: 'h-10 cursor-pointer py-[5px] pl-1.5 pr-3 text-xs file:mr-3 file:h-7 file:cursor-pointer file:py-0 file:leading-[26px]',
         false: '',
       },
       font: {
