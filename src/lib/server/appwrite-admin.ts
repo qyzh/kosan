@@ -18,6 +18,7 @@ export interface ServerAppwriteConfig {
   userHandlesTableId: string;
   tenantsTableId: string;
   roomsTableId: string;
+  paymentsTableId: string;
   ticketsTableId: string;
   ticketMessagesTableId: string;
   adminTeamId: string;
@@ -44,6 +45,7 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     userHandlesTableId: 'user_handles',
     tenantsTableId: 'tenants',
     roomsTableId: 'rooms',
+    paymentsTableId: 'payments',
     ticketsTableId: 'tickets',
     ticketMessagesTableId: 'ticket_messages',
     adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',

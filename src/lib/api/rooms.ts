@@ -1,5 +1,6 @@
 import { ID, Query } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { patchWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import type { RoomMutationInput, RoomRow } from '@/lib/types';
 
 const { databaseId, tables } = APPWRITE_CONFIG;
@@ -48,6 +49,25 @@ export async function updateRoom(
       ...(input.note !== undefined ? { note: input.note } : {}),
     },
   });
+}
+
+/**
+ * Operational room edit (`status`, `note`) through the server route. kos-staff
+ * has no table-level update on `rooms`, so staff edits must go through
+ * `/api/operator/rooms/[id]`, which rejects any other column.
+ */
+export async function updateRoomOperational(
+  rowId: string,
+  input: Pick<Partial<RoomMutationInput>, 'status' | 'note'>
+): Promise<RoomRow> {
+  const body: Record<string, unknown> = {};
+  if (input.status !== undefined) body.status = input.status;
+  if (input.note !== undefined) body.note = input.note;
+  const { row } = await patchWithAppwriteJwt<{ row: RoomRow }>(
+    `/api/operator/rooms/${encodeURIComponent(rowId)}`,
+    body
+  );
+  return row;
 }
 
 export async function deleteRoom(rowId: string): Promise<void> {

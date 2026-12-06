@@ -1,5 +1,6 @@
 import { ID, Query } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
+import { patchWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import {
   extractTenantId,
   type PaymentCreateInput,
@@ -153,6 +154,27 @@ export async function updatePayment(
       note: input.note,
     },
   });
+}
+
+/**
+ * Settlement edit for kos-staff through the server route. Staff have no
+ * table-level update on `payments`; `/api/operator/payments/[id]` writes only
+ * `paidDate`, `method`, `note`, and an attached `proofFileId`.
+ */
+export async function updatePaymentAsOperator(
+  rowId: string,
+  input: PaymentUpdateInput
+): Promise<PaymentRow> {
+  const { row } = await patchWithAppwriteJwt<{ row: PaymentRow }>(
+    `/api/operator/payments/${encodeURIComponent(rowId)}`,
+    {
+      paidDate: input.paidDate,
+      method: input.method,
+      proofFileId: input.proofFileId,
+      note: input.note,
+    }
+  );
+  return row;
 }
 
 export async function deletePayment(rowId: string): Promise<void> {
