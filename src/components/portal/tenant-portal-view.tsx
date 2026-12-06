@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { usePortalAnnouncements } from '@/hooks/use-announcements';
 import { useCreatePortalTicket, useMyTickets } from '@/hooks/use-tickets';
+import { partitionPortalAnnouncements } from '@/lib/announcements';
 import {
   deleteKosFile,
   formatByteSize,
@@ -75,6 +77,8 @@ import {
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
 import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
 import { AccountAvatar } from '@/components/shared/account-avatar';
+import { PortalNoticeBoard } from '@/components/portal/portal-notice-board';
+import { PortalPinnedNoticeBar } from '@/components/portal/portal-pinned-notice-bar';
 import { ResidentProfileDialog } from '@/components/portal/resident-profile-dialog';
 
 const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
@@ -91,6 +95,7 @@ export function TenantPortalView() {
   const { user, userHandle, tenantProfile, logout } = useAuth();
   const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
+  const portalAnnouncementsQuery = usePortalAnnouncements(Boolean(user?.$id && tenantProfile));
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [values, setValues] = React.useState<TicketCreateFormValues>(DEFAULT_FORM_VALUES);
@@ -112,6 +117,18 @@ export function TenantPortalView() {
   const roomInfo = tenantProfile ? extractRoomLabel(tenantProfile.room) : null;
   const roomNumber = roomInfo?.number ?? tenantProfile?.roomNumberSnapshot ?? null;
   const roomId = tenantProfile ? extractRoomId(tenantProfile.room) : null;
+
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const { pinnedBar, noticeBoard } = React.useMemo(
+    () =>
+      partitionPortalAnnouncements(portalAnnouncementsQuery.data ?? [], roomId, nowMs),
+    [portalAnnouncementsQuery.data, roomId, nowMs]
+  );
 
   const isSubmitting = uploading || createPortalTicket.isPending;
 
@@ -285,7 +302,11 @@ export function TenantPortalView() {
         </div>
       </header>
 
+      <PortalPinnedNoticeBar items={pinnedBar} nowMs={nowMs} />
+
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        <PortalNoticeBoard items={noticeBoard} nowMs={nowMs} />
+
         {/* Room Summary */}
         <Card interactive>
           <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">

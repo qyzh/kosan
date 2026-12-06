@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import {
+  ANNOUNCEMENT_AUDIENCES,
+  ANNOUNCEMENT_CATEGORIES,
+  ANNOUNCEMENT_SERVICES,
+  ANNOUNCEMENT_STATUSES,
+  MAX_ANNOUNCEMENT_BODY_LENGTH,
+  MAX_ANNOUNCEMENT_TITLE_LENGTH,
+} from './announcements';
+import {
   PAYMENT_METHODS,
   ROOM_STATUSES,
   ROOM_TYPES,
@@ -310,3 +318,68 @@ export const paymentManageSchema = z.object({
 });
 
 export type PaymentManageFormValues = z.infer<typeof paymentManageSchema>;
+
+export const announcementFormSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Title is required')
+      .max(
+        MAX_ANNOUNCEMENT_TITLE_LENGTH,
+        `Title must be at most ${MAX_ANNOUNCEMENT_TITLE_LENGTH} characters`
+      ),
+    body: z
+      .string()
+      .trim()
+      .min(1, 'Message is required')
+      .max(
+        MAX_ANNOUNCEMENT_BODY_LENGTH,
+        `Message must be at most ${MAX_ANNOUNCEMENT_BODY_LENGTH} characters`
+      ),
+    category: z.enum(ANNOUNCEMENT_CATEGORIES, { error: 'Select a valid category' }),
+    service: z.union([z.literal(''), z.enum(ANNOUNCEMENT_SERVICES)]),
+    startsAt: z.string().trim(),
+    endsAt: z.string().trim(),
+    pinned: z.boolean(),
+    audience: z.enum(ANNOUNCEMENT_AUDIENCES, { error: 'Select an audience' }),
+    roomIds: z.array(z.string().trim()),
+    status: z.enum(ANNOUNCEMENT_STATUSES),
+  })
+  .superRefine((values, ctx) => {
+    if (values.startsAt && Number.isNaN(Date.parse(values.startsAt))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startsAt'],
+        message: 'Enter a valid start date and time',
+      });
+    }
+    if (values.endsAt) {
+      const endMs = Date.parse(values.endsAt);
+      if (Number.isNaN(endMs)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endsAt'],
+          message: 'Enter a valid end date and time',
+        });
+      } else {
+        const startMs = values.startsAt ? Date.parse(values.startsAt) : Date.now();
+        if (!Number.isNaN(startMs) && endMs <= startMs) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['endsAt'],
+            message: 'End date/time must be after start date/time',
+          });
+        }
+      }
+    }
+    if (values.audience === 'rooms' && values.roomIds.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roomIds'],
+        message: 'Select at least one target room',
+      });
+    }
+  });
+
+export type AnnouncementFormValues = z.infer<typeof announcementFormSchema>;

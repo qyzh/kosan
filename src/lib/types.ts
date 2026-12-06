@@ -1,5 +1,26 @@
 import type { Models } from 'appwrite';
 
+export const ANNOUNCEMENT_CATEGORIES = ['general', 'info', 'maintenance', 'urgent'] as const;
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
+
+export const ANNOUNCEMENT_SERVICES = ['wifi', 'water', 'electricity', 'building'] as const;
+export type AnnouncementService = (typeof ANNOUNCEMENT_SERVICES)[number];
+
+export const ANNOUNCEMENT_AUDIENCES = ['all', 'rooms'] as const;
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
+
+export const ANNOUNCEMENT_STATUSES = ['draft', 'published', 'archived'] as const;
+export type AnnouncementStatus = (typeof ANNOUNCEMENT_STATUSES)[number];
+
+export const ANNOUNCEMENT_DERIVED_STATES = [
+  'live',
+  'scheduled',
+  'draft',
+  'expired',
+  'archived',
+] as const;
+export type AnnouncementDerivedState = (typeof ANNOUNCEMENT_DERIVED_STATES)[number];
+
 export const ROOM_TYPES = ['studio', '1br', '2br'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
@@ -215,6 +236,39 @@ export interface UserHandleRow extends Models.Row {
   customByAdmin?: boolean | null;
   /** Canonical per-Auth-user avatar pointer; may be absent until setup is re-run. */
   avatarFileId?: string | null;
+}
+
+export interface AnnouncementRow extends Models.Row {
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  service?: AnnouncementService | null;
+  startsAt: string;
+  endsAt?: string | null;
+  pinned?: boolean | null;
+  audience: AnnouncementAudience;
+  roomIds?: string[] | null;
+  status: AnnouncementStatus;
+  createdBy: string;
+  createdByName: string;
+  /**
+   * Optional author role label enriched by the portal feed endpoint (`Admin` / `Staff`)
+   * so residents see "Posted by <name> (Admin/Staff)".
+   */
+  createdByRole?: 'admin' | 'staff';
+}
+
+export interface AnnouncementMutationInput {
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  service: AnnouncementService | null;
+  startsAt: string;
+  endsAt: string | null;
+  pinned: boolean;
+  audience: AnnouncementAudience;
+  roomIds: string[];
+  status: AnnouncementStatus;
 }
 
 function extractRelationshipId<T extends Models.Row>(

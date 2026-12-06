@@ -30,6 +30,7 @@ export type AppErrorContext =
   | 'payment'
   | 'payment-delete'
   | 'ticket'
+  | 'announcement'
   | 'storage'
   | 'handle'
   | 'auth';

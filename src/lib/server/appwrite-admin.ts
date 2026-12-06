@@ -21,6 +21,7 @@ export interface ServerAppwriteConfig {
   paymentsTableId: string;
   ticketsTableId: string;
   ticketMessagesTableId: string;
+  announcementsTableId: string;
   adminTeamId: string;
   staffTeamId: string;
 }
@@ -48,6 +49,7 @@ export function getServerAppwriteConfig(): ServerAppwriteConfig | null {
     paymentsTableId: 'payments',
     ticketsTableId: 'tickets',
     ticketMessagesTableId: 'ticket_messages',
+    announcementsTableId: 'announcements',
     adminTeamId: process.env.NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID || 'kos-admin',
     staffTeamId: process.env.NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID || 'kos-staff',
   };
@@ -78,7 +80,7 @@ export function createServerAnonAccount(config: ServerAppwriteConfig): Account {
 }
 
 export type RequireAdminResult =
-  | { ok: true; config: ServerAppwriteConfig; adminUserId: string }
+  | { ok: true; config: ServerAppwriteConfig; adminUserId: string; callerName?: string }
   | { ok: false; status: number; error: string };
 
 async function verifyCallerTeamMembership(
@@ -114,7 +116,9 @@ async function verifyCallerTeamMembership(
     for (const teamId of selectTeamIds(config)) {
       try {
         await teamsClient.get({ teamId });
-        return { ok: true, config, adminUserId: me.$id };
+        const callerName =
+          me.name?.trim() || (me.email ? me.email.split('@')[0] : '') || 'Management';
+        return { ok: true, config, adminUserId: me.$id, callerName };
       } catch (teamError) {
         if (
           teamError instanceof AppwriteException &&

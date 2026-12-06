@@ -9,6 +9,7 @@ import {
   DoorOpen,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   PackagePlus,
   ShieldCheck,
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
   { href: '/tenants', label: 'Tenants', icon: Users },
   { href: '/addons', label: 'Add-ons', icon: PackagePlus },
   { href: '/tickets', label: 'Tickets', icon: Wrench },
+  { href: '/announcements', label: 'Announcements', icon: Megaphone },
   { href: '/payments', label: 'Payments', icon: CreditCard },
 ] as const;
 

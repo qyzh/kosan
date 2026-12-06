@@ -1,4 +1,8 @@
 import type {
+  AnnouncementCategory,
+  AnnouncementDerivedState,
+  AnnouncementService,
+  AnnouncementStatus,
   PaymentDerivedStatus,
   PaymentMethod,
   RoomStatus,
@@ -117,6 +121,74 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentDerivedStatus, string> = {
   unpaid: 'Unpaid',
   overdue: 'Overdue',
 };
+
+export const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> = {
+  general: 'General',
+  info: 'Info',
+  maintenance: 'Maintenance',
+  urgent: 'Urgent',
+};
+
+export const ANNOUNCEMENT_SERVICE_LABELS: Record<AnnouncementService, string> = {
+  wifi: 'Wi-Fi',
+  water: 'Water',
+  electricity: 'Electricity',
+  building: 'Building',
+};
+
+export const ANNOUNCEMENT_STATUS_LABELS: Record<AnnouncementStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+  archived: 'Archived',
+};
+
+export const ANNOUNCEMENT_DERIVED_STATE_LABELS: Record<AnnouncementDerivedState, string> = {
+  live: 'Live',
+  scheduled: 'Scheduled',
+  draft: 'Draft',
+  expired: 'Expired',
+  archived: 'Archived',
+};
+
+const shortTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const shortDayMonthTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatAnnouncementWindow(
+  startsAt: string | null | undefined,
+  endsAt: string | null | undefined
+): string {
+  const start = startsAt ? new Date(startsAt) : null;
+  const end = endsAt ? new Date(endsAt) : null;
+  const validStart = start && !Number.isNaN(start.getTime()) ? start : null;
+  const validEnd = end && !Number.isNaN(end.getTime()) ? end : null;
+
+  if (validStart && validEnd) {
+    const sameDay =
+      validStart.getFullYear() === validEnd.getFullYear() &&
+      validStart.getMonth() === validEnd.getMonth() &&
+      validStart.getDate() === validEnd.getDate();
+    if (sameDay) {
+      return `${shortDayMonthTimeFormatter.format(validStart)}–${shortTimeFormatter.format(validEnd)}`;
+    }
+    return `${shortDayMonthTimeFormatter.format(validStart)} → ${shortDayMonthTimeFormatter.format(validEnd)}`;
+  }
+  if (validEnd) {
+    return `Until ${shortDayMonthTimeFormatter.format(validEnd)}`;
+  }
+  if (validStart) {
+    return `From ${shortDayMonthTimeFormatter.format(validStart)}`;
+  }
+  return 'Active now';
+}
 
 const periodFormatter = new Intl.DateTimeFormat('en-GB', {
   month: 'short',

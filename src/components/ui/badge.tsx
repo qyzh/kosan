@@ -16,6 +16,7 @@ const badgeVariants = cva(
         info: 'border-dashed border-info-border kos-hatch-info text-info-foreground',
         neutral: 'border-border bg-card text-neutral-foreground',
         destructive: 'border-destructive bg-destructive text-destructive-foreground',
+        'destructive-soft': 'border-destructive-border bg-destructive-subtle text-destructive-ink',
       },
       size: {
         default: 'px-2.5 py-[3px] text-xs',
