@@ -36,30 +36,38 @@ Highlights:
 
 ## Screenshots
 
-Placeholders to fill in later. Add the PNG files at the paths below.
+All screenshots use demo data.
 
-<!-- TODO: add screenshot -->
+**Dashboard overview:** occupancy, vacant rooms, active tenants, rent roll, and the room directory.
+
 ![Dashboard overview](docs/screenshots/dashboard.png)
 
-<!-- TODO: add screenshot -->
+**Rooms:** status counts, monthly rent with add-ons, and facilities.
+
 ![Rooms](docs/screenshots/rooms.png)
 
-<!-- TODO: add screenshot -->
+**Tenants:** resident directory with portal link status, contact and ID, stay period, and due day.
+
 ![Tenants](docs/screenshots/tenants.png)
 
-<!-- TODO: add screenshot -->
+**Payments:** period totals, collection status, and the bill table.
+
 ![Payments](docs/screenshots/payments.png)
 
-<!-- TODO: add screenshot -->
+**Ticket triage console:** status counts, quick triage filters, and the ticket table.
+
 ![Ticket triage console](docs/screenshots/tickets-triage.png)
 
-<!-- TODO: add screenshot -->
+**Ticket chat page:** the conversation with attachments, plus the reply and internal-note composer.
+
 ![Ticket chat page](docs/screenshots/ticket-chat.png)
 
-<!-- TODO: add screenshot -->
+**Resident portal:** pinned urgent notice, Notice Board, room summary, and User ID settings.
+
 ![Resident portal](docs/screenshots/portal.png)
 
-<!-- TODO: add screenshot -->
+**Login:** sign in with an email or a `handle#123` User ID.
+
 ![Login](docs/screenshots/login.png)
 
 ## Features
