@@ -42,7 +42,7 @@ export function NoticeBarItem({
 }
 
 const noticeNoteVariants = cva(
-  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground scroll-mt-20 transition-shadow duration-300 motion-reduce:transition-none focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background',
+  'relative overflow-hidden rounded-lg border bg-card p-3.5 pl-4 text-card-foreground scroll-mt-20 transition-shadow duration-300 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
   {
     variants: {
       category: {
