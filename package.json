@@ -2,6 +2,7 @@
   "name": "kosan-appwrite-setup",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Schema + seed script untuk dashboard kosan di Appwrite Cloud (TablesDB)",
   "scripts": {
