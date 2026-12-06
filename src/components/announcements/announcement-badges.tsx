@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AlertTriangle, Info, Megaphone, Wrench } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge, BadgeDot } from '@/components/ui/badge';
 import {
@@ -91,40 +91,38 @@ export function AnnouncementStateBadge({ state }: { state: AnnouncementDerivedSt
   );
 }
 
-export function AnnouncementCategoryIcon({
-  category,
-}: {
-  category: AnnouncementCategory;
-}) {
-  if (category === 'urgent') {
-    return <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />;
-  }
-  if (category === 'maintenance') {
-    return <Wrench className="size-4 shrink-0" aria-hidden="true" />;
-  }
-  if (category === 'info') {
-    return <Info className="size-4 shrink-0" aria-hidden="true" />;
-  }
-  return <Megaphone className="size-4 shrink-0" aria-hidden="true" />;
-}
+const WINDOW_RANGE_SEPARATOR = ' → ';
 
 /**
  * Active window ("6 Dec, 17:42 → 7 Dec, 18:44") as plain secondary mono text.
  * Used in the pinned bar, notice board and previews so it never competes with
- * the real status badges.
+ * the real status badges. Each date-time is kept on one line; a long range can
+ * only wrap right after the arrow, never in the middle of a date.
  */
 export function AnnouncementWindowLabel({
   children,
   className,
 }: {
-  children: React.ReactNode;
+  children: string;
   className?: string;
 }) {
+  const separatorIndex = children.indexOf(WINDOW_RANGE_SEPARATOR);
+  const parts =
+    separatorIndex === -1
+      ? [children]
+      : [
+          `${children.slice(0, separatorIndex)} →`,
+          children.slice(separatorIndex + WINDOW_RANGE_SEPARATOR.length),
+        ];
+
   return (
-    <span
-      className={cn('font-mono text-xs leading-4 opacity-80', className)}
-    >
-      {children}
+    <span className={cn('font-mono text-xs leading-4 opacity-80', className)}>
+      {parts.map((part, index) => (
+        <React.Fragment key={part}>
+          {index > 0 ? ' ' : null}
+          <span className="whitespace-nowrap">{part}</span>
+        </React.Fragment>
+      ))}
     </span>
   );
 }
