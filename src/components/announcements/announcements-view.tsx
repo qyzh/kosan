@@ -334,7 +334,7 @@ export function AnnouncementsView() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium text-foreground">{item.title}</span>
                             {item.pinned ? (
-                              <Badge variant="brand" size="xs">
+                              <Badge variant="brand">
                                 <Pin />
                                 Pinned
                               </Badge>
@@ -413,7 +413,7 @@ export function AnnouncementsView() {
                             </Button>
                           </div>
                         ) : (
-                          <Badge variant="neutral" size="xs">
+                          <Badge variant="neutral">
                             Read-only
                           </Badge>
                         )}

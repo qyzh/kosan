@@ -39,6 +39,7 @@ import {
   AnnouncementCategoryBadge,
   AnnouncementCategoryIcon,
   AnnouncementServiceBadge,
+  AnnouncementWindowLabel,
 } from './announcement-badges';
 
 export type ComposerMode = 'create' | 'edit' | 'reuse';
@@ -470,7 +471,7 @@ export function AnnouncementComposerDialog({
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-neutral-foreground">
                   Live Resident Preview
                 </span>
-                <Badge variant="neutral" size="xs">
+                <Badge variant="neutral">
                   {previewAudienceLabel}
                 </Badge>
               </div>
@@ -486,13 +487,7 @@ export function AnnouncementComposerDialog({
                       <AnnouncementCategoryBadge category={values.category} />
                       <span className="truncate text-xs font-semibold">{previewTitle}</span>
                     </div>
-                    <Badge
-                      variant={values.category === 'urgent' ? 'destructive-soft' : 'neutral'}
-                      size="xs"
-                      font="mono"
-                    >
-                      {previewWindow}
-                    </Badge>
+                    <AnnouncementWindowLabel>{previewWindow}</AnnouncementWindowLabel>
                   </div>
                 </NoticeBarItem>
                 {values.category === 'general' || values.category === 'info' ? (
@@ -527,7 +522,7 @@ export function AnnouncementComposerDialog({
                       Posted by <strong className="text-foreground">{authorName}</strong> (
                       {authorRoleLabel})
                     </span>
-                    <span className="font-mono">{previewWindow}</span>
+                    <AnnouncementWindowLabel>{previewWindow}</AnnouncementWindowLabel>
                   </div>
                 </NoticeBoardNote>
               </div>
