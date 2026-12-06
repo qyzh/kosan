@@ -1,12 +1,14 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/components/providers/auth-provider';
 import {
   createPayment,
   deletePayment,
   generateMonthlyBills,
   listPayments,
   updatePayment,
+  updatePaymentAsOperator,
 } from '@/lib/api/payments';
 import type { PaymentCreateInput, PaymentUpdateInput } from '@/lib/types';
 
@@ -41,11 +43,17 @@ export function useGenerateMonthlyBills() {
   });
 }
 
+/**
+ * Admins update bills directly; kos-staff record settlements through the
+ * server route because they have no table-level update on `payments`.
+ */
 export function useUpdatePayment() {
   const queryClient = useQueryClient();
+  const { capabilities } = useAuth();
+  const isAdmin = capabilities.isAdmin;
   return useMutation({
     mutationFn: ({ rowId, input }: { rowId: string; input: PaymentUpdateInput }) =>
-      updatePayment(rowId, input),
+      isAdmin ? updatePayment(rowId, input) : updatePaymentAsOperator(rowId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PAYMENTS_QUERY_KEY });
     },

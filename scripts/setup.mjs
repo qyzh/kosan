@@ -6,7 +6,7 @@
  *   npm run setup       -> jalankan ke project Appwrite sesuai .env
  */
 import fs from 'node:fs';
-import { Client, Storage, TablesDB, Teams, Permission, Role } from 'node-appwrite';
+import { Client, Storage, TablesDB, Teams, Permission, Query, Role } from 'node-appwrite';
 
 const DB_ID = 'kosan';
 const TEAM_ID = 'kos-admin';
@@ -54,12 +54,6 @@ const staffReadTablePermissions = () => [
   Permission.read(Role.team(STAFF_TEAM_ID)),
 ];
 
-const staffReadUpdateTablePermissions = () => [
-  ...tablePermissions(),
-  Permission.read(Role.team(STAFF_TEAM_ID)),
-  Permission.update(Role.team(STAFF_TEAM_ID)),
-];
-
 const ticketTablePermissions = () => [
   ...tablePermissions(),
   Permission.read(Role.team(STAFF_TEAM_ID)),
@@ -96,7 +90,9 @@ const tables = [
   {
     id: 'rooms',
     name: 'Kamar',
-    permissions: staffReadUpdateTablePermissions(),
+    // kos-staff: read only. Status/note edits go through /api/operator/rooms/[id]
+    // (API key + field whitelist) so staff can never change base rent.
+    permissions: staffReadTablePermissions(),
     columns: [
       { key: 'number', type: 'varchar', size: 16, required: true },
       { key: 'floor', type: 'integer', required: false },
@@ -135,7 +131,9 @@ const tables = [
   {
     id: 'payments',
     name: 'Pembayaran',
-    permissions: staffReadUpdateTablePermissions(),
+    // kos-staff: read only. Mark-paid/proof edits go through
+    // /api/operator/payments/[id] so staff can never change billed amounts.
+    permissions: staffReadTablePermissions(),
     columns: [
       { key: 'period', type: 'varchar', size: 7, required: true },
       { key: 'amount', type: 'integer', required: true },
@@ -269,6 +267,15 @@ const relationships = [
   },
 ];
 
+// Tabel yang tidak boleh ditulis langsung oleh kos-staff. Izin tabel di atas
+// sudah tanpa update; selain itu izin tulis kos-staff di level baris (kalau ada,
+// mis. dari versi lama atau diedit manual di Console) dihapus supaya tetap aman
+// walaupun row security nanti dinyalakan.
+const STAFF_READ_ONLY_TABLE_IDS = ['rooms', 'payments'];
+const STAFF_WRITE_PERMISSION = new RegExp(
+  `^(create|update|delete|write)\\("team:${STAFF_TEAM_ID}(/[^"]*)?"\\)$`
+);
+
 // ---------- data contoh ----------
 const rooms = [
   { rowId: 'room-a1', data: { number: 'A1', floor: 1, type: 'studio', pricePerMonth: 1500000, status: 'occupied', facilities: 'AC, kamar mandi dalam' } },
@@ -358,10 +365,18 @@ if (DRY_RUN) {
       id: t.id,
       name: t.name,
       rowSecurity: Boolean(t.rowSecurity),
+      permissions: t.permissions ?? tablePermissions(),
       columns: t.columns.map((c) => c.key),
       indexes: t.indexes.map((i) => i.key),
     })),
     relationships: relationships.map((r) => `${r.tableId}.${r.key} -> ${r.relatedTableId}`),
+    migrasi_izin_staff: {
+      tabel_tanpa_update_staff: STAFF_READ_ONLY_TABLE_IDS,
+      catatan:
+        'updateTable menimpa izin tabel (update team:kos-staff dihapus dari rooms & payments); ' +
+        'izin tulis team:kos-staff di level baris pada tabel tersebut juga dihapus. ' +
+        'Edit staff lewat /api/operator/rooms/[id] dan /api/operator/payments/[id].',
+    },
     seed_rows: Object.fromEntries(Object.entries(seeds).map(([k, v]) => [k, v.length])),
     contoh_row_pembayaran: payments[1].data,
   }, null, 2));
@@ -549,6 +564,37 @@ for (const rel of relationships) {
     if (!isCode(e, 409)) throw e;
     console.log(`Relasi ${rel.tableId}.${rel.key} sudah ada, dilewati.`);
   }
+}
+
+// ---------- migrasi: cabut izin tulis kos-staff di level baris ----------
+async function stripStaffRowWritePermissions(tableId) {
+  let cursor = null;
+  let stripped = 0;
+  while (true) {
+    const queries = [Query.limit(100), Query.orderAsc('$id')];
+    if (cursor) queries.push(Query.cursorAfter(cursor));
+    const page = await tablesDB.listRows({ databaseId: DB_ID, tableId, queries });
+    for (const row of page.rows) {
+      const current = row.$permissions ?? [];
+      const kept = current.filter((perm) => !STAFF_WRITE_PERMISSION.test(perm));
+      if (kept.length !== current.length) {
+        await tablesDB.updateRow({ databaseId: DB_ID, tableId, rowId: row.$id, permissions: kept });
+        stripped += 1;
+      }
+    }
+    if (page.rows.length < 100) break;
+    cursor = page.rows[page.rows.length - 1].$id;
+  }
+  return stripped;
+}
+
+for (const tableId of STAFF_READ_ONLY_TABLE_IDS) {
+  const stripped = await stripStaffRowWritePermissions(tableId);
+  console.log(
+    stripped > 0
+      ? `Izin tulis ${STAFF_TEAM_ID} dicabut dari ${stripped} baris ${tableId}.`
+      : `Tabel ${tableId}: tidak ada izin tulis ${STAFF_TEAM_ID} di level baris.`
+  );
 }
 
 let bucketActionRequired = false;

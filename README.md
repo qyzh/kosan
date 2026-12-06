@@ -132,7 +132,9 @@ Role is resolved after sign-in in this order: member of `kos-admin` → `admin`;
 
 Notes:
 
-- The UI enforces these capabilities (`src/lib/roles.ts`), and Appwrite table and bucket permissions provide the baseline. Some limits, such as staff not editing a billed amount, are enforced in the UI only. Table permissions give `kos-staff` update access on `rooms` and `payments`.
+- The UI shows or hides actions from `src/lib/roles.ts`, but the server is the source of truth: Appwrite table and bucket permissions plus API-key server routes enforce every limit above.
+- `kos-staff` has read-only table permissions on `rooms` and `payments` (Appwrite permissions are per table or row, not per column). Staff room `status`/`note` edits and mark-paid edits (`paidDate`, `method`, `note`, attaching a transfer proof) go through `operator/rooms/[id]` and `operator/payments/[id]`, which write only those whitelisted fields (`src/lib/operator-edit-policy.ts`) and reject anything else, such as `pricePerMonth` or a bill's `amount`, with 403. Staff cannot create or delete bills or rooms, and cannot detach an existing proof.
+- Transfer proofs are uploaded straight to `kos-files` from the browser (`kos-staff` has bucket create and read, but no file delete); only the resulting file id is attached through the payments route.
 - Operations that touch other users' data run in server routes with the API key. Each route verifies the caller's Appwrite JWT and team membership first.
 
 ## Architecture
@@ -168,6 +170,7 @@ Appwrite Cloud                        Next.js route handlers (src/app/api)
   - `auth/login-by-id`: exchange a `handle#123` User ID and password for a session.
   - `admin/resident-users` (+ `/verify`), `admin/tenants/permissions`, `admin/user-handles`: resident login creation and verification, row permissions, User ID overrides (admin only).
   - `operator/tickets/*`: operator replies and ticket row permissions (admin or staff).
+  - `operator/rooms/[id]`, `operator/payments/[id]`: staff room status/note edits and bill settlement (mark paid, attach proof), limited to whitelisted fields (admin or staff).
   - `portal/*`: resident profile updates, ticket creation, and ticket replies, scoped to the caller's own tenant row.
   - `profile/avatar`: avatar pointer sync for any signed-in user.
 - **Appwrite Functions** (scheduled, Node 22, see [`functions/README.md`](functions/README.md)):
@@ -243,6 +246,8 @@ The server routes fall back to the `NEXT_PUBLIC_*` endpoint and project ID if th
    ```
 
    This creates the `kos-admin` and `kos-staff` teams, the `kosan` database with its tables, indexes, and relationships, the private `kos-files` bucket (5 MiB max; jpg, jpeg, png, webp, gif, pdf), and a small set of sample rows (only created if missing). Delete the sample rows before real use.
+
+   `setup` is safe to re-run, and re-running it is how an existing project picks up permission changes: it rewrites each table's permissions and strips any `kos-staff` write permissions from existing `rooms` and `payments` rows. `npm run setup:dry` lists the table permissions it will apply.
 
 5. Deploy the two scheduled functions as described in [`functions/README.md`](functions/README.md).
 
