@@ -31,3 +31,7 @@ All PRs targeting `dev` or `main` must pass:
 2. **Typecheck** (`npm run typecheck`)
 3. **Tests** (`npm test`)
 4. **Build** (`npm run build`)
+
+## License
+
+Contributions are accepted under the MIT License.
