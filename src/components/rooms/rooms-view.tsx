@@ -42,6 +42,7 @@ import { getAppwriteErrorMessage } from '@/lib/utils';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -76,14 +77,14 @@ const EMPTY_ROOMS: RoomRow[] = [];
 const EMPTY_ADDONS: AddonRow[] = [];
 const EMPTY_ROOM_ADDONS: RoomAddonRow[] = [];
 
-function statusBadgeVariant(status: RoomStatus): 'success' | 'neutral' | 'warning' {
+function statusBadgeVariant(status: RoomStatus): 'success' | 'info' | 'warning' {
   switch (status) {
     case 'occupied':
       return 'success';
     case 'maintenance':
       return 'warning';
     case 'empty':
-      return 'neutral';
+      return 'info';
   }
 }
 
@@ -254,13 +255,7 @@ export function RoomsView() {
             const status = info.getValue();
             return (
               <Badge variant={statusBadgeVariant(status)}>
-                <span
-                  className={
-                    status === 'empty'
-                      ? 'size-1.5 rounded-full bg-muted-foreground'
-                      : 'size-1.5 rounded-full bg-foreground'
-                  }
-                />
+                <span className="size-1.5 rounded-full bg-current" />
                 {ROOM_STATUS_LABELS[status]}
               </Badge>
             );
@@ -391,24 +386,18 @@ export function RoomsView() {
             {rooms.length}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
-          <div className="text-xs text-muted-foreground">Occupied</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-            {occupiedCount}
-          </div>
-        </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
-          <div className="text-xs text-muted-foreground">Vacant</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-muted-foreground">
-            {emptyCount}
-          </div>
-        </div>
-        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-4 py-3 kos-paper-shadow">
-          <div className="text-xs text-muted-foreground">Maintenance</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-            {maintenanceCount}
-          </div>
-        </div>
+        <Callout variant="success" size="tile" raised>
+          <div className="text-xs">Occupied</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{occupiedCount}</div>
+        </Callout>
+        <Callout variant="info" size="tile" raised>
+          <div className="text-xs">Vacant</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{emptyCount}</div>
+        </Callout>
+        <Callout variant="warning" size="tile" raised>
+          <div className="text-xs">Maintenance</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{maintenanceCount}</div>
+        </Callout>
       </div>
 
       {/* Filters + Table */}

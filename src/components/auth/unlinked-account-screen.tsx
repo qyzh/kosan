@@ -6,6 +6,7 @@ import { Check, Copy, Link2Off, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
+import { CalloutIcon } from '@/components/ui/callout';
 import {
   Card,
   CardContent,
@@ -67,9 +68,9 @@ export function UnlinkedAccountScreen() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card tone="warning" className="w-full max-w-md">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-dashed border-foreground kos-hatch-subtle text-foreground">
+          <CalloutIcon variant="warning">
             <Link2Off className="size-5" />
-          </div>
+          </CalloutIcon>
           <CardTitle>No Access — Account Not Linked</CardTitle>
           <CardDescription>
             Your account is signed in, but it does not belong to{' '}

@@ -219,11 +219,7 @@ export function AddonsView() {
             return (
               <div className="flex items-center gap-2">
                 <Badge variant={active ? 'success' : 'neutral'}>
-                  <span
-                    className={
-                      active ? 'size-1.5 rounded-full bg-foreground' : 'size-1.5 rounded-full bg-muted-foreground'
-                    }
-                  />
+                  <span className="size-1.5 rounded-full bg-current" />
                   {active ? 'Active' : 'Inactive'}
                 </Badge>
                 {canManageAddons ? (

@@ -12,6 +12,7 @@ import { formatDate, formatIDR, formatPeriodLabel } from '@/lib/format';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import {
   Dialog,
   DialogContent,
@@ -244,14 +245,14 @@ export function GenerateBillsDialog({
               )}
 
               {plan.skippedMissingRoom.length > 0 ? (
-                <div className="flex items-start gap-2 rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
-                  <Info className="mt-0.5 size-3.5 shrink-0 text-foreground" />
+                <Callout variant="warning" size="sm" layout="row">
+                  <Info className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     Skipped {plan.skippedMissingRoom.length} active tenant
                     {plan.skippedMissingRoom.length === 1 ? '' : 's'} without an assigned room:{' '}
                     {plan.skippedMissingRoom.map((t) => t.name).join(', ')}.
                   </span>
-                </div>
+                </Callout>
               ) : null}
             </>
           ) : null}

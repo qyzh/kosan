@@ -37,6 +37,7 @@ import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import {
   Dialog,
   DialogContent,
@@ -383,7 +384,7 @@ export function PaymentDetailDialog({
                 ) : null}
 
                 {removeExistingProof && !selectedProofFile ? (
-                  <div className="flex items-center justify-between rounded-md border border-dashed border-foreground kos-hatch-subtle px-3 py-2 text-xs text-foreground">
+                  <Callout variant="warning" size="sm" layout="split">
                     <span>Current transfer proof will be removed when you save.</span>
                     <Button
                       type="button"
@@ -394,7 +395,7 @@ export function PaymentDetailDialog({
                     >
                       Undo
                     </Button>
-                  </div>
+                  </Callout>
                 ) : null}
 
                 <div className="flex items-center gap-2">

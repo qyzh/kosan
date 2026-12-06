@@ -33,6 +33,7 @@ import {
 import { formatDate, ROOM_TYPE_LABELS, TENANT_STATUS_LABELS } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Callout } from '@/components/ui/callout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -241,13 +242,7 @@ export function TenantsView() {
             const status = info.getValue();
             return (
               <Badge variant={status === 'active' ? 'success' : 'neutral'}>
-                <span
-                  className={
-                    status === 'active'
-                      ? 'size-1.5 rounded-full bg-foreground'
-                      : 'size-1.5 rounded-full bg-muted-foreground'
-                  }
-                />
+                <span className="size-1.5 rounded-full bg-current" />
                 {TENANT_STATUS_LABELS[status]}
               </Badge>
             );
@@ -364,12 +359,10 @@ export function TenantsView() {
             {movedOutCount}
           </div>
         </div>
-        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-4 py-3 kos-paper-shadow">
-          <div className="text-xs text-muted-foreground">Active without room</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-            {unassignedCount}
-          </div>
-        </div>
+        <Callout variant="warning" size="tile" raised>
+          <div className="text-xs">Active without room</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{unassignedCount}</div>
+        </Callout>
       </div>
 
       {/* Filters + Table */}

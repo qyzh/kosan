@@ -8,10 +8,11 @@ const cardVariants = cva(
     variants: {
       tone: {
         default: 'border-border',
-        warning: 'border-dashed border-foreground',
+        warning: 'border-dashed border-warning-border',
         brand: 'border-foreground',
-        info: 'border-border',
-        destructive: 'border-foreground',
+        info: 'border-dashed border-info-border',
+        success: 'border-success-border',
+        destructive: 'border-destructive-border',
       },
       interactive: {
         false: '',

@@ -11,6 +11,7 @@ import { loginSchema } from '@/lib/schemas';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -115,11 +116,11 @@ export default function LoginPage() {
 
           <CardContent className="space-y-4">
             {status === 'misconfigured' ? (
-              <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle p-3 text-xs text-foreground">
+              <Callout variant="warning" size="lg">
                 Missing <code className="font-mono">NEXT_PUBLIC_APPWRITE_ENDPOINT</code> or{' '}
                 <code className="font-mono">NEXT_PUBLIC_APPWRITE_PROJECT_ID</code>. Update{' '}
                 <code className="font-mono">.env</code> and restart the server.
-              </div>
+              </Callout>
             ) : null}
 
             <FormErrorAlert error={formError} />
