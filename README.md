@@ -221,8 +221,9 @@ Copy `.env.example` to `.env`. Never commit `.env` or put the API key in a `NEXT
 | `NEXT_PUBLIC_APPWRITE_DATABASE_ID` | Public | No | Database ID. Defaults to `kosan`. |
 | `NEXT_PUBLIC_APPWRITE_ADMIN_TEAM_ID` | Public | No | Admin team ID. Defaults to `kos-admin`. |
 | `NEXT_PUBLIC_APPWRITE_STAFF_TEAM_ID` | Public | No | Staff team ID. Defaults to `kos-staff`. |
+| `NEXT_PUBLIC_APPWRITE_BUCKET_ID` | Public | No | Storage bucket for file uploads, ID scans, and payment proofs. Defaults to `kos-files`. |
 
-The code also reads an optional `NEXT_PUBLIC_APPWRITE_BUCKET_ID` (default `kos-files`). It is not in `.env.example`, and `npm run setup` always provisions `kos-files`.
+`npm run setup` always provisions the default `kos-files` bucket.
 
 The server routes fall back to the `NEXT_PUBLIC_*` endpoint and project ID if the server-only ones are unset, but the API key is always server-only.
 

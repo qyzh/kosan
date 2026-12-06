@@ -27,7 +27,7 @@ Use **Conventional Commits** for commit messages and PR titles (PRs into `dev` a
 
 All PRs targeting `dev` or `main` must pass:
 
-1. **Lint** (`npm run lint` when configured)
+1. **Lint** (`npm run lint` — ESLint + `@shadcn/lint`)
 2. **Typecheck** (`npm run typecheck`)
 3. **Tests** (`npm test`)
 4. **Build** (`npm run build`)
