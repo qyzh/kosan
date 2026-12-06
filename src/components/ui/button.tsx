@@ -30,13 +30,23 @@ const buttonVariants = cva(
         sm: 'h-8 rounded-md px-3 text-xs',
         xs: 'h-7 rounded-md px-2 text-xs',
         lg: 'h-10 rounded-md px-5',
-        icon: 'h-9 w-9',
-        'icon-sm': 'h-8 w-8',
+        icon: 'h-9 w-9 shrink-0',
+        'icon-sm': 'h-8 w-8 shrink-0',
+      },
+      // Opt-in 40px minimum hit area on touch (coarse-pointer) devices; the
+      // desktop look is unchanged. Used by file/image action buttons.
+      touch: {
+        true: 'pointer-coarse:min-h-10',
+        false: '',
       },
     },
+    compoundVariants: [
+      { touch: true, size: ['icon', 'icon-sm'], className: 'pointer-coarse:min-w-10' },
+    ],
     defaultVariants: {
       variant: 'default',
       size: 'default',
+      touch: false,
     },
   }
 );
@@ -51,6 +61,7 @@ export function Button({
   className,
   variant,
   size,
+  touch,
   asChild = false,
   ...props
 }: ButtonProps) {
@@ -58,7 +69,7 @@ export function Button({
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, touch, className }))}
       {...props}
     />
   );

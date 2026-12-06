@@ -621,6 +621,7 @@ export function TenantFormDialog({
                   type="button"
                   variant="ghost"
                   size="xs"
+                  touch
                   onClick={() => setRemoveExistingIdScan(false)}
                   disabled={isPending}
                 >
@@ -643,6 +644,7 @@ export function TenantFormDialog({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  touch
                   onClick={() => setSelectedIdFile(null)}
                   disabled={isPending}
                   aria-label="Clear selected ID scan"

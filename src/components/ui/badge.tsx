@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border transition-colors',
+  'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border align-middle leading-4 transition-colors [&_svg]:size-3 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -18,8 +18,8 @@ const badgeVariants = cva(
         destructive: 'border-destructive bg-destructive text-destructive-foreground',
       },
       size: {
-        default: 'px-2.5 py-0.5 text-xs',
-        xs: 'px-1.5 py-0 text-xs',
+        default: 'px-2.5 py-[3px] text-xs',
+        xs: 'px-2 py-px text-xs',
       },
       font: {
         sans: '',
@@ -51,6 +51,11 @@ export function Badge({ className, variant, size, font, weight, ...props }: Badg
       {...props}
     />
   );
+}
+
+/** Status dot shown before a badge label; never squashes when space is tight. */
+export function BadgeDot() {
+  return <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />;
 }
 
 export { badgeVariants };

@@ -35,7 +35,7 @@ import {
 import { formatIDR } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
 import { SketchIllustration } from '@/components/shared/sketch-illustration';
-import { Badge } from '@/components/ui/badge';
+import { Badge, BadgeDot } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -219,7 +219,7 @@ export function AddonsView() {
             return (
               <div className="flex items-center gap-2">
                 <Badge variant={active ? 'success' : 'neutral'}>
-                  <span className="size-1.5 rounded-full bg-current" />
+                  <BadgeDot />
                   {active ? 'Active' : 'Inactive'}
                 </Badge>
                 {canManageAddons ? (

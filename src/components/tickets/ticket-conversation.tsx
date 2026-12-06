@@ -363,6 +363,7 @@ export function TicketConversation({
                 type="button"
                 variant="ghost"
                 size="icon"
+                touch
                 onClick={clearSelectedFile}
                 disabled={isBusy}
                 aria-label="Remove attachment"

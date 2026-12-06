@@ -475,6 +475,7 @@ export function TenantPortalView() {
                         type="button"
                         variant="ghost"
                         size="icon"
+                        touch
                         onClick={clearSelectedFile}
                         disabled={isSubmitting}
                         aria-label="Remove attachment"

@@ -176,6 +176,7 @@ export function AvatarUploadField({
               type="button"
               variant="outline-destructive"
               size="sm"
+              touch
               onClick={handleRemove}
               disabled={busy}
             >

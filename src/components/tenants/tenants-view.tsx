@@ -32,7 +32,7 @@ import {
 } from '@/lib/types';
 import { formatDate, ROOM_TYPE_LABELS, TENANT_STATUS_LABELS } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { Badge, BadgeDot } from '@/components/ui/badge';
 import { Callout } from '@/components/ui/callout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -242,7 +242,7 @@ export function TenantsView() {
             const status = info.getValue();
             return (
               <Badge variant={status === 'active' ? 'success' : 'neutral'}>
-                <span className="size-1.5 rounded-full bg-current" />
+                <BadgeDot />
                 {TENANT_STATUS_LABELS[status]}
               </Badge>
             );
