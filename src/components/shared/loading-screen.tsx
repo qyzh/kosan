@@ -16,12 +16,12 @@ export function LoadingScreen({ label = 'Loading...', className }: LoadingScreen
         className
       )}
     >
-      <div className="kos-brand-pulse flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+      <div className="kos-brand-pulse flex size-12 items-center justify-center rounded-xl border border-primary bg-primary text-primary-foreground kos-paper-shadow">
         <Building2 className="size-6" />
       </div>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <div className="h-1 w-32 overflow-hidden rounded-full bg-muted">
-        <div className="kos-loading-bar h-full rounded-full bg-brand" />
+      <div className="h-1.5 w-32 overflow-hidden rounded-full border border-border bg-card">
+        <div className="kos-loading-bar h-full rounded-full bg-primary" />
       </div>
     </div>
   );

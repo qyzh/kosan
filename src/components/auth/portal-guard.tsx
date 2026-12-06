@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
+import { CalloutIcon } from '@/components/ui/callout';
 import {
   Card,
   CardContent,
@@ -52,9 +53,9 @@ export function PortalGuard({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <Card tone="warning" className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+            <CalloutIcon variant="warning">
               <AlertTriangle className="size-5" />
-            </div>
+            </CalloutIcon>
             <CardTitle>Appwrite Client Not Configured</CardTitle>
             <CardDescription>
               Set <code className="font-mono text-xs">NEXT_PUBLIC_APPWRITE_ENDPOINT</code> and{' '}
@@ -79,11 +80,11 @@ export function PortalGuard({ children }: { children: React.ReactNode }) {
   if (status === 'error') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
+        <Card tone="destructive" className="w-full max-w-md">
           <CardHeader>
-            <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-warning-subtle text-warning-foreground">
+            <CalloutIcon variant="destructive">
               <AlertTriangle className="size-5" />
-            </div>
+            </CalloutIcon>
             <CardTitle>Connection Error</CardTitle>
             <CardDescription>
               {errorMessage || 'Could not verify your Appwrite session.'}

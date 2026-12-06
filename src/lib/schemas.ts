@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import {
+  ANNOUNCEMENT_AUDIENCES,
+  ANNOUNCEMENT_CATEGORIES,
+  ANNOUNCEMENT_SERVICES,
+  ANNOUNCEMENT_STATUSES,
+  MAX_ANNOUNCEMENT_BODY_LENGTH,
+  MAX_ANNOUNCEMENT_TITLE_LENGTH,
+} from './announcements';
+import {
   PAYMENT_METHODS,
   ROOM_STATUSES,
   ROOM_TYPES,
@@ -126,6 +134,58 @@ export const tenantFormSchema = z
 
 export type TenantFormValues = z.infer<typeof tenantFormSchema>;
 
+/**
+ * Resident-editable profile fields only. `.strict()` rejects lease/identity
+ * fields and link overrides instead of silently ignoring them.
+ */
+export const residentProfileUpdateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Name is required')
+      .max(100, 'Name must be at most 100 characters'),
+    phone: z
+      .string()
+      .trim()
+      .min(6, 'Phone number must be at least 6 characters')
+      .max(20, 'Phone number must be at most 20 characters'),
+    origin: z.string().trim().max(100, 'Origin must be at most 100 characters'),
+    avatarFileId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/, 'Invalid avatar file ID')
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export type ResidentProfileUpdateValues = z.infer<typeof residentProfileUpdateSchema>;
+
+export const accountAvatarUpdateSchema = z
+  .object({
+    avatarFileId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/, 'Invalid avatar file ID')
+      .nullable(),
+  })
+  .strict();
+
+export type AccountAvatarUpdateValues = z.infer<typeof accountAvatarUpdateSchema>;
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(8, 'Current password must be at least 8 characters'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters')
+      .max(72, 'New password must be at most 72 characters'),
+  })
+  .strict();
+
+export type PasswordChangeValues = z.infer<typeof passwordChangeSchema>;
+
 export const addonFormSchema = z.object({
   name: z
     .string()
@@ -185,6 +245,35 @@ export const ticketManageSchema = z.object({
 
 export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;
 
+export const ticketMessageCreateSchema = z
+  .object({
+    body: z
+      .string()
+      .trim()
+      .max(4000, 'Message must be at most 4000 characters')
+      .optional()
+      .default(''),
+    attachmentFileId: z
+      .string()
+      .trim()
+      .max(64, 'Invalid attachment reference')
+      .nullable()
+      .optional()
+      .transform((value) => (value ? value : null)),
+    isInternal: z.boolean().optional().default(false),
+  })
+  .superRefine((values, ctx) => {
+    if (!values.body && !values.attachmentFileId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['body'],
+        message: 'Write a message or attach a photo/file.',
+      });
+    }
+  });
+
+export type TicketMessageCreateValues = z.infer<typeof ticketMessageCreateSchema>;
+
 export const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const paymentCreateSchema = z.object({
@@ -229,3 +318,68 @@ export const paymentManageSchema = z.object({
 });
 
 export type PaymentManageFormValues = z.infer<typeof paymentManageSchema>;
+
+export const announcementFormSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Title is required')
+      .max(
+        MAX_ANNOUNCEMENT_TITLE_LENGTH,
+        `Title must be at most ${MAX_ANNOUNCEMENT_TITLE_LENGTH} characters`
+      ),
+    body: z
+      .string()
+      .trim()
+      .min(1, 'Message is required')
+      .max(
+        MAX_ANNOUNCEMENT_BODY_LENGTH,
+        `Message must be at most ${MAX_ANNOUNCEMENT_BODY_LENGTH} characters`
+      ),
+    category: z.enum(ANNOUNCEMENT_CATEGORIES, { error: 'Select a valid category' }),
+    service: z.union([z.literal(''), z.enum(ANNOUNCEMENT_SERVICES)]),
+    startsAt: z.string().trim(),
+    endsAt: z.string().trim(),
+    pinned: z.boolean(),
+    audience: z.enum(ANNOUNCEMENT_AUDIENCES, { error: 'Select an audience' }),
+    roomIds: z.array(z.string().trim()),
+    status: z.enum(ANNOUNCEMENT_STATUSES),
+  })
+  .superRefine((values, ctx) => {
+    if (values.startsAt && Number.isNaN(Date.parse(values.startsAt))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startsAt'],
+        message: 'Enter a valid start date and time',
+      });
+    }
+    if (values.endsAt) {
+      const endMs = Date.parse(values.endsAt);
+      if (Number.isNaN(endMs)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endsAt'],
+          message: 'Enter a valid end date and time',
+        });
+      } else {
+        const startMs = values.startsAt ? Date.parse(values.startsAt) : Date.now();
+        if (!Number.isNaN(startMs) && endMs <= startMs) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['endsAt'],
+            message: 'End date/time must be after start date/time',
+          });
+        }
+      }
+    }
+    if (values.audience === 'rooms' && values.roomIds.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roomIds'],
+        message: 'Select at least one target room',
+      });
+    }
+  });
+
+export type AnnouncementFormValues = z.infer<typeof announcementFormSchema>;

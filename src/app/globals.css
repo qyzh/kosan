@@ -2,6 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
   --color-background: var(--background);
@@ -22,6 +23,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-subtle: var(--destructive-subtle);
   --color-destructive-border: var(--destructive-border);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-neutral-foreground: var(--neutral-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-subtle: var(--brand-subtle);
@@ -50,45 +53,63 @@
 }
 
 :root {
-  --background: #f8f7f4;
-  --foreground: #1c1917;
+  --background: #ffffff;
+  --foreground: #2b2b2b;
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #2b2b2b;
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  --primary: #1c1917;
-  --primary-foreground: #fafaf9;
-  --secondary: #f2f0eb;
-  --secondary-foreground: #292524;
-  --muted: #f2f0eb;
-  --muted-foreground: #78716c;
-  --accent: #ece9e1;
-  --accent-foreground: #1c1917;
-  --destructive: #b91c1c;
-  --destructive-foreground: #fef2f2;
-  --destructive-subtle: #fef2f2;
-  --destructive-border: #fecaca;
-  --brand: #0f766e;
-  --brand-foreground: #115e59;
-  --brand-subtle: #f0fdfa;
-  --brand-border: #99f6e4;
-  --success: #059669;
-  --success-foreground: #065f46;
-  --success-subtle: #ecfdf5;
-  --success-border: #a7f3d0;
-  --warning: #d97706;
-  --warning-foreground: #92400e;
-  --warning-subtle: #fffbeb;
-  --warning-border: #fde68a;
-  --info: #0284c7;
-  --info-foreground: #075985;
-  --info-subtle: #f0f9ff;
-  --info-border: #bae6fd;
-  --overlay: rgba(12, 10, 9, 0.4);
-  --border: #e5e2dc;
-  --input: #dcd8d0;
-  --ring: #0f766e;
-  --radius: 0.625rem;
+  --popover-foreground: #2b2b2b;
+  --primary: #2b2b2b;
+  --primary-foreground: #ffffff;
+  --secondary: #c9c9c9;
+  --secondary-foreground: #2b2b2b;
+  --muted: #c9c9c9;
+  --muted-foreground: #7a7a7a;
+  --accent: #c9c9c9;
+  --accent-foreground: #2b2b2b;
+  /* Muted "ink" status accents — pencil/ink tones, not saturated app colors.
+     Per semantic: base (solid ink, usable as text on white and as a dot/icon),
+     -foreground (dark readable text on the -subtle tint), -subtle (pale tinted
+     fill), -border (inked outline), -hatch (pale hatch line over the tint).
+     destructive-foreground stays white (text on the solid brick fill);
+     destructive-ink is the dark brick text for tinted destructive surfaces. */
+  --destructive: #a3382b;
+  --destructive-foreground: #ffffff;
+  --destructive-subtle: #f8e6e2;
+  --destructive-border: #a3382b;
+  --destructive-ink: #7d241a;
+  --destructive-hatch: #ecc5be;
+  --brand: #2b2b2b;
+  --brand-foreground: #2b2b2b;
+  --brand-subtle: #ffffff;
+  --brand-border: #2b2b2b;
+  --success: #4a6b4d;
+  --success-foreground: #2a4a2e;
+  --success-subtle: #e9f0e6;
+  --success-border: #5f8363;
+  --success-hatch: #cfe0cb;
+  --warning: #8a6414;
+  --warning-foreground: #5c4108;
+  --warning-subtle: #f7eed6;
+  --warning-border: #a47a1c;
+  --warning-hatch: #ebdca8;
+  --info: #3f6384;
+  --info-foreground: #27425e;
+  --info-subtle: #e6edf4;
+  --info-border: #52779a;
+  --info-hatch: #c9d8e6;
+  --neutral-foreground: #5c5c5c;
+  /* Sonner declares its own --success-border / --info-border / --warning-border
+     on every toast, which shadows the tokens above inside it. These aliases are
+     resolved here at :root and inherited, so toast rules can still reach them. */
+  --ink-success-border: var(--success-border);
+  --ink-info-border: var(--info-border);
+  --ink-warning-border: var(--warning-border);
+  --overlay: rgba(43, 43, 43, 0.35);
+  --border: #c9c9c9;
+  --input: #c9c9c9;
+  --ring: #2b2b2b;
+  --radius: 0.375rem;
 }
 
 @layer base {
@@ -107,6 +128,170 @@
 .progress-fill {
   width: var(--progress, 0%);
   transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
+   Graphite Sketch utilities — paper & charcoal ink. Colour is
+   reserved for status semantics (see the muted ink tokens above).
+   ============================================================ */
+.kos-hatch {
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--border) 0,
+    var(--border) 1.5px,
+    transparent 1.5px,
+    transparent 6px
+  );
+}
+
+.kos-hatch-ink {
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--foreground) 0,
+    var(--foreground) 1.5px,
+    transparent 1.5px,
+    transparent 5px
+  );
+}
+
+.kos-hatch-subtle {
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(201, 201, 201, 0.45) 0,
+    rgba(201, 201, 201, 0.45) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+/* Status-tinted hatches: pale tint + pale hatch line, so dark -foreground
+   text keeps >= 4.5:1 even on the line pixels. Hatch direction is a
+   secondary cue: info mirrors warning (45deg vs -45deg). */
+.kos-hatch-warning {
+  background-color: var(--warning-subtle);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--warning-hatch) 0,
+    var(--warning-hatch) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+.kos-hatch-info {
+  background-color: var(--info-subtle);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--info-hatch) 0,
+    var(--info-hatch) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+.kos-paper-shadow {
+  box-shadow: 2px 2px 0 var(--border);
+}
+
+.kos-paper-shadow-hover:hover {
+  box-shadow: 3px 3px 0 var(--foreground);
+}
+
+.kos-sketch-img {
+  mix-blend-mode: multiply;
+  filter: grayscale(100%) contrast(1.12) brightness(1.04);
+  user-select: none;
+}
+
+/* Sonner toast overrides — paper card by default; success / info / warning /
+   error use the muted ink status tokens. The per-type icon and the dashed
+   border (info, warning) remain as non-colour cues. */
+[data-sonner-toaster] [data-sonner-toast] {
+  background-color: var(--card) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 2px 2px 0 var(--border) !important;
+  border-radius: var(--radius) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: var(--neutral-foreground) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+  background-color: var(--card) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+  background-color: var(--success-subtle) !important;
+  color: var(--success-foreground) !important;
+  border-color: var(--ink-success-border) !important;
+  box-shadow: 2px 2px 0 var(--success-hatch) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] {
+  background-color: var(--info-subtle) !important;
+  color: var(--info-foreground) !important;
+  border: 1px dashed var(--ink-info-border) !important;
+  box-shadow: 2px 2px 0 var(--info-hatch) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
+  background-color: var(--warning-subtle) !important;
+  color: var(--warning-foreground) !important;
+  border: 1px dashed var(--ink-warning-border) !important;
+  box-shadow: 2px 2px 0 var(--warning-hatch) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  background-color: var(--destructive-subtle) !important;
+  color: var(--destructive-ink) !important;
+  border-color: var(--destructive-border) !important;
+  box-shadow: 2px 2px 0 var(--destructive-hatch) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-description] {
+  color: var(--success-foreground) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-description] {
+  color: var(--info-foreground) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-description] {
+  color: var(--warning-foreground) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-description] {
+  color: var(--destructive-ink) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--success) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] {
+  color: var(--info) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--warning) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--destructive) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-close-button],
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-close-button],
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-close-button],
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-close-button] {
+  color: var(--foreground) !important;
 }
 
 /* ============================================================
@@ -209,9 +394,9 @@
 .kos-shimmer {
   background-image: linear-gradient(
     90deg,
-    var(--muted) 0%,
+    rgba(201, 201, 201, 0.35) 0%,
     var(--card) 50%,
-    var(--muted) 100%
+    rgba(201, 201, 201, 0.35) 100%
   );
   background-size: 200% 100%;
   animation: kos-shimmer 1.6s ease-in-out infinite;

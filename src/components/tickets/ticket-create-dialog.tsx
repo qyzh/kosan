@@ -6,6 +6,9 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useCreateTicket } from '@/hooks/use-tickets';
 import {
+  deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   TICKET_ATTACHMENT_ACCEPT,
   uploadTicketAttachment,
   validateTicketAttachment,
@@ -185,10 +188,15 @@ export function TicketCreateDialog({
       selectedRoom?.number ?? selectedTenant?.roomNumberSnapshot ?? null;
 
     let attachmentFileId: string | null = null;
+    let optimizationSummary: string | null = null;
     if (selectedFile) {
       setUploading(true);
       try {
-        const uploaded = await uploadTicketAttachment(selectedFile, reporterUserId);
+        const uploaded = await uploadTicketAttachment(selectedFile, reporterUserId, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         attachmentFileId = uploaded.$id;
       } catch (error) {
         setUploading(false);
@@ -215,9 +223,14 @@ export function TicketCreateDialog({
         priority: parsed.data.priority,
         attachmentFileId,
       });
-      toast.success('Ticket created.');
+      toast.success(
+        optimizationSummary ? `Ticket created (${optimizationSummary}).` : 'Ticket created.'
+      );
       onOpenChange(false);
     } catch (error) {
+      if (attachmentFileId) {
+        void deleteKosFile(attachmentFileId).catch(() => undefined);
+      }
       setSubmitError(
         parseAppError(error, {
           context: 'ticket',
@@ -395,6 +408,7 @@ export function TicketCreateDialog({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  touch
                   onClick={() => setSelectedFile(null)}
                   disabled={isPending}
                   aria-label="Clear selected file"
@@ -406,12 +420,12 @@ export function TicketCreateDialog({
             {selectedFile ? (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Paperclip className="size-3" />
-                {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+                {selectedFile.name} ({formatByteSize(selectedFile.size)})
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
                 JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
-                <code className="font-mono">kos-files</code>.
+                <code className="font-mono">kos-files</code>. Photos are auto-optimized to HD.
               </p>
             )}
             {errors.attachment ? (

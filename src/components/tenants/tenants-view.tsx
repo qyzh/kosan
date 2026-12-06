@@ -32,7 +32,8 @@ import {
 } from '@/lib/types';
 import { formatDate, ROOM_TYPE_LABELS, TENANT_STATUS_LABELS } from '@/lib/format';
 import { getAppwriteErrorMessage } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { Badge, BadgeDot } from '@/components/ui/badge';
+import { Callout } from '@/components/ui/callout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -60,6 +61,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PrivateFilePreview } from '@/components/shared/private-file-preview';
+import { AccountAvatar } from '@/components/shared/account-avatar';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { TenantFormDialog } from './tenant-form-dialog';
 import { DeleteTenantDialog } from './delete-tenant-dialog';
 
@@ -131,21 +134,30 @@ export function TenantsView() {
             const row = info.row.original;
             const userHandle = row.userId ? handlesByAuthUserId.get(row.userId) : undefined;
             return (
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-medium text-foreground">{row.name}</span>
-                  {row.userId ? (
-                    <Badge variant="brand" size="xs" font="mono">
-                      Portal linked
-                    </Badge>
-                  ) : null}
-                  {userHandle?.loginId ? (
-                    <Badge variant="neutral" size="xs" font="mono">
-                      {userHandle.loginId}
-                    </Badge>
-                  ) : null}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <AccountAvatar
+                  avatarFileId={row.avatarFileId ?? userHandle?.avatarFileId ?? null}
+                  name={row.name}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium text-foreground">{row.name}</span>
+                    {row.userId ? (
+                      <Badge variant="brand" size="xs" font="mono">
+                        Portal linked
+                      </Badge>
+                    ) : null}
+                    {userHandle?.loginId ? (
+                      <Badge variant="neutral" size="xs" font="mono">
+                        {userHandle.loginId}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {row.origin || 'Origin not set'}
+                  </div>
                 </div>
-                <div className="text-xs text-muted-foreground">{row.origin || 'Origin not set'}</div>
               </div>
             );
           },
@@ -162,7 +174,7 @@ export function TenantsView() {
               }
               return (
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex min-w-9 justify-center rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+                  <span className="inline-flex min-w-9 justify-center rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
                     {roomInfo.number}
                   </span>
                   {roomInfo.type ? (
@@ -191,7 +203,7 @@ export function TenantsView() {
                     <button
                       type="button"
                       onClick={() => setPreviewingIdTenant(row)}
-                      className="inline-flex items-center gap-1 rounded border border-brand-border bg-brand-subtle px-1.5 py-0.5 text-xs font-medium text-brand-foreground transition-all duration-150 hover:bg-brand-border/40 active:scale-95 hover:brightness-95 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded border border-foreground bg-card px-1.5 py-0.5 text-xs font-medium text-foreground transition-all duration-150 hover:bg-primary hover:text-primary-foreground active:scale-95 cursor-pointer"
                     >
                       <FileCheck2 className="size-2.5" />
                       ID Scan
@@ -230,13 +242,7 @@ export function TenantsView() {
             const status = info.getValue();
             return (
               <Badge variant={status === 'active' ? 'success' : 'neutral'}>
-                <span
-                  className={
-                    status === 'active'
-                      ? 'size-1.5 rounded-full bg-success'
-                      : 'size-1.5 rounded-full bg-muted-foreground'
-                  }
-                />
+                <BadgeDot />
                 {TENANT_STATUS_LABELS[status]}
               </Badge>
             );
@@ -298,7 +304,7 @@ export function TenantsView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Tenants</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">Tenants</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Track resident profiles, room assignments, move-in dates, and monthly billing due days.
           </p>
@@ -335,28 +341,28 @@ export function TenantsView() {
 
       {/* Compact summary strip */}
       <div className="kos-item-enter grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Total records</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{tenants.length}</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            {tenants.length}
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Active tenants</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-success">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
             {activeCount}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3 kos-paper-shadow">
           <div className="text-xs text-muted-foreground">Moved out</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-secondary-foreground">
+          <div className="mt-1 text-xl font-semibold tabular-nums text-muted-foreground">
             {movedOutCount}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
-          <div className="text-xs text-muted-foreground">Active without room</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-warning">
-            {unassignedCount}
-          </div>
-        </div>
+        <Callout variant="warning" size="tile" raised>
+          <div className="text-xs">Active without room</div>
+          <div className="mt-1 text-xl font-semibold tabular-nums">{unassignedCount}</div>
+        </Callout>
       </div>
 
       {/* Filters + Table */}
@@ -407,11 +413,13 @@ export function TenantsView() {
               </Button>
             </div>
           ) : table.getRowModel().rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Users className="size-5" />
-              </div>
-              <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <SketchIllustration
+                name="empty-rooms"
+                alt="Graphite sketch of folded linens, teacup, and room key"
+                size="md"
+              />
+              <p className="font-serif text-lg font-medium text-foreground">
                 {tenants.length === 0 ? 'No tenants yet' : 'No matching tenants'}
               </p>
               <p className="max-w-sm text-xs text-muted-foreground">

@@ -3,23 +3,24 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border transition-colors',
+  'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border align-middle leading-4 transition-colors [&_svg]:size-3 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground',
+        default: 'border-primary bg-primary text-primary-foreground',
+        secondary: 'border-border bg-card text-muted-foreground',
         outline: 'border-border bg-card text-foreground',
-        brand: 'border-brand-border bg-brand-subtle text-brand-foreground',
+        brand: 'border-foreground bg-card text-foreground',
         success: 'border-success-border bg-success-subtle text-success-foreground',
-        warning: 'border-warning-border bg-warning-subtle text-warning-foreground',
-        info: 'border-info-border bg-info-subtle text-info-foreground',
-        neutral: 'border-border bg-muted text-secondary-foreground',
-        destructive: 'border-destructive-border bg-destructive-subtle text-destructive',
+        warning: 'border-dashed border-warning-border kos-hatch-warning text-warning-foreground',
+        info: 'border-dashed border-info-border kos-hatch-info text-info-foreground',
+        neutral: 'border-border bg-card text-neutral-foreground',
+        destructive: 'border-destructive bg-destructive text-destructive-foreground',
+        'destructive-soft': 'border-destructive-border bg-destructive-subtle text-destructive-ink',
       },
       size: {
-        default: 'px-2.5 py-0.5 text-xs',
-        xs: 'px-1.5 py-0 text-xs',
+        default: 'px-2.5 py-[3px] text-xs',
+        xs: 'px-2 py-px text-xs',
       },
       font: {
         sans: '',
@@ -51,6 +52,11 @@ export function Badge({ className, variant, size, font, weight, ...props }: Badg
       {...props}
     />
   );
+}
+
+/** Status dot shown before a badge label; never squashes when space is tight. */
+export function BadgeDot() {
+  return <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />;
 }
 
 export { badgeVariants };

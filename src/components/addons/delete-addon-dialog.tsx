@@ -7,6 +7,7 @@ import { useDeleteAddon } from '@/hooks/use-addons';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import type { AddonRow } from '@/lib/types';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
+import { Callout } from '@/components/ui/callout';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,14 +73,11 @@ export function DeleteAddonDialog({
         </AlertDialogHeader>
 
         {isAssigned ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning-foreground"
-          >
+          <Callout variant="warning" role="alert">
             Currently assigned to {assignedRoomNumbers.length} room
             {assignedRoomNumbers.length === 1 ? '' : 's'} ({assignedRoomNumbers.join(', ')}).
             Remove this add-on from those rooms on the Rooms page first, or deactivate it instead.
-          </div>
+          </Callout>
         ) : null}
 
         <FormErrorAlert error={errorMsg} />

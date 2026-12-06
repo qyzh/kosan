@@ -1,5 +1,26 @@
 import type { Models } from 'appwrite';
 
+export const ANNOUNCEMENT_CATEGORIES = ['general', 'info', 'maintenance', 'urgent'] as const;
+export type AnnouncementCategory = (typeof ANNOUNCEMENT_CATEGORIES)[number];
+
+export const ANNOUNCEMENT_SERVICES = ['wifi', 'water', 'electricity', 'building'] as const;
+export type AnnouncementService = (typeof ANNOUNCEMENT_SERVICES)[number];
+
+export const ANNOUNCEMENT_AUDIENCES = ['all', 'rooms'] as const;
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
+
+export const ANNOUNCEMENT_STATUSES = ['draft', 'published', 'archived'] as const;
+export type AnnouncementStatus = (typeof ANNOUNCEMENT_STATUSES)[number];
+
+export const ANNOUNCEMENT_DERIVED_STATES = [
+  'live',
+  'scheduled',
+  'draft',
+  'expired',
+  'archived',
+] as const;
+export type AnnouncementDerivedState = (typeof ANNOUNCEMENT_DERIVED_STATES)[number];
+
 export const ROOM_TYPES = ['studio', '1br', '2br'] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
@@ -17,6 +38,9 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+export const TICKET_SENDER_ROLES = ['admin', 'staff', 'tenant'] as const;
+export type TicketSenderRole = (typeof TICKET_SENDER_ROLES)[number];
 
 export const PAYMENT_METHODS = ['transfer', 'cash', 'other'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -63,6 +87,8 @@ export interface TenantRow extends Models.Row {
   room?: RoomRelationshipValue;
   userId?: string | null;
   roomNumberSnapshot?: string | null;
+  /** Optional mirror of `user_handles.avatarFileId` when a deployment has it. */
+  avatarFileId?: string | null;
 }
 
 export interface TenantMutationInput {
@@ -128,6 +154,20 @@ export interface TicketRow extends Models.Row {
   attachmentFileId?: string | null;
   adminNotes?: string | null;
   resolvedAt?: string | null;
+  /** Optional until `npm run setup` adds the chat summary columns. */
+  lastMessageAt?: string | null;
+  /** Optional until `npm run setup` adds the chat summary columns. */
+  lastResponderRole?: TicketSenderRole | null;
+}
+
+export interface TicketMessageRow extends Models.Row {
+  ticketId: string;
+  senderUserId: string;
+  senderRole: TicketSenderRole;
+  senderName: string;
+  body?: string | null;
+  attachmentFileId?: string | null;
+  isInternal?: boolean | null;
 }
 
 export interface TicketCreateInput {
@@ -194,6 +234,41 @@ export interface UserHandleRow extends Models.Row {
   authUserId: string;
   loginId: string;
   customByAdmin?: boolean | null;
+  /** Canonical per-Auth-user avatar pointer; may be absent until setup is re-run. */
+  avatarFileId?: string | null;
+}
+
+export interface AnnouncementRow extends Models.Row {
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  service?: AnnouncementService | null;
+  startsAt: string;
+  endsAt?: string | null;
+  pinned?: boolean | null;
+  audience: AnnouncementAudience;
+  roomIds?: string[] | null;
+  status: AnnouncementStatus;
+  createdBy: string;
+  createdByName: string;
+  /**
+   * Optional author role label enriched by the portal feed endpoint (`Admin` / `Staff`)
+   * so residents see "Posted by <name> (Admin/Staff)".
+   */
+  createdByRole?: 'admin' | 'staff';
+}
+
+export interface AnnouncementMutationInput {
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  service: AnnouncementService | null;
+  startsAt: string;
+  endsAt: string | null;
+  pinned: boolean;
+  audience: AnnouncementAudience;
+  roomIds: string[];
+  status: AnnouncementStatus;
 }
 
 function extractRelationshipId<T extends Models.Row>(
@@ -274,4 +349,19 @@ export function extractRoomLabel(
   }
 
   return null;
+}
+
+/**
+ * A ticket is waiting on admin/staff when the resident spoke last and the
+ * ticket is still active. Summary columns may be absent before setup is re-run.
+ */
+export function isTicketWaitingOnAdmin(ticket: TicketRow): boolean {
+  return (
+    (ticket.status === 'open' || ticket.status === 'in_progress') &&
+    ticket.lastResponderRole === 'tenant'
+  );
+}
+
+export function getTicketLastActivity(ticket: TicketRow): string | null {
+  return ticket.lastMessageAt ?? ticket.$updatedAt ?? ticket.$createdAt ?? null;
 }

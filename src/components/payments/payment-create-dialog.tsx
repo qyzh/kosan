@@ -26,6 +26,8 @@ import {
 import { formatIDR, PAYMENT_METHOD_LABELS, TENANT_STATUS_LABELS } from '@/lib/format';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -327,11 +329,11 @@ export function PaymentCreateDialog({
           </div>
 
           {duplicatePayment ? (
-            <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs text-warning-foreground">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+            <Callout variant="warning" layout="row">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
               <div>
                 <p className="font-medium">Duplicate period blocked</p>
-                <p className="text-warning-foreground">
+                <p>
                   {selectedContext.tenant?.name} already has a bill of{' '}
                   <span className="font-mono font-medium">
                     {formatIDR(duplicatePayment.amount)}
@@ -339,54 +341,60 @@ export function PaymentCreateDialog({
                   for <span className="font-mono">{duplicatePayment.period}</span>.
                 </p>
               </div>
-            </div>
+            </Callout>
           ) : null}
 
           {/* Pricing breakdown preview */}
           {selectedContext.room && selectedContext.pricing ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">
-                  Room {selectedContext.room.number} Rate Breakdown
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Lock className="size-3" />
-                  Saved as snapshot
-                </span>
-              </div>
-              <div className="space-y-1 text-muted-foreground">
-                <div className="flex items-center justify-between">
-                  <span>Base room rent</span>
-                  <span className="font-mono tabular-nums text-foreground">
-                    {formatIDR(selectedContext.pricing.basePrice)}
+            <Card tone="brand">
+              <CardContent className="space-y-2.5 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-dashed border-border pb-2">
+                  <span className="text-sm font-medium text-foreground">
+                    Room {selectedContext.room.number} Rate Breakdown
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-neutral-foreground">
+                    <Lock className="size-3 shrink-0" />
+                    Saved as snapshot
                   </span>
                 </div>
-                {selectedContext.pricing.activeAddons.map((item) => (
-                  <div key={item.addonId} className="flex items-center justify-between">
-                    <span>
-                      + {item.name}
-                      {item.isCustomPrice ? ' (custom)' : ''}
-                    </span>
-                    <span className="font-mono tabular-nums text-foreground">
-                      {formatIDR(item.unitPrice)}
+                <div className="space-y-1.5 text-foreground">
+                  <div className="flex items-center justify-between gap-3">
+                    <span>Base room rent</span>
+                    <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                      {formatIDR(selectedContext.pricing.basePrice)}
                     </span>
                   </div>
-                ))}
-                {selectedContext.pricing.activeAddons.length === 0 ? (
-                  <div className="text-xs italic">No active room add-ons.</div>
-                ) : null}
-                <div className="flex items-center justify-between border-t border-border pt-1.5 font-semibold text-foreground">
-                  <span>Computed monthly total</span>
-                  <span className="font-mono tabular-nums">
+                  {selectedContext.pricing.activeAddons.map((item) => (
+                    <div key={item.addonId} className="flex items-center justify-between gap-3">
+                      <span>
+                        + {item.name}
+                        {item.isCustomPrice ? (
+                          <span className="text-neutral-foreground"> (custom)</span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 font-mono font-medium tabular-nums text-foreground">
+                        {formatIDR(item.unitPrice)}
+                      </span>
+                    </div>
+                  ))}
+                  {selectedContext.pricing.activeAddons.length === 0 ? (
+                    <div className="text-xs italic text-neutral-foreground">
+                      No active room add-ons.
+                    </div>
+                  ) : null}
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-foreground pt-2.5 text-foreground">
+                  <span className="font-semibold">Computed monthly total</span>
+                  <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-foreground">
                     {formatIDR(selectedContext.pricing.totalMonthlyPrice)}
                   </span>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           ) : selectedContext.tenant ? (
-            <div className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+            <Callout variant="info" size="sm">
               This tenant has no room assigned yet. Enter the bill amount manually below.
-            </div>
+            </Callout>
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

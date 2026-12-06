@@ -3,19 +3,20 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const cardVariants = cva(
-  'rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(28,25,23,0.04)]',
+  'rounded-lg border bg-card text-card-foreground kos-paper-shadow',
   {
     variants: {
       tone: {
         default: 'border-border',
-        warning: 'border-warning-border',
-        brand: 'border-brand-border',
-        info: 'border-info-border',
+        warning: 'border-dashed border-warning-border',
+        brand: 'border-foreground',
+        info: 'border-dashed border-info-border',
+        success: 'border-success-border',
         destructive: 'border-destructive-border',
       },
       interactive: {
         false: '',
-        true: 'transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-ring/30 hover:shadow-md',
+        true: 'transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-foreground kos-paper-shadow-hover',
       },
     },
     defaultVariants: {
@@ -42,14 +43,16 @@ export function Card({ className, tone, interactive, ...props }: CardProps) {
 export function CardHeader({
   className,
   bordered = false,
+  hatch = false,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { bordered?: boolean }) {
+}: React.HTMLAttributes<HTMLDivElement> & { bordered?: boolean; hatch?: boolean }) {
   return (
     <div
       data-slot="card-header"
       className={cn(
         'flex flex-col space-y-1.5 p-5',
         bordered && 'border-b border-border',
+        hatch && 'kos-hatch-subtle',
         className
       )}
       {...props}

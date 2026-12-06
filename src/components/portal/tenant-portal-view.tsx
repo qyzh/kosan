@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowUpRight,
   Building2,
   Calendar,
-  DoorOpen,
   Loader2,
   LogOut,
   MessageSquareText,
@@ -18,8 +19,13 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { usePortalAnnouncements } from '@/hooks/use-announcements';
 import { useCreatePortalTicket, useMyTickets } from '@/hooks/use-tickets';
+import { partitionPortalAnnouncements } from '@/lib/announcements';
 import {
+  deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   TICKET_ATTACHMENT_ACCEPT,
   uploadTicketAttachment,
   validateTicketAttachment,
@@ -42,6 +48,7 @@ import {
 } from '@/lib/format';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,6 +76,10 @@ import {
 } from '@/components/tickets/ticket-badges';
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
 import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
+import { AccountAvatar } from '@/components/shared/account-avatar';
+import { PortalNoticeBoard } from '@/components/portal/portal-notice-board';
+import { PortalPinnedNoticeBar } from '@/components/portal/portal-pinned-notice-bar';
+import { ResidentProfileDialog } from '@/components/portal/resident-profile-dialog';
 
 const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
   category: 'repair',
@@ -81,9 +92,10 @@ const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
 
 export function TenantPortalView() {
   const router = useRouter();
-  const { user, tenantProfile, logout } = useAuth();
+  const { user, userHandle, tenantProfile, logout } = useAuth();
   const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
+  const portalAnnouncementsQuery = usePortalAnnouncements(Boolean(user?.$id && tenantProfile));
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [values, setValues] = React.useState<TicketCreateFormValues>(DEFAULT_FORM_VALUES);
@@ -105,6 +117,18 @@ export function TenantPortalView() {
   const roomInfo = tenantProfile ? extractRoomLabel(tenantProfile.room) : null;
   const roomNumber = roomInfo?.number ?? tenantProfile?.roomNumberSnapshot ?? null;
   const roomId = tenantProfile ? extractRoomId(tenantProfile.room) : null;
+
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const { pinnedBar, noticeBoard } = React.useMemo(
+    () =>
+      partitionPortalAnnouncements(portalAnnouncementsQuery.data ?? [], roomId, nowMs),
+    [portalAnnouncementsQuery.data, roomId, nowMs]
+  );
 
   const isSubmitting = uploading || createPortalTicket.isPending;
 
@@ -182,10 +206,15 @@ export function TenantPortalView() {
     setErrors({});
 
     let attachmentFileId: string | null = null;
+    let optimizationSummary: string | null = null;
     if (selectedFile) {
       setUploading(true);
       try {
-        const uploaded = await uploadTicketAttachment(selectedFile, user.$id);
+        const uploaded = await uploadTicketAttachment(selectedFile, user.$id, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         attachmentFileId = uploaded.$id;
       } catch (error) {
         setUploading(false);
@@ -208,10 +237,17 @@ export function TenantPortalView() {
         priority: parsed.data.priority,
         attachmentFileId,
       });
-      toast.success('Ticket submitted! Our team will review it shortly.');
+      toast.success(
+        optimizationSummary
+          ? `Ticket submitted (${optimizationSummary}).`
+          : 'Ticket submitted! Our team will review it shortly.'
+      );
       setValues(DEFAULT_FORM_VALUES);
       clearSelectedFile();
     } catch (error) {
+      if (attachmentFileId) {
+        void deleteKosFile(attachmentFileId).catch(() => undefined);
+      }
       setSubmitError(
         parseAppError(error, {
           context: 'ticket',
@@ -230,22 +266,29 @@ export function TenantPortalView() {
               <Building2 className="size-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold tracking-tight text-foreground">
+              <span className="font-serif text-base font-medium tracking-tight text-foreground">
                 Kosan Desk
               </span>
-              <span className="ml-2 hidden rounded-full bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-foreground sm:inline-block">
+              <span className="ml-2 hidden rounded-full border border-foreground bg-card px-2 py-0.5 text-xs font-medium text-foreground sm:inline-block">
                 Resident Portal
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
+            <AccountAvatar
+              avatarFileId={userHandle?.avatarFileId}
+              name={tenantProfile?.name ?? user?.name}
+              email={user?.email}
+              size="sm"
+            />
             <div className="hidden text-right sm:block">
               <div className="text-xs font-medium text-foreground">
                 {tenantProfile?.name || user?.name}
               </div>
               <div className="font-mono text-xs text-muted-foreground">{user?.email}</div>
             </div>
+            <ResidentProfileDialog>Account</ResidentProfileDialog>
             <Button
               variant="outline"
               size="sm"
@@ -259,30 +302,45 @@ export function TenantPortalView() {
         </div>
       </header>
 
+      <PortalPinnedNoticeBar items={pinnedBar} nowMs={nowMs} />
+
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        <PortalNoticeBoard items={noticeBoard} nowMs={nowMs} />
+
         {/* Room Summary */}
         <Card interactive>
-          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/50 text-brand-foreground">
-                <DoorOpen className="size-5" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg font-semibold tracking-tight text-foreground">
-                    {roomNumber ? `Room ${roomNumber}` : 'Room Unassigned'}
-                  </h1>
-                  {tenantProfile ? (
-                    <Badge variant={tenantProfile.status === 'active' ? 'success' : 'neutral'}>
-                      {TENANT_STATUS_LABELS[tenantProfile.status]}
-                    </Badge>
-                  ) : null}
+          <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <SketchIllustration
+                name="doorway-key"
+                alt="Graphite sketch of a room doorway and keys"
+                size="sm"
+                className="shrink-0 p-0"
+              />
+              <div className="flex items-start gap-3.5">
+                <AccountAvatar
+                  avatarFileId={userHandle?.avatarFileId}
+                  name={tenantProfile?.name ?? user?.name}
+                  email={user?.email}
+                  size="lg"
+                />
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
+                      {roomNumber ? `Room ${roomNumber}` : 'Room Unassigned'}
+                    </h1>
+                    {tenantProfile ? (
+                      <Badge variant={tenantProfile.status === 'active' ? 'success' : 'neutral'}>
+                        {TENANT_STATUS_LABELS[tenantProfile.status]}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Welcome back,{' '}
+                    <span className="font-medium text-foreground">{tenantProfile?.name}</span>.
+                    Submit maintenance issues, replacement requests, or key requests below.
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Welcome back,{' '}
-                  <span className="font-medium text-foreground">{tenantProfile?.name}</span>.
-                  Submit maintenance issues, replacement requests, or key requests below.
-                </p>
               </div>
             </div>
 
@@ -310,9 +368,9 @@ export function TenantPortalView() {
           {/* New Ticket Form */}
           <Card className="lg:col-span-2 h-fit">
             <CardHeader>
-              <CardTitle className="text-base">
+              <CardTitle className="font-serif text-lg font-medium">
                 <span className="flex items-center gap-2">
-                  <Plus className="size-4 text-brand" />
+                  <Plus className="size-4 text-foreground" />
                   New Ticket
                 </span>
               </CardTitle>
@@ -438,6 +496,7 @@ export function TenantPortalView() {
                         type="button"
                         variant="ghost"
                         size="icon"
+                        touch
                         onClick={clearSelectedFile}
                         disabled={isSubmitting}
                         aria-label="Remove attachment"
@@ -449,11 +508,12 @@ export function TenantPortalView() {
                   {selectedFile ? (
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Paperclip className="size-3" />
-                      {selectedFile.name} ({Math.round(selectedFile.size / 1024)} KB)
+                      {selectedFile.name} ({formatByteSize(selectedFile.size)})
                     </p>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Only you and kos admins can view it.
+                      JPG, PNG, WEBP, GIF, or PDF (max 5 MB). Photos are auto-optimized to HD; only
+                      you and kos admins can view it.
                     </p>
                   )}
                   {errors.attachment ? (
@@ -479,7 +539,7 @@ export function TenantPortalView() {
           <Card className="lg:col-span-3">
             <CardHeader bordered className="flex flex-col gap-3 space-y-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle className="text-base">My Tickets</CardTitle>
+                <CardTitle className="font-serif text-lg font-medium">My Tickets</CardTitle>
                 <CardDescription>
                   Track live status updates and admin notes for your requests.
                 </CardDescription>
@@ -528,11 +588,13 @@ export function TenantPortalView() {
                   </Button>
                 </div>
               ) : filteredTickets.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                    <Wrench className="size-5" />
-                  </div>
-                  <p className="text-sm font-medium text-foreground">
+                <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+                  <SketchIllustration
+                    name="empty-tickets"
+                    alt="Graphite sketch of an open notebook, pencil, and wrench"
+                    size="md"
+                  />
+                  <p className="font-serif text-lg font-medium text-foreground">
                     {tickets.length === 0 ? 'No tickets submitted yet' : 'No matching tickets'}
                   </p>
                   <p className="max-w-xs text-xs text-muted-foreground">
@@ -551,7 +613,12 @@ export function TenantPortalView() {
                       <CardContent className="space-y-3 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="space-y-1">
-                          <h3 className="text-sm font-semibold text-foreground">{ticket.title}</h3>
+                          <Link
+                            href={`/portal/tickets/${ticket.$id}`}
+                            className="text-sm font-semibold text-foreground hover:underline"
+                          >
+                            {ticket.title}
+                          </Link>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <TicketCategoryBadge category={ticket.category} />
                             <TicketPriorityBadge priority={ticket.priority} />
@@ -572,24 +639,34 @@ export function TenantPortalView() {
                       ) : null}
 
                       {ticket.adminNotes || ticket.resolvedAt ? (
-                        <div className="rounded-md border border-brand-border bg-brand-subtle/60 px-3 py-2.5 text-xs space-y-1">
-                          <div className="flex items-center gap-1.5 font-medium text-brand-foreground">
+                        <div className="rounded-lg border border-dashed border-foreground kos-hatch-subtle px-3 py-2.5 text-xs space-y-1 text-foreground">
+                          <div className="flex items-center gap-1.5 font-medium text-foreground">
                             <MessageSquareText className="size-3.5" />
                             Admin Response
                           </div>
                           {ticket.adminNotes ? (
-                            <p className="text-brand-foreground whitespace-pre-wrap">
+                            <p className="text-foreground whitespace-pre-wrap">
                               {ticket.adminNotes}
                             </p>
                           ) : null}
                           {ticket.resolvedAt ? (
-                            <p className="text-xs text-brand-foreground">
+                            <p className="text-xs text-muted-foreground">
                               Marked {TICKET_STATUS_LABELS[ticket.status].toLowerCase()} on{' '}
                               {formatDateTime(ticket.resolvedAt)}
                             </p>
                           ) : null}
                         </div>
                       ) : null}
+
+                      <div className="flex justify-end border-t border-border pt-3">
+                        <Button variant="ghost-brand" size="xs" asChild>
+                          <Link href={`/portal/tickets/${ticket.$id}`}>
+                            <MessageSquareText className="size-3.5" />
+                            Open conversation
+                            <ArrowUpRight className="size-3.5" />
+                          </Link>
+                        </Button>
+                      </div>
                       </CardContent>
                     </Card>
                   ))}

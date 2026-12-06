@@ -20,6 +20,8 @@ import { createResidentAuthUser, verifyResidentAuthUser } from '@/lib/api/reside
 import type { VerifiedResidentUser } from '@/lib/resident-user-validation';
 import {
   deleteKosFile,
+  formatByteSize,
+  formatOptimizationNote,
   KOS_FILE_ACCEPT,
   uploadAdminPrivateFile,
   validateKosFile,
@@ -41,6 +43,7 @@ import {
 } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import {
   Dialog,
   DialogContent,
@@ -296,11 +299,16 @@ export function TenantFormDialog({
     const existingIdScanFileId = tenant?.idScanFileId ?? null;
     let nextIdScanFileId: string | null = removeExistingIdScan ? null : existingIdScanFileId;
     let uploadedNewFileId: string | null = null;
+    let optimizationSummary: string | null = null;
 
     if (selectedIdFile) {
       setUploadingFile(true);
       try {
-        const uploaded = await uploadAdminPrivateFile(selectedIdFile);
+        const uploaded = await uploadAdminPrivateFile(selectedIdFile, {
+          onOptimized: (result) => {
+            optimizationSummary = formatOptimizationNote(result);
+          },
+        });
         uploadedNewFileId = uploaded.$id;
         nextIdScanFileId = uploaded.$id;
       } catch (error) {
@@ -336,10 +344,18 @@ export function TenantFormDialog({
     try {
       if (tenant) {
         await updateTenant.mutateAsync({ rowId: tenant.$id, input: payload });
-        toast.success(`Tenant ${payload.name} updated.`);
+        toast.success(
+          optimizationSummary
+            ? `Tenant ${payload.name} updated (${optimizationSummary}).`
+            : `Tenant ${payload.name} updated.`
+        );
       } else {
         await createTenant.mutateAsync(payload);
-        toast.success(`Tenant ${payload.name} added.`);
+        toast.success(
+          optimizationSummary
+            ? `Tenant ${payload.name} added (${optimizationSummary}).`
+            : `Tenant ${payload.name} added.`
+        );
       }
 
       if (existingIdScanFileId && existingIdScanFileId !== nextIdScanFileId) {
@@ -581,7 +597,7 @@ export function TenantFormDialog({
           <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="tenant-id-scan">ID Scan (KTP / Passport)</Label>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-foreground">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
                 <ShieldCheck className="size-3" />
                 kos-admin &amp; kos-staff
               </span>
@@ -599,18 +615,19 @@ export function TenantFormDialog({
             ) : null}
 
             {removeExistingIdScan && !selectedIdFile ? (
-              <div className="flex items-center justify-between rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-foreground">
+              <Callout variant="warning" size="sm" layout="split">
                 <span>Current ID scan will be removed when you save.</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="xs"
+                  touch
                   onClick={() => setRemoveExistingIdScan(false)}
                   disabled={isPending}
                 >
                   Undo
                 </Button>
-              </div>
+              </Callout>
             ) : null}
 
             <div className="flex items-center gap-2">
@@ -627,6 +644,7 @@ export function TenantFormDialog({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  touch
                   onClick={() => setSelectedIdFile(null)}
                   disabled={isPending}
                   aria-label="Clear selected ID scan"
@@ -637,14 +655,15 @@ export function TenantFormDialog({
             </div>
 
             {selectedIdFile ? (
-              <p className="flex items-center gap-1.5 text-xs text-brand-foreground">
+              <p className="flex items-center gap-1.5 text-xs text-foreground">
                 <Paperclip className="size-3" />
-                Ready to upload: {selectedIdFile.name} ({Math.round(selectedIdFile.size / 1024)} KB)
+                Ready to upload: {selectedIdFile.name} ({formatByteSize(selectedIdFile.size)})
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
                 JPG, PNG, WEBP, GIF, or PDF up to 5 MB in private bucket{' '}
-                <code className="font-mono">kos-files</code> (never public).
+                <code className="font-mono">kos-files</code> (never public). Photos are
+                auto-optimized to HD.
               </p>
             )}
             {idScanError ? <p className="text-xs text-destructive">{idScanError}</p> : null}
@@ -698,7 +717,7 @@ export function TenantFormDialog({
             {verifyError ? <p className="text-xs text-destructive">{verifyError}</p> : null}
 
             {verifiedUser ? (
-              <div className="kos-item-enter mt-2 space-y-2 rounded-md border border-brand-border bg-brand-subtle p-3 text-xs text-brand-foreground">
+              <Callout variant="success" size="lg" layout="stack" enter className="mt-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span className="font-medium">{verifiedUser.name || verifiedUser.email}</span>
@@ -712,7 +731,7 @@ export function TenantFormDialog({
                   <div className="font-mono">User ID: {verifiedUser.loginId}</div>
                 ) : null}
                 {verifiedUser.isAdmin || verifiedUser.isStaff ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-warning-foreground">
+                  <Callout variant="warning" size="sm" layout="row">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       This account belongs to{' '}
@@ -722,19 +741,19 @@ export function TenantFormDialog({
                       and will open the operations dashboard instead of{' '}
                       <code className="font-mono">/portal</code>.
                     </span>
-                  </div>
+                  </Callout>
                 ) : null}
                 {verifiedUser.linkedTenant && verifiedUser.linkedTenant.id !== tenant?.$id ? (
-                  <div className="flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-warning-foreground">
+                  <Callout variant="warning" size="sm" layout="row">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       Already linked to resident{' '}
                       <span className="font-medium">{verifiedUser.linkedTenant.name}</span>.
                     </span>
-                  </div>
+                  </Callout>
                 ) : null}
                 {createdCredentials ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
                     <span>
                       Click {isEditing ? 'Save changes' : 'Create tenant'} below to finish
                       linking this account.
@@ -750,7 +769,7 @@ export function TenantFormDialog({
                     </Button>
                   </div>
                 ) : null}
-              </div>
+              </Callout>
             ) : null}
 
             {createOpen ? (

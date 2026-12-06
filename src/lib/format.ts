@@ -1,4 +1,8 @@
 import type {
+  AnnouncementCategory,
+  AnnouncementDerivedState,
+  AnnouncementService,
+  AnnouncementStatus,
   PaymentDerivedStatus,
   PaymentMethod,
   RoomStatus,
@@ -53,6 +57,22 @@ export function formatDateTime(isoValue: string | null | undefined): string {
   return dateTimeFormatter.format(parsed);
 }
 
+export function formatRelativeAge(isoValue: string | null | undefined, now = Date.now()): string {
+  if (!isoValue) return '—';
+  const parsed = new Date(isoValue);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  const minutes = Math.max(0, Math.floor((now - parsed.getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  return `${Math.floor(months / 12)}y ago`;
+}
+
 export const ROOM_TYPE_LABELS: Record<RoomType, string> = {
   studio: 'Studio',
   '1br': '1 Bedroom',
@@ -101,6 +121,74 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentDerivedStatus, string> = {
   unpaid: 'Unpaid',
   overdue: 'Overdue',
 };
+
+export const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> = {
+  general: 'General',
+  info: 'Info',
+  maintenance: 'Maintenance',
+  urgent: 'Urgent',
+};
+
+export const ANNOUNCEMENT_SERVICE_LABELS: Record<AnnouncementService, string> = {
+  wifi: 'Wi-Fi',
+  water: 'Water',
+  electricity: 'Electricity',
+  building: 'Building',
+};
+
+export const ANNOUNCEMENT_STATUS_LABELS: Record<AnnouncementStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+  archived: 'Archived',
+};
+
+export const ANNOUNCEMENT_DERIVED_STATE_LABELS: Record<AnnouncementDerivedState, string> = {
+  live: 'Live',
+  scheduled: 'Scheduled',
+  draft: 'Draft',
+  expired: 'Expired',
+  archived: 'Archived',
+};
+
+const shortTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const shortDayMonthTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatAnnouncementWindow(
+  startsAt: string | null | undefined,
+  endsAt: string | null | undefined
+): string {
+  const start = startsAt ? new Date(startsAt) : null;
+  const end = endsAt ? new Date(endsAt) : null;
+  const validStart = start && !Number.isNaN(start.getTime()) ? start : null;
+  const validEnd = end && !Number.isNaN(end.getTime()) ? end : null;
+
+  if (validStart && validEnd) {
+    const sameDay =
+      validStart.getFullYear() === validEnd.getFullYear() &&
+      validStart.getMonth() === validEnd.getMonth() &&
+      validStart.getDate() === validEnd.getDate();
+    if (sameDay) {
+      return `${shortDayMonthTimeFormatter.format(validStart)}–${shortTimeFormatter.format(validEnd)}`;
+    }
+    return `${shortDayMonthTimeFormatter.format(validStart)} → ${shortDayMonthTimeFormatter.format(validEnd)}`;
+  }
+  if (validEnd) {
+    return `Until ${shortDayMonthTimeFormatter.format(validEnd)}`;
+  }
+  if (validStart) {
+    return `From ${shortDayMonthTimeFormatter.format(validStart)}`;
+  }
+  return 'Active now';
+}
 
 const periodFormatter = new Intl.DateTimeFormat('en-GB', {
   month: 'short',

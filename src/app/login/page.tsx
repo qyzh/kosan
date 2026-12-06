@@ -9,7 +9,9 @@ import { APPWRITE_CONFIG } from '@/lib/appwrite';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { loginSchema } from '@/lib/schemas';
 import { FormErrorAlert } from '@/components/shared/form-error-alert';
+import { SketchIllustration } from '@/components/shared/sketch-illustration';
 import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/ui/callout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -87,10 +89,17 @@ export default function LoginPage() {
     <div className="kos-page-enter flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Building2 className="size-5" />
+          <SketchIllustration
+            name="doorway-key"
+            alt="Graphite sketch of a boarding-house doorway with potted fern and room keys"
+            size="lg"
+          />
+          <div className="mb-2 mt-1 flex size-9 items-center justify-center rounded-lg border border-foreground bg-card text-foreground">
+            <Building2 className="size-4" />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">Kosan Desk</h1>
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground">
+            Kosan Desk
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Sign in with your Email or User ID (<span className="font-mono">handle#123</span>)
           </p>
@@ -98,7 +107,7 @@ export default function LoginPage() {
 
         <Card>
           <CardHeader className="pb-4">
-            <CardTitle className="text-base">Sign In</CardTitle>
+            <CardTitle className="font-serif text-xl font-medium">Sign In</CardTitle>
             <CardDescription>
               Members of <span className="font-mono text-xs text-foreground">{APPWRITE_CONFIG.adminTeamId}</span>{' '}
               open the Admin Dashboard; linked residents open the Tenant Portal.
@@ -107,11 +116,11 @@ export default function LoginPage() {
 
           <CardContent className="space-y-4">
             {status === 'misconfigured' ? (
-              <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-foreground">
+              <Callout variant="warning" size="lg">
                 Missing <code className="font-mono">NEXT_PUBLIC_APPWRITE_ENDPOINT</code> or{' '}
                 <code className="font-mono">NEXT_PUBLIC_APPWRITE_PROJECT_ID</code>. Update{' '}
                 <code className="font-mono">.env</code> and restart the server.
-              </div>
+              </Callout>
             ) : null}
 
             <FormErrorAlert error={formError} />

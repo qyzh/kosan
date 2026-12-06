@@ -19,6 +19,8 @@ test('getRoleCapabilities grants full capabilities to admin', () => {
     canRemoveStoredFiles: true,
     canCreateOrUpdateTickets: true,
     canDeleteTickets: true,
+    canPostAnnouncements: true,
+    canManageAllAnnouncements: true,
   });
 });
 
@@ -32,6 +34,7 @@ test('getRoleCapabilities scopes penjaga_kos (staff) to operational permissions'
   assert.equal(caps.canViewTenants, true);
   assert.equal(caps.canMarkPaymentsPaid, true);
   assert.equal(caps.canCreateOrUpdateTickets, true);
+  assert.equal(caps.canPostAnnouncements, true);
 
   // Admin-only mutations remain disabled for penjaga_kos
   assert.equal(caps.canManageRooms, false);
@@ -40,6 +43,7 @@ test('getRoleCapabilities scopes penjaga_kos (staff) to operational permissions'
   assert.equal(caps.canCreateOrDeletePayments, false);
   assert.equal(caps.canRemoveStoredFiles, false);
   assert.equal(caps.canDeleteTickets, false);
+  assert.equal(caps.canManageAllAnnouncements, false);
 });
 
 test('getRoleCapabilities denies dashboard and admin capabilities for tenant and null', () => {
@@ -59,6 +63,8 @@ test('getRoleCapabilities denies dashboard and admin capabilities for tenant and
     assert.equal(caps.canRemoveStoredFiles, false);
     assert.equal(caps.canCreateOrUpdateTickets, role === 'tenant');
     assert.equal(caps.canDeleteTickets, false);
+    assert.equal(caps.canPostAnnouncements, false);
+    assert.equal(caps.canManageAllAnnouncements, false);
   }
 });
 

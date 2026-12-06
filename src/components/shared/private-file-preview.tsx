@@ -38,6 +38,10 @@ export function PrivateFilePreview({
     queryKey: ['kos-files', fileId],
     queryFn: () => getKosFile(fileId),
     retry: false,
+    // Permission and missing-file errors are already explained inline below;
+    // suppress the global toast so a private attachment cannot flash
+    // "Permission denied" for a resident who can still load the ticket itself.
+    meta: { suppressGlobalError: true },
   });
 
   const viewUrl = getKosFileViewUrl(fileId);
@@ -51,15 +55,15 @@ export function PrivateFilePreview({
   }, [fileId]);
 
   return (
-    <div className="space-y-2.5 rounded-lg border border-border bg-muted/40 p-3">
+    <div className="space-y-2.5 rounded-lg border border-border bg-card p-3 text-foreground">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-xs">
           {fileQuery.isLoading ? (
             <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
           ) : isImage ? (
-            <ImageIcon className="size-3.5 shrink-0 text-brand" />
+            <ImageIcon className="size-3.5 shrink-0 text-foreground" />
           ) : (
-            <FileText className="size-3.5 shrink-0 text-brand" />
+            <FileText className="size-3.5 shrink-0 text-foreground" />
           )}
           <span className="truncate font-medium text-foreground">
             {fileMeta?.name ?? `${fallbackLabel} (${fileId})`}
@@ -72,13 +76,13 @@ export function PrivateFilePreview({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="outline" size="xs" touch asChild>
             <a href={viewUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3" />
               Open
             </a>
           </Button>
-          <Button variant="outline" size="xs" asChild>
+          <Button variant="outline" size="xs" touch asChild>
             <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
               <Download className="size-3" />
               Download
@@ -89,6 +93,7 @@ export function PrivateFilePreview({
               type="button"
               variant="outline-destructive"
               size="xs"
+              touch
               onClick={onRemove}
               disabled={removing}
             >
@@ -100,7 +105,7 @@ export function PrivateFilePreview({
       </div>
 
       {fileQuery.isError ? (
-        <p className="text-xs text-warning-foreground">
+        <p className="text-xs text-muted-foreground">
           File metadata could not be loaded from <code className="font-mono">kos-files</code> (it may
           have been removed).
         </p>
