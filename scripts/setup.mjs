@@ -54,12 +54,17 @@ const staffReadTablePermissions = () => [
   Permission.read(Role.team(STAFF_TEAM_ID)),
 ];
 
+// Tickets and ticket messages have NO table-level create for Role.users().
+// Residents create tickets and replies only through POST /api/portal/tickets and
+// POST /api/portal/tickets/[id]/messages (server API key), which resolve the
+// tenant, room and reporter from the verified session. A direct client-SDK
+// create by a resident would let them forge those fields. Staff and admin write
+// through their team permissions.
 const ticketTablePermissions = () => [
   ...tablePermissions(),
   Permission.read(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.team(STAFF_TEAM_ID)),
   Permission.update(Role.team(STAFF_TEAM_ID)),
-  Permission.create(Role.users()),
 ];
 
 const ticketMessageTablePermissions = () => [
@@ -67,7 +72,6 @@ const ticketMessageTablePermissions = () => [
   Permission.read(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.team(STAFF_TEAM_ID)),
   Permission.update(Role.team(STAFF_TEAM_ID)),
-  Permission.create(Role.users()),
 ];
 
 const userHandleTablePermissions = () => [
