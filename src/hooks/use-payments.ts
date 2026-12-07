@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/components/providers/auth-provider';
 import {
@@ -13,7 +14,8 @@ import {
   updatePayment,
   updatePaymentAsOperator,
 } from '@/lib/api/payments';
-import type { PaymentCreateInput, PaymentUpdateInput } from '@/lib/types';
+import { isBillOwnedByTenant, sortBillsNewestFirst, toBillSummary } from '@/lib/bills';
+import type { BillSummary, PaymentCreateInput, PaymentUpdateInput } from '@/lib/types';
 
 export const PAYMENTS_QUERY_KEY = ['payments'] as const;
 
@@ -43,6 +45,23 @@ export function usePayment(rowId: string | null | undefined, enabled = true) {
     enabled: Boolean(rowId) && enabled,
     retry: false,
   });
+}
+
+const NO_BILLS: BillSummary[] = [];
+
+/**
+ * Operators: one tenant's bills as picker options, from the cached
+ * `payments` list (staff and admin can read it).
+ */
+export function useTenantBills(tenantId: string | null | undefined, enabled = true) {
+  const query = usePayments(enabled);
+  const bills = React.useMemo(() => {
+    if (!tenantId || !query.data) return NO_BILLS;
+    return sortBillsNewestFirst(
+      query.data.filter((row) => isBillOwnedByTenant(row, tenantId)).map(toBillSummary)
+    );
+  }, [query.data, tenantId]);
+  return { bills, isLoading: query.isLoading, isError: query.isError };
 }
 
 /** Residents: own bills through `/api/portal/payments`. */

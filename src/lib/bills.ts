@@ -97,26 +97,53 @@ export function toTicketBillLink(bill: Pick<BillSummary, '$id' | 'period'>): Tic
  * - `none`: the ticket has no related bill
  * - `loading`: the bill is being fetched
  * - `found`: the live bill
- * - `missing`: the bill was deleted (or is no longer readable); label it from the snapshot
+ * - `missing`: the bill was deleted (or is not the resident's); label it from the snapshot
+ * - `error`: the bill could not be loaded right now
  */
 export type TicketBillCardState =
   | { kind: 'none' }
   | { kind: 'loading' }
   | { kind: 'found'; bill: BillSummary }
-  | { kind: 'missing'; label: string };
+  | { kind: 'missing'; label: string }
+  | { kind: 'error'; label: string };
 
 export function getTicketBillCardState(params: {
   paymentId: string | null | undefined;
   paymentPeriodSnapshot: string | null | undefined;
   bill: BillSummary | null | undefined;
   isLoading: boolean;
+  isError?: boolean;
 }): TicketBillCardState {
   if (!params.paymentId) return { kind: 'none' };
   if (params.bill) return { kind: 'found', bill: params.bill };
   if (params.isLoading) return { kind: 'loading' };
+  if (params.isError) {
+    const period = params.paymentPeriodSnapshot;
+    return {
+      kind: 'error',
+      label: period ? `Could not load the bill for ${period}.` : 'Could not load this bill.',
+    };
+  }
   return { kind: 'missing', label: missingBillLabel(params.paymentPeriodSnapshot) };
 }
 
 export function missingBillLabel(period: string | null | undefined): string {
   return period ? `Bill for ${period} no longer exists` : 'This bill no longer exists';
+}
+
+/**
+ * Turns a picker change into the ticket update's `bill` field:
+ * `undefined` keeps the current link, `null` clears it, a link sets or changes it.
+ * A bill that is not in `bills` (unknown or deleted) is never newly linked.
+ */
+export function resolveBillChange(
+  currentPaymentId: string | null | undefined,
+  nextPaymentId: string,
+  bills: Pick<BillSummary, '$id' | 'period'>[]
+): TicketBillLink | null | undefined {
+  const current = currentPaymentId || '';
+  if (nextPaymentId === current) return undefined;
+  if (!nextPaymentId) return null;
+  const bill = bills.find((item) => item.$id === nextPaymentId);
+  return bill ? toTicketBillLink(bill) : undefined;
 }
