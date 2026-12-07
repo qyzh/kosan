@@ -3,7 +3,13 @@
 import { ArrowUpRight, Loader2, Paperclip, ReceiptText } from 'lucide-react';
 import { getDaysOverdue, derivePaymentStatus, getTodayWibDateString } from '@/lib/payments';
 import { getTicketBillCardState, missingBillLabel } from '@/lib/bills';
-import { formatDate, formatIDR, formatPeriodLabel, PAYMENT_METHOD_LABELS } from '@/lib/format';
+import {
+  formatDate,
+  formatIDR,
+  formatPeriodLabel,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from '@/lib/format';
 import type { BillSummary } from '@/lib/types';
 import { PaymentStatusBadge } from '@/components/payments/payment-status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +71,8 @@ export function BillPicker({
   fieldError,
 }: BillPickerProps) {
   const today = getTodayWibDateString();
-  const selectedIsListed = !value || bills.some((bill) => bill.$id === value);
+  const selectedBill = value ? bills.find((bill) => bill.$id === value) ?? null : null;
+  const selectedIsListed = !value || Boolean(selectedBill);
 
   return (
     <div className="space-y-1.5">
@@ -76,7 +83,15 @@ export function BillPicker({
         disabled={disabled || isLoading}
       >
         <SelectTrigger id={id} aria-invalid={Boolean(fieldError)}>
-          <SelectValue placeholder={isLoading ? 'Loading bills…' : 'No related bill'} />
+          {/* Plain one-line text in the trigger so narrow panels truncate cleanly;
+              the dropdown keeps the full status badges. */}
+          <SelectValue placeholder={isLoading ? 'Loading bills…' : 'No related bill'}>
+            {selectedBill
+              ? `${formatPeriodLabel(selectedBill.period)} · ${formatIDR(selectedBill.amount)} · ${
+                  PAYMENT_STATUS_LABELS[derivePaymentStatus(selectedBill, today)]
+                }`
+              : undefined}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_BILL}>No related bill</SelectItem>
@@ -85,9 +100,11 @@ export function BillPicker({
           ) : null}
           {bills.map((bill) => (
             <SelectItem key={bill.$id} value={bill.$id}>
-              <span className="flex items-center gap-2">
-                <span className="font-medium">{formatPeriodLabel(bill.period)}</span>
-                <span className="font-mono text-muted-foreground">{formatIDR(bill.amount)}</span>
+              <span className="flex items-center gap-2 whitespace-nowrap">
+                <span className="shrink-0 font-medium">{formatPeriodLabel(bill.period)}</span>
+                <span className="shrink-0 font-mono text-muted-foreground">
+                  {formatIDR(bill.amount)}
+                </span>
                 <BillStatus bill={bill} today={today} />
               </span>
             </SelectItem>
@@ -206,9 +223,9 @@ export function TicketBillCard({
 /** Small chip for ticket lists: the ticket has a related bill. */
 export function TicketBillChip({ period }: { period: string | null | undefined }) {
   return (
-    <Badge variant="outline" weight="normal" font="mono">
+    <Badge variant="outline" weight="normal">
       <ReceiptText className="size-3 text-muted-foreground" />
-      {period ?? 'Bill'}
+      {period ? `Bill ${formatPeriodLabel(period)}` : 'Bill'}
     </Badge>
   );
 }
