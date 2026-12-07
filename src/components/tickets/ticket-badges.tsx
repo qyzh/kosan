@@ -1,4 +1,4 @@
-import { KeyRound, MessageSquare, RefreshCw, Wrench } from 'lucide-react';
+import { KeyRound, MessageSquare, ReceiptText, RefreshCw, Wrench } from 'lucide-react';
 import { Badge, BadgeDot } from '@/components/ui/badge';
 import {
   TICKET_CATEGORY_LABELS,
@@ -58,7 +58,9 @@ export function TicketCategoryBadge({ category }: { category: TicketCategory }) 
         ? RefreshCw
         : category === 'key_request'
           ? KeyRound
-          : MessageSquare;
+          : category === 'billing'
+            ? ReceiptText
+            : MessageSquare;
 
   return (
     <Badge variant="outline" weight="normal">
