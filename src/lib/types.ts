@@ -30,7 +30,13 @@ export type RoomStatus = (typeof ROOM_STATUSES)[number];
 export const TENANT_STATUSES = ['active', 'moved_out'] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
 
-export const TICKET_CATEGORIES = ['repair', 'replacement', 'key_request', 'other'] as const;
+export const TICKET_CATEGORIES = [
+  'repair',
+  'replacement',
+  'key_request',
+  'billing',
+  'other',
+] as const;
 export type TicketCategory = (typeof TICKET_CATEGORIES)[number];
 
 export const TICKET_PRIORITIES = ['low', 'medium', 'high'] as const;
@@ -158,6 +164,13 @@ export interface TicketRow extends Models.Row {
   lastMessageAt?: string | null;
   /** Optional until `npm run setup` adds the chat summary columns. */
   lastResponderRole?: TicketSenderRole | null;
+  /**
+   * Related bill: a plain `payments` row ID (not a relationship, because
+   * residents cannot read `payments`). Optional until `npm run setup` adds it.
+   */
+  paymentId?: string | null;
+  /** Billing period (`YYYY-MM`) of the related bill, kept if the bill is deleted. */
+  paymentPeriodSnapshot?: string | null;
 }
 
 export interface TicketMessageRow extends Models.Row {
@@ -182,6 +195,9 @@ export interface TicketCreateInput {
   status?: TicketStatus;
   attachmentFileId?: string | null;
   adminNotes?: string | null;
+  /** Related bill; only written when set, so tickets still save before setup re-runs. */
+  paymentId?: string | null;
+  paymentPeriodSnapshot?: string | null;
 }
 
 export interface TicketUpdateInput {
@@ -189,6 +205,30 @@ export interface TicketUpdateInput {
   status: TicketStatus;
   adminNotes: string | null;
   resolvedAt: string | null;
+  /**
+   * Set, change (`{ paymentId, paymentPeriodSnapshot }`) or clear (`null`) the
+   * related bill. Leave `undefined` to keep the current link untouched.
+   */
+  bill?: TicketBillLink | null;
+}
+
+export interface TicketBillLink {
+  paymentId: string;
+  paymentPeriodSnapshot: string;
+}
+
+/**
+ * What a resident may see of one of their own bills, from the portal routes.
+ * Deliberately no proof file ID, note or tenant reference.
+ */
+export interface BillSummary {
+  $id: string;
+  period: string;
+  amount: number;
+  dueDate: string;
+  paidDate: string | null;
+  method: PaymentMethod | null;
+  hasProof: boolean;
 }
 
 export interface RoomAddonRow extends Models.Row {

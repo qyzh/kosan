@@ -17,6 +17,15 @@ import {
   TICKET_STATUSES,
 } from './types';
 import { isEmailIdentifier, isValidLoginId } from './user-handles';
+import { isValidBillId } from './bills';
+
+/** Optional related bill (`payments` row ID); empty means no bill. */
+const optionalBillIdSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || isValidBillId(v), 'Select a valid bill')
+  .optional()
+  .default('');
 
 const emailCheckSchema = z.string().email();
 
@@ -233,6 +242,7 @@ export const ticketCreateSchema = z.object({
   priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
   room: z.string().trim(),
   tenant: z.string().trim(),
+  paymentId: optionalBillIdSchema,
 });
 
 export type TicketCreateFormValues = z.infer<typeof ticketCreateSchema>;
@@ -241,6 +251,7 @@ export const ticketManageSchema = z.object({
   status: z.enum(TICKET_STATUSES, { error: 'Select a valid ticket status' }),
   priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
   adminNotes: z.string().trim().max(4000, 'Admin notes are too long'),
+  paymentId: optionalBillIdSchema,
 });
 
 export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;

@@ -18,6 +18,7 @@ import {
   Clock,
   CreditCard,
   FileCheck2,
+  MessageSquareWarning,
   Plus,
   RefreshCw,
   Search,
@@ -37,9 +38,11 @@ import {
   getTodayWibDateString,
   summarizePayments,
 } from '@/lib/payments';
+import type { TicketCreateFormValues } from '@/lib/schemas';
 import {
   extractRoomLabel,
   extractTenantData,
+  extractTenantId,
   PAYMENT_DERIVED_STATUSES,
   type AddonRow,
   type PaymentRow,
@@ -81,6 +84,7 @@ import { GenerateBillsDialog } from './generate-bills-dialog';
 import { PaymentCreateDialog } from './payment-create-dialog';
 import { PaymentDetailDialog } from './payment-detail-dialog';
 import { PaymentStatusBadge } from './payment-status-badge';
+import { TicketCreateDialog } from '@/components/tickets/ticket-create-dialog';
 
 const paymentTableFeatures = tableFeatures({
   rowSortingFeature,
@@ -138,6 +142,19 @@ export function PaymentsView() {
   const [generateOpen, setGenerateOpen] = React.useState(false);
   const [managingPayment, setManagingPayment] = React.useState<PaymentRow | null>(null);
   const [deletingPayment, setDeletingPayment] = React.useState<PaymentRow | null>(null);
+  const [reportingPayment, setReportingPayment] = React.useState<PaymentRow | null>(null);
+  // "Report issue": a billing ticket for this bill's tenant, with the bill linked.
+  const reportTicketPrefill = React.useMemo<Partial<TicketCreateFormValues> | undefined>(
+    () =>
+      reportingPayment
+        ? {
+            category: 'billing',
+            tenant: extractTenantId(reportingPayment.tenant) ?? '',
+            paymentId: reportingPayment.$id,
+          }
+        : undefined,
+    [reportingPayment]
+  );
 
   const availablePeriods = React.useMemo(() => {
     const set = new Set<string>([currentPeriod]);
@@ -336,6 +353,15 @@ export function PaymentsView() {
                 >
                   <SlidersHorizontal className="size-3.5" />
                   <span>{status === 'paid' ? 'Detail' : 'Mark paid'}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setReportingPayment(row)}
+                  title="Report issue"
+                >
+                  <MessageSquareWarning className="size-3.5" />
+                  <span className="sr-only">Report issue</span>
                 </Button>
                 {canCreateOrDeletePayments ? (
                   <Button
@@ -674,6 +700,20 @@ export function PaymentsView() {
         }}
         tenantsById={tenantsById}
         roomsById={roomsById}
+        onReportIssue={(payment) => {
+          setManagingPayment(null);
+          setReportingPayment(payment);
+        }}
+      />
+
+      <TicketCreateDialog
+        open={Boolean(reportingPayment)}
+        onOpenChange={(open) => {
+          if (!open) setReportingPayment(null);
+        }}
+        rooms={rooms}
+        tenants={tenants}
+        initialValues={reportTicketPrefill}
       />
 
       <DeletePaymentDialog

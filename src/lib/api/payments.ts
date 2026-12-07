@@ -1,8 +1,9 @@
-import { ID, Query } from 'appwrite';
+import { AppwriteException, ID, Query } from 'appwrite';
 import { APPWRITE_CONFIG, tablesDB } from '@/lib/appwrite';
-import { patchWithAppwriteJwt } from '@/lib/api/jwt-fetch';
+import { ApiRequestError, getWithAppwriteJwt, patchWithAppwriteJwt } from '@/lib/api/jwt-fetch';
 import {
   extractTenantId,
+  type BillSummary,
   type PaymentCreateInput,
   type PaymentRow,
   type PaymentUpdateInput,
@@ -59,6 +60,43 @@ export async function listPayments(): Promise<PaymentRow[]> {
   }
 
   return allRows;
+}
+
+/** Operators: one bill by ID, or `null` when it was deleted. */
+export async function getPaymentById(rowId: string): Promise<PaymentRow | null> {
+  try {
+    return await tablesDB.getRow<PaymentRow>({
+      databaseId,
+      tableId: tables.payments,
+      rowId,
+    });
+  } catch (error) {
+    if (error instanceof AppwriteException && error.code === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** Residents: their own bills, as summaries, through the portal route. */
+export async function listMyBills(): Promise<BillSummary[]> {
+  const { bills } = await getWithAppwriteJwt<{ bills: BillSummary[] }>('/api/portal/payments');
+  return bills;
+}
+
+/** Residents: one of their own bills, or `null` when it is gone (or not theirs). */
+export async function getMyBill(rowId: string): Promise<BillSummary | null> {
+  try {
+    const { bill } = await getWithAppwriteJwt<{ bill: BillSummary }>(
+      `/api/portal/payments/${encodeURIComponent(rowId)}`
+    );
+    return bill;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function createPayment(input: PaymentCreateInput): Promise<PaymentRow> {

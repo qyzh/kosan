@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { AppwriteException, ID, Permission, Role, type Models } from 'node-appwrite';
+import { parseOptionalBillId } from '@/lib/bills';
 import { createServerAdminClients, requireResidentRequest } from '@/lib/server/appwrite-admin';
+import { getResidentBill, residentBillErrorResponse } from '@/lib/server/resident-bills';
 import { ticketCreateSchema } from '@/lib/schemas';
 
 export async function POST(request: Request) {
@@ -39,7 +41,29 @@ export async function POST(request: Request) {
       ? raw.attachmentFileId.trim()
       : null;
 
+  const billId = parseOptionalBillId(raw.paymentId);
+  if (!billId.ok) {
+    return NextResponse.json({ error: billId.error, field: 'paymentId' }, { status: 400 });
+  }
+
   const { tablesDB } = createServerAdminClients(config);
+
+  // Never trust a client-supplied bill: it must be one of this tenant's own.
+  let billLink: { paymentId: string; paymentPeriodSnapshot: string } | null = null;
+  if (billId.paymentId) {
+    try {
+      const bill = await getResidentBill(tablesDB, config, tenant.$id, billId.paymentId);
+      if (!bill) {
+        return NextResponse.json(
+          { error: 'That bill is not one of yours.', field: 'paymentId' },
+          { status: 400 }
+        );
+      }
+      billLink = { paymentId: bill.$id, paymentPeriodSnapshot: bill.period };
+    } catch (error) {
+      return residentBillErrorResponse(error, 'Failed to check the selected bill.');
+    }
+  }
 
   const rawRoom = tenant.room;
   const roomId =
@@ -88,6 +112,8 @@ export async function POST(request: Request) {
         attachmentFileId,
         adminNotes: null,
         resolvedAt: null,
+        // Only sent with a bill, so tickets still save before setup adds the columns.
+        ...(billLink ?? {}),
       },
     });
     return NextResponse.json({ ticket }, { status: 201 });
