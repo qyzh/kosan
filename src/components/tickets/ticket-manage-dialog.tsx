@@ -3,12 +3,15 @@
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTenantBills } from '@/hooks/use-payments';
 import { useUpdateTicket } from '@/hooks/use-tickets';
+import { resolveBillChange } from '@/lib/bills';
 import { parseAppError, type AppErrorInfo } from '@/lib/errors';
 import { ticketManageSchema, type TicketManageFormValues } from '@/lib/schemas';
 import {
   extractRoomLabel,
   extractTenantData,
+  extractTenantId,
   TICKET_PRIORITIES,
   TICKET_STATUSES,
   type RoomRow,
@@ -45,6 +48,7 @@ import {
   TicketStatusBadge,
 } from './ticket-badges';
 import { TicketAttachmentPreview } from './ticket-attachment-preview';
+import { BillPicker } from './ticket-bill';
 
 interface TicketManageDialogProps {
   ticket: TicketRow | null;
@@ -58,6 +62,7 @@ function toFormValues(ticket: TicketRow | null): TicketManageFormValues {
     status: ticket?.status ?? 'open',
     priority: ticket?.priority ?? 'medium',
     adminNotes: ticket?.adminNotes ?? '',
+    paymentId: ticket?.paymentId ?? '',
   };
 }
 
@@ -68,6 +73,9 @@ export function TicketManageDialog({
   tenantsById,
 }: TicketManageDialogProps) {
   const updateTicket = useUpdateTicket();
+  // The bill picker is limited to the ticket's own tenant.
+  const ticketTenantId = ticket ? extractTenantId(ticket.tenant) : null;
+  const tenantBills = useTenantBills(ticketTenantId, Boolean(ticket));
   const [values, setValues] = React.useState<TicketManageFormValues>(() => toFormValues(ticket));
   const [errors, setErrors] = React.useState<Partial<Record<keyof TicketManageFormValues, string>>>({});
   const [submitError, setSubmitError] = React.useState<AppErrorInfo | null>(null);
@@ -124,6 +132,7 @@ export function TicketManageDialog({
           priority: parsed.data.priority,
           adminNotes: parsed.data.adminNotes === '' ? null : parsed.data.adminNotes,
           resolvedAt: nextResolvedAt,
+          bill: resolveBillChange(ticket.paymentId, parsed.data.paymentId, tenantBills.bills),
         },
       });
       toast.success('Ticket updated.');
@@ -234,6 +243,22 @@ export function TicketManageDialog({
                   ) : null}
                 </div>
               </div>
+
+              {ticketTenantId ? (
+                <BillPicker
+                  id="manage-ticket-bill"
+                  label="Related bill"
+                  bills={tenantBills.bills}
+                  value={values.paymentId}
+                  onChange={(paymentId) => setValues((prev) => ({ ...prev, paymentId }))}
+                  disabled={updateTicket.isPending}
+                  isLoading={tenantBills.isLoading}
+                  error={tenantBills.isError ? 'Could not load this tenant’s bills.' : null}
+                  selectedFallbackPeriod={ticket.paymentPeriodSnapshot}
+                  emptyText="This tenant has no bills yet."
+                  fieldError={errors.paymentId}
+                />
+              ) : null}
 
               <div className="space-y-1.5">
                 <Label htmlFor="manage-ticket-notes">Admin Response Notes</Label>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { useMyBill, usePayment, useTenantBills } from '@/hooks/use-payments';
 import { useRooms } from '@/hooks/use-rooms';
 import { useTenants } from '@/hooks/use-tenants';
 import {
@@ -22,12 +23,14 @@ import {
   useUpdateTicket,
 } from '@/hooks/use-tickets';
 import { getAppwriteErrorMessage } from '@/lib/utils';
+import { resolveBillChange, toBillSummary } from '@/lib/bills';
 import { parseAppError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { ticketManageSchema, type TicketManageFormValues } from '@/lib/schemas';
 import {
   extractRoomLabel,
   extractTenantData,
+  extractTenantId,
   isTicketWaitingOnAdmin,
   TICKET_PRIORITIES,
   TICKET_STATUSES,
@@ -67,6 +70,8 @@ import {
 } from './ticket-badges';
 import { TicketAttachmentPreview } from './ticket-attachment-preview';
 import { TicketConversation } from './ticket-conversation';
+import { BillPicker, TicketBillCard } from './ticket-bill';
+import { PaymentDetailDialog } from '@/components/payments/payment-detail-dialog';
 
 interface TicketDetailProps {
   ticketId: string;
@@ -78,11 +83,14 @@ function toFormValues(ticket: TicketRow): TicketManageFormValues {
     status: ticket.status,
     priority: ticket.priority,
     adminNotes: ticket.adminNotes ?? '',
+    paymentId: ticket.paymentId ?? '',
   };
 }
 
 function ManagementPanel({ ticket }: { ticket: TicketRow }) {
   const updateTicket = useUpdateTicket();
+  const ticketTenantId = extractTenantId(ticket.tenant);
+  const tenantBills = useTenantBills(ticketTenantId);
   const [values, setValues] = React.useState<TicketManageFormValues>(() => toFormValues(ticket));
   const [errors, setErrors] = React.useState<Partial<Record<keyof TicketManageFormValues, string>>>({});
   const [submitError, setSubmitError] = React.useState<ReturnType<typeof parseAppError> | null>(null);
@@ -102,6 +110,7 @@ function ManagementPanel({ ticket }: { ticket: TicketRow }) {
         priority: input.priority,
         adminNotes: input.adminNotes.trim() === '' ? null : input.adminNotes.trim(),
         resolvedAt: isDone ? ticket.resolvedAt || new Date().toISOString() : null,
+        bill: resolveBillChange(ticket.paymentId, input.paymentId, tenantBills.bills),
       },
     });
   }
@@ -246,6 +255,22 @@ function ManagementPanel({ ticket }: { ticket: TicketRow }) {
             </div>
           </div>
 
+          {ticketTenantId ? (
+            <BillPicker
+              id="focus-ticket-bill"
+              label="Related bill"
+              bills={tenantBills.bills}
+              value={values.paymentId}
+              onChange={(paymentId) => setValues((prev) => ({ ...prev, paymentId }))}
+              disabled={updateTicket.isPending}
+              isLoading={tenantBills.isLoading}
+              error={tenantBills.isError ? 'Could not load this tenant’s bills.' : null}
+              selectedFallbackPeriod={ticket.paymentPeriodSnapshot}
+              emptyText="This tenant has no bills yet."
+              fieldError={errors.paymentId}
+            />
+          ) : null}
+
           <div className="space-y-1.5">
             <Label htmlFor="focus-ticket-notes">Admin notes</Label>
             <Textarea
@@ -326,6 +351,24 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
 
   const ticket = ticketQuery.data;
   const rooms = roomsQuery.data ?? [];
+
+  // The pinned bill: operators read `payments` directly; residents go through
+  // the portal route, which only returns their own bill.
+  const linkedPaymentId = ticket?.paymentId ?? null;
+  const operatorBillQuery = usePayment(linkedPaymentId, isOperator);
+  const residentBillQuery = useMyBill(linkedPaymentId, !isOperator);
+  const billQuery = isOperator ? operatorBillQuery : residentBillQuery;
+  const operatorBillRow = operatorBillQuery.data ?? null;
+  const linkedBill = React.useMemo(
+    () =>
+      isOperator
+        ? operatorBillRow
+          ? toBillSummary(operatorBillRow)
+          : null
+        : (residentBillQuery.data ?? null),
+    [isOperator, operatorBillRow, residentBillQuery.data]
+  );
+  const [billDialogOpen, setBillDialogOpen] = React.useState(false);
   const tenants = React.useMemo(
     () => (isOperator ? (tenantsQuery.data ?? []) : tenantProfile ? [tenantProfile] : []),
     [isOperator, tenantsQuery.data, tenantProfile]
@@ -437,6 +480,15 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
                 </div>
               </div>
 
+              <TicketBillCard
+                paymentId={ticket.paymentId}
+                paymentPeriodSnapshot={ticket.paymentPeriodSnapshot}
+                bill={linkedBill}
+                isLoading={billQuery.isLoading}
+                isError={billQuery.isError}
+                onOpenBill={isOperator ? () => setBillDialogOpen(true) : undefined}
+              />
+
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Original issue
@@ -474,6 +526,17 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
           )}
         </div>
       </div>
+
+      {isOperator ? (
+        <PaymentDetailDialog
+          payment={billDialogOpen ? operatorBillRow : null}
+          onOpenChange={(open) => {
+            if (!open) setBillDialogOpen(false);
+          }}
+          tenantsById={tenantsById}
+          roomsById={roomsById}
+        />
+      ) : null}
     </div>
   );
 }

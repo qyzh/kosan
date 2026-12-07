@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Loader2, Paperclip, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
+import { useTenantBills } from '@/hooks/use-payments';
 import { useCreateTicket } from '@/hooks/use-tickets';
 import {
   deleteKosFile,
@@ -47,6 +48,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { BillPicker } from './ticket-bill';
 
 const UNSELECTED = '__none__';
 
@@ -55,6 +57,11 @@ interface TicketCreateDialogProps {
   onOpenChange: (open: boolean) => void;
   rooms: RoomRow[];
   tenants: TenantRow[];
+  /**
+   * Prefill applied each time the dialog opens, e.g. the payments "Report
+   * issue" action passes the tenant, the bill and category `billing`.
+   */
+  initialValues?: Partial<TicketCreateFormValues>;
 }
 
 const DEFAULT_VALUES: TicketCreateFormValues = {
@@ -64,6 +71,7 @@ const DEFAULT_VALUES: TicketCreateFormValues = {
   priority: 'medium',
   room: '',
   tenant: '',
+  paymentId: '',
 };
 
 export function TicketCreateDialog({
@@ -71,6 +79,7 @@ export function TicketCreateDialog({
   onOpenChange,
   rooms,
   tenants,
+  initialValues,
 }: TicketCreateDialogProps) {
   const { user } = useAuth();
   const createTicket = useCreateTicket();
@@ -85,14 +94,22 @@ export function TicketCreateDialog({
 
   React.useEffect(() => {
     if (open) {
-      setValues(DEFAULT_VALUES);
+      const next = { ...DEFAULT_VALUES, ...initialValues };
+      if (next.tenant && !next.room) {
+        const prefilledTenant = tenants.find((t) => t.$id === next.tenant);
+        next.room = prefilledTenant ? extractRoomId(prefilledTenant.room) ?? '' : '';
+      }
+      setValues(next);
       setSelectedFile(null);
       setErrors({});
       setSubmitError(null);
     }
+    // Prefill is read when the dialog opens; later prop changes must not reset typing.
   }, [open]);
 
   const isPending = uploading || createTicket.isPending;
+  // Staff and admin can read `payments`, so the picker lists the chosen tenant's bills.
+  const tenantBills = useTenantBills(values.tenant || null, open);
 
   function handleRoomChange(nextRoomId: string) {
     const roomId = nextRoomId === UNSELECTED ? '' : nextRoomId;
@@ -114,8 +131,9 @@ export function TicketCreateDialog({
   function handleTenantChange(nextTenantId: string) {
     const tenantId = nextTenantId === UNSELECTED ? '' : nextTenantId;
     setValues((prev) => {
+      // A bill belongs to one tenant: changing the tenant clears it.
       if (!tenantId) {
-        return { ...prev, tenant: '' };
+        return { ...prev, tenant: '', paymentId: '' };
       }
       const chosen = tenants.find((t) => t.$id === tenantId);
       const residentRoomId = chosen ? extractRoomId(chosen.room) ?? '' : '';
@@ -123,6 +141,7 @@ export function TicketCreateDialog({
         ...prev,
         tenant: tenantId,
         room: residentRoomId || prev.room,
+        paymentId: tenantId === prev.tenant ? prev.paymentId : '',
       };
     });
   }
@@ -186,6 +205,10 @@ export function TicketCreateDialog({
     const reporterUserId = selectedTenant?.userId || user.$id;
     const roomNumberSnapshot =
       selectedRoom?.number ?? selectedTenant?.roomNumberSnapshot ?? null;
+    const selectedBill =
+      selectedTenant && parsed.data.paymentId
+        ? tenantBills.bills.find((bill) => bill.$id === parsed.data.paymentId) ?? null
+        : null;
 
     let attachmentFileId: string | null = null;
     let optimizationSummary: string | null = null;
@@ -222,6 +245,8 @@ export function TicketCreateDialog({
         description: parsed.data.description,
         priority: parsed.data.priority,
         attachmentFileId,
+        paymentId: selectedBill?.$id ?? null,
+        paymentPeriodSnapshot: selectedBill?.period ?? null,
       });
       toast.success(
         optimizationSummary ? `Ticket created (${optimizationSummary}).` : 'Ticket created.'
@@ -246,8 +271,8 @@ export function TicketCreateDialog({
         <DialogHeader>
           <DialogTitle>Log New Ticket</DialogTitle>
           <DialogDescription>
-            Record a broken item, replacement request, or duplicate key request on behalf of a
-            room or resident.
+            Record a broken item, replacement request, duplicate key request, or bill issue on
+            behalf of a room or resident.
           </DialogDescription>
         </DialogHeader>
 
@@ -356,6 +381,25 @@ export function TicketCreateDialog({
               ) : null}
             </div>
           </div>
+
+          {values.tenant ? (
+            <BillPicker
+              id="admin-ticket-bill"
+              bills={tenantBills.bills}
+              value={values.paymentId}
+              onChange={(paymentId) => setValues((prev) => ({ ...prev, paymentId }))}
+              disabled={isPending}
+              isLoading={tenantBills.isLoading}
+              error={tenantBills.isError ? 'Could not load this tenant’s bills.' : null}
+              hint={
+                values.category === 'billing'
+                  ? 'Pick the bill this ticket is about.'
+                  : 'Link a bill if this is about a payment.'
+              }
+              emptyText="This tenant has no bills yet."
+              fieldError={errors.paymentId}
+            />
+          ) : null}
 
           <div className="space-y-1.5">
             <Label htmlFor="admin-ticket-title">Summary Title *</Label>
