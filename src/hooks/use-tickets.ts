@@ -11,6 +11,7 @@ import {
   listMyTickets,
   listTicketMessages,
   listTickets,
+  listTicketsForPayment,
   sendOperatorTicketMessage,
   sendPortalTicketMessage,
   updateTicket,
@@ -31,6 +32,19 @@ export function ticketQueryKey(rowId: string) {
 
 export function ticketMessagesQueryKey(rowId: string) {
   return ['tickets', 'messages', rowId] as const;
+}
+
+export function ticketsForPaymentQueryKey(paymentId: string) {
+  return ['tickets', 'for-payment', paymentId] as const;
+}
+
+/** Tickets linked to one bill (operators). */
+export function useTicketsForPayment(paymentId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ticketsForPaymentQueryKey(paymentId ?? 'none'),
+    queryFn: () => listTicketsForPayment(paymentId!),
+    enabled: Boolean(paymentId) && enabled,
+  });
 }
 
 export function useTickets(enabled = true) {

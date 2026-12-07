@@ -6,6 +6,9 @@ import {
   createPayment,
   deletePayment,
   generateMonthlyBills,
+  getMyBill,
+  getPaymentById,
+  listMyBills,
   listPayments,
   updatePayment,
   updatePaymentAsOperator,
@@ -19,6 +22,46 @@ export function usePayments(enabled = true) {
     queryKey: PAYMENTS_QUERY_KEY,
     queryFn: listPayments,
     enabled,
+  });
+}
+
+export function paymentQueryKey(rowId: string) {
+  return ['payments', 'detail', rowId] as const;
+}
+
+export const MY_BILLS_QUERY_KEY = ['my-bills'] as const;
+
+export function myBillQueryKey(rowId: string) {
+  return ['my-bills', 'detail', rowId] as const;
+}
+
+/** Operators: one bill read directly from `payments` (`null` when deleted). */
+export function usePayment(rowId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: paymentQueryKey(rowId ?? 'none'),
+    queryFn: () => getPaymentById(rowId!),
+    enabled: Boolean(rowId) && enabled,
+    retry: false,
+  });
+}
+
+/** Residents: own bills through `/api/portal/payments`. */
+export function useMyBills(enabled = true) {
+  return useQuery({
+    queryKey: MY_BILLS_QUERY_KEY,
+    queryFn: listMyBills,
+    enabled,
+    retry: false,
+  });
+}
+
+/** Residents: one own bill through `/api/portal/payments/[id]` (`null` when gone). */
+export function useMyBill(rowId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: myBillQueryKey(rowId ?? 'none'),
+    queryFn: () => getMyBill(rowId!),
+    enabled: Boolean(rowId) && enabled,
+    retry: false,
   });
 }
 
