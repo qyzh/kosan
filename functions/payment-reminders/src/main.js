@@ -335,7 +335,20 @@ export async function runPaymentReminders({
       ...delivery,
     };
 
-    log(JSON.stringify({ event: 'payment_reminder', ...entry }));
+    // Log IDs and status only: tenant names, phones, SMS text and subjects are
+    // personal data and must not land in Appwrite execution logs. The richer
+    // `entry` stays in the function's return value.
+    log(
+      JSON.stringify({
+        event: 'payment_reminder',
+        paymentId: entry.paymentId,
+        tenantId: entry.tenantId,
+        period: entry.period,
+        reminderType: entry.reminderType,
+        status: delivery.status,
+        channel: delivery.channel ?? null,
+      })
+    );
     results.push(entry);
   }
 
