@@ -133,7 +133,6 @@ export function TenantFormDialog({
   const queryClient = useQueryClient();
 
   const [verifiedUser, setVerifiedUser] = React.useState<VerifiedResidentUser | null>(null);
-  const [verifyError, setVerifyError] = React.useState<string | null>(null);
   const [verifyingUser, setVerifyingUser] = React.useState(false);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [creatingUser, setCreatingUser] = React.useState(false);
@@ -166,7 +165,6 @@ export function TenantFormDialog({
       setErrors({});
       setSubmitError(null);
       setVerifiedUser(null);
-      setVerifyError(null);
       setCreateOpen(false);
       setCreateEmail('');
       setCreatePassword('');
@@ -176,23 +174,49 @@ export function TenantFormDialog({
     }
   }, [open, tenant, userHandlesByAuthId]);
 
-  async function handleVerifyUser() {
-    setVerifyError(null);
-    setVerifiedUser(null);
+  const savedUserId = tenant?.userId ?? '';
+  const isAccountLinked =
+    values.userId.trim() !== '' &&
+    (values.userId.trim() === savedUserId || verifiedUser?.$id === values.userId.trim());
+
+  /**
+   * Resolves whatever the admin typed (email, handle#123, or account ID) to an
+   * Auth user, fills the form with its $id, and reports problems on the field.
+   */
+  async function lookUpResident(query: string): Promise<VerifiedResidentUser | null> {
+    if (tenant && query === tenant.$id) {
+      setErrors((prev) => ({
+        ...prev,
+        userId:
+          "That's this tenant's record ID, not a login account. Enter the resident's email or sign-in handle instead.",
+      }));
+      return null;
+    }
     setVerifyingUser(true);
     try {
-      const result = await verifyResidentAuthUser(values.userId.trim());
+      const result = await verifyResidentAuthUser(query);
       setVerifiedUser(result);
       setValues((prev) => ({
         ...prev,
         userId: result.$id,
         loginId: result.loginId ?? prev.loginId,
       }));
+      return result;
     } catch (error) {
-      setVerifyError(error instanceof Error ? error.message : 'Unable to verify that account.');
+      setErrors((prev) => ({
+        ...prev,
+        userId: error instanceof Error ? error.message : 'Unable to verify that account.',
+      }));
+      return null;
     } finally {
       setVerifyingUser(false);
     }
+  }
+
+  async function handleVerifyUser() {
+    setErrors((prev) => ({ ...prev, userId: undefined }));
+    setVerifiedUser(null);
+    await lookUpResident(values.userId.trim());
   }
 
   function handleGeneratePassword() {
@@ -213,7 +237,6 @@ export function TenantFormDialog({
         loginId: createHandle.trim() || undefined,
       });
       setVerifiedUser(created);
-      setVerifyError(null);
       setValues((prev) => ({
         ...prev,
         userId: created.$id,
@@ -296,6 +319,19 @@ export function TenantFormDialog({
     }
 
     setErrors({});
+
+    // Only touch portal access when the admin changed it: a status-only edit
+    // must never be blocked by this section. A changed value is resolved here,
+    // so pressing Verify first is optional.
+    let linkedUserId = parsed.data.userId;
+    let linkedLoginId = parsed.data.loginId;
+    if (linkedUserId && linkedUserId !== savedUserId && verifiedUser?.$id !== linkedUserId) {
+      const resolved = await lookUpResident(linkedUserId);
+      if (!resolved) return;
+      linkedUserId = resolved.$id;
+      linkedLoginId = resolved.loginId ?? linkedLoginId;
+    }
+
     const existingIdScanFileId = tenant?.idScanFileId ?? null;
     let nextIdScanFileId: string | null = removeExistingIdScan ? null : existingIdScanFileId;
     let uploadedNewFileId: string | null = null;
@@ -337,7 +373,7 @@ export function TenantFormDialog({
       idScanFileId: nextIdScanFileId,
       status: parsed.data.status,
       room: roomId,
-      userId: parsed.data.userId === '' ? null : parsed.data.userId,
+      userId: linkedUserId === '' ? null : linkedUserId,
       roomNumberSnapshot: selectedRoom ? selectedRoom.number : null,
     };
 
@@ -362,7 +398,7 @@ export function TenantFormDialog({
         void deleteKosFile(existingIdScanFileId).catch(() => undefined);
       }
 
-      const trimmedLoginId = parsed.data.loginId.trim().toLowerCase();
+      const trimmedLoginId = linkedLoginId.trim().toLowerCase();
       const existingLoginId = payload.userId
         ? (userHandlesByAuthId?.get(payload.userId)?.loginId ?? '')
         : '';
@@ -373,11 +409,11 @@ export function TenantFormDialog({
             authUserId: payload.userId,
             loginId: trimmedLoginId,
           });
-          toast.success(`Login User ID set to ${trimmedLoginId}.`);
+          toast.success(`Sign-in handle set to ${trimmedLoginId}.`);
         } catch (handleError) {
           const info = parseAppError(handleError, {
             context: 'handle',
-            fallback: 'Tenant saved, but failed to update Login User ID.',
+            fallback: 'Tenant saved, but failed to update the sign-in handle.',
           });
           setErrors((prev) => ({ ...prev, loginId: info.message }));
           setSubmitError(info);
@@ -671,7 +707,10 @@ export function TenantFormDialog({
 
           <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="tenant-user-id">Appwrite User ID (Portal Access)</Label>
+              <Label htmlFor="tenant-user-id">
+                Portal login{' '}
+                <span className="font-normal text-muted-foreground">(optional)</span>
+              </Label>
               <Button
                 type="button"
                 variant="outline"
@@ -688,12 +727,13 @@ export function TenantFormDialog({
                 id="tenant-user-id"
                 inputSize="sm"
                 font="mono"
-                placeholder="Paste User $id or email, then Verify — or create a login"
+                placeholder="Email, sign-in handle (budi#482), or account ID"
+                aria-invalid={Boolean(errors.userId)}
                 value={values.userId}
                 onChange={(e) => {
                   setValues((prev) => ({ ...prev, userId: e.target.value }));
                   setVerifiedUser(null);
-                  setVerifyError(null);
+                  if (errors.userId) setErrors((prev) => ({ ...prev, userId: undefined }));
                 }}
                 disabled={isPending}
               />
@@ -705,16 +745,19 @@ export function TenantFormDialog({
                 disabled={isPending || !values.userId.trim()}
               >
                 {verifyingUser ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                Verify
+                Find
               </Button>
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              When set, grants <code className="font-mono">Role.user(userId)</code> read access to
-              this row so the resident can sign into <code className="font-mono">/portal</code> and
-              submit tickets for their room.
-            </p>
-            {errors.userId ? <p className="text-xs text-destructive">{errors.userId}</p> : null}
-            {verifyError ? <p className="text-xs text-destructive">{verifyError}</p> : null}
+            {errors.userId ? (
+              <p className="text-xs text-destructive">{errors.userId}</p>
+            ) : (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Lets the resident sign in to <code className="font-mono">/portal</code> and send
+                tickets. Type their email or sign-in handle, or use{' '}
+                <span className="font-medium text-foreground">Create login</span> for a new
+                account. Leave empty for no portal access.
+              </p>
+            )}
 
             {verifiedUser ? (
               <Callout variant="success" size="lg" layout="stack" enter className="mt-2">
@@ -814,7 +857,10 @@ export function TenantFormDialog({
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="create-resident-handle">Login User ID (handle#123)</Label>
+                  <Label htmlFor="create-resident-handle">
+                    Sign-in handle{' '}
+                    <span className="font-normal text-muted-foreground">(optional)</span>
+                  </Label>
                   <Input
                     id="create-resident-handle"
                     inputSize="sm"
@@ -838,15 +884,15 @@ export function TenantFormDialog({
               </div>
             ) : null}
 
-            {values.userId.trim() ? (
+            {isAccountLinked ? (
               <div className="mt-3 space-y-1.5 border-t border-border pt-3">
-                <Label htmlFor="tenant-login-id">Login User ID (handle#123)</Label>
+                <Label htmlFor="tenant-login-id">Sign-in handle</Label>
                 <Input
                   id="tenant-login-id"
                   inputSize="sm"
                   font="mono"
                   aria-invalid={Boolean(errors.loginId)}
-                  placeholder="Optional — e.g. budi#482 (override handle and 3-digit tag)"
+                  placeholder="e.g. budi#482"
                   value={values.loginId}
                   onChange={(e) => {
                     setValues((prev) => ({ ...prev, loginId: e.target.value }));
@@ -855,8 +901,8 @@ export function TenantFormDialog({
                   disabled={isPending}
                 />
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Optional admin override. Leave blank to keep the user&apos;s auto-generated{' '}
-                  <code className="font-mono">handle#123</code>.
+                  Short name the resident can sign in with instead of their email (shown as
+                  &ldquo;User ID&rdquo; on the sign-in page). Leave as is to keep it.
                 </p>
                 {errors.loginId ? (
                   <p className="text-xs text-destructive">{errors.loginId}</p>

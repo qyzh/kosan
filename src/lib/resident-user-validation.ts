@@ -14,13 +14,24 @@ const USER_ID_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 const LOGIN_ID_REGEX = /^[a-z0-9][a-z0-9._-]{1,23}#\d{3}$/;
 
 export type ResidentLookupResult =
-  | { ok: true; kind: 'email' | 'userId'; value: string }
+  | { ok: true; kind: 'email' | 'userId' | 'loginId'; value: string }
   | { ok: false; error: string };
 
 export function validateResidentLookupQuery(raw: string): ResidentLookupResult {
   const trimmed = (raw ?? '').trim();
   if (!trimmed) {
-    return { ok: false, error: 'Enter an Appwrite User ID or email to verify.' };
+    return { ok: false, error: 'Enter an email, a sign-in handle, or an account ID.' };
+  }
+
+  if (trimmed.includes('#')) {
+    const handle = trimmed.toLowerCase();
+    if (!LOGIN_ID_REGEX.test(handle)) {
+      return {
+        ok: false,
+        error: 'Sign-in handles look like name#123 (e.g. budi#482).',
+      };
+    }
+    return { ok: true, kind: 'loginId', value: handle };
   }
 
   if (trimmed.includes('@')) {
@@ -33,7 +44,7 @@ export function validateResidentLookupQuery(raw: string): ResidentLookupResult {
   if (!USER_ID_REGEX.test(trimmed)) {
     return {
       ok: false,
-      error: 'User ID may only contain letters, numbers, dots, hyphens, and underscores.',
+      error: 'Enter an email, a sign-in handle like budi#482, or an account ID.',
     };
   }
   return { ok: true, kind: 'userId', value: trimmed };
@@ -86,7 +97,7 @@ export function validateCreateResidentAccountInput(input: {
   if (loginIdRaw && !LOGIN_ID_REGEX.test(loginIdRaw)) {
     return {
       ok: false,
-      error: 'Login User ID must follow <handle>#<3-digits> (e.g. budi#482).',
+      error: 'Sign-in handle must look like name#123 (e.g. budi#482).',
       field: 'loginId',
     };
   }
