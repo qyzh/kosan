@@ -18,6 +18,20 @@ test('validateResidentLookupQuery accepts user ids and normalizes emails', () =>
   });
 });
 
+test('validateResidentLookupQuery accepts sign-in handles and normalizes case', () => {
+  assert.deepEqual(validateResidentLookupQuery(' Wow#555 '), {
+    ok: true,
+    kind: 'loginId',
+    value: 'wow#555',
+  });
+});
+
+test('validateResidentLookupQuery explains malformed handles', () => {
+  const result = validateResidentLookupQuery('wow#55');
+  assert.equal(result.ok, false);
+  assert.match(result.error, /handle/i);
+});
+
 test('validateResidentLookupQuery rejects empty and malformed input', () => {
   assert.equal(validateResidentLookupQuery('   ').ok, false);
   assert.equal(validateResidentLookupQuery('not an id!').ok, false);

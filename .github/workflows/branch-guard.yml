@@ -24,20 +24,24 @@ jobs:
 
       - name: Validate PR targeting main
         if: github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [[ "${{ github.head_ref }}" != "dev" && "${{ github.head_ref }}" != hotfix/* ]]; then
-            echo "::error::Only 'dev' or 'hotfix/*' branches may merge into 'main'. Received '${{ github.head_ref }}'."
+          if [[ "$HEAD_REF" != "dev" && "$HEAD_REF" != hotfix/* ]]; then
+            echo "::error::Only 'dev' or 'hotfix/*' branches may merge into 'main'. Received '$HEAD_REF'."
             exit 1
           fi
 
       - name: Validate PR targeting dev
         if: github.base_ref == 'dev'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          case "${{ github.head_ref }}" in
+          case "$HEAD_REF" in
             feature/*|fix/*|hotfix/*|chore/*|refactor/*|docs/*)
               ;;
             *)
-              echo "::error::Branch '${{ github.head_ref }}' is not allowed into 'dev'. Use feature/*, fix/*, hotfix/*, chore/*, refactor/*, or docs/*."
+              echo "::error::Branch '$HEAD_REF' is not allowed into 'dev'. Use feature/*, fix/*, hotfix/*, chore/*, refactor/*, or docs/*."
               exit 1
               ;;
           esac

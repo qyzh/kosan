@@ -54,12 +54,17 @@ const staffReadTablePermissions = () => [
   Permission.read(Role.team(STAFF_TEAM_ID)),
 ];
 
+// Tickets and ticket messages have NO table-level create for Role.users().
+// Residents create tickets and replies only through POST /api/portal/tickets and
+// POST /api/portal/tickets/[id]/messages (server API key), which resolve the
+// tenant, room and reporter from the verified session. A direct client-SDK
+// create by a resident would let them forge those fields. Staff and admin write
+// through their team permissions.
 const ticketTablePermissions = () => [
   ...tablePermissions(),
   Permission.read(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.team(STAFF_TEAM_ID)),
   Permission.update(Role.team(STAFF_TEAM_ID)),
-  Permission.create(Role.users()),
 ];
 
 const ticketMessageTablePermissions = () => [
@@ -67,7 +72,6 @@ const ticketMessageTablePermissions = () => [
   Permission.read(Role.team(STAFF_TEAM_ID)),
   Permission.create(Role.team(STAFF_TEAM_ID)),
   Permission.update(Role.team(STAFF_TEAM_ID)),
-  Permission.create(Role.users()),
 ];
 
 const userHandleTablePermissions = () => [
@@ -186,7 +190,13 @@ const tables = [
     columns: [
       { key: 'reporterUserId', type: 'varchar', size: 64, required: true },
       { key: 'roomNumberSnapshot', type: 'varchar', size: 40, required: false },
-      { key: 'category', type: 'enum', elements: ['repair', 'replacement', 'key_request', 'other'], required: true },
+      {
+        key: 'category',
+        type: 'enum',
+        elements: ['repair', 'replacement', 'key_request', 'billing', 'other'],
+        required: true,
+        syncElements: true,
+      },
       { key: 'title', type: 'varchar', size: 160, required: true },
       { key: 'description', type: 'text', required: true },
       { key: 'priority', type: 'enum', elements: ['low', 'medium', 'high'], required: false, default: 'medium' },
@@ -201,11 +211,14 @@ const tables = [
         elements: ['admin', 'staff', 'tenant'],
         required: false,
       },
+      { key: 'paymentId', type: 'varchar', size: 64, required: false },
+      { key: 'paymentPeriodSnapshot', type: 'varchar', size: 7, required: false },
     ],
     indexes: [
       { key: 'idx_reporterUserId', type: 'key', attributes: ['reporterUserId'] },
       { key: 'idx_status', type: 'key', attributes: ['status'] },
       { key: 'idx_category', type: 'key', attributes: ['category'] },
+      { key: 'idx_paymentId', type: 'key', attributes: ['paymentId'] },
     ],
   },
   {
@@ -408,6 +421,11 @@ if (DRY_RUN) {
       indexes: t.indexes.map((i) => i.key),
     })),
     relationships: relationships.map((r) => `${r.tableId}.${r.key} -> ${r.relatedTableId}`),
+    sinkron_enum: tables.flatMap((t) =>
+      t.columns
+        .filter((c) => c.type === 'enum' && c.syncElements)
+        .map((c) => ({ column: `${t.id}.${c.key}`, elements: c.elements }))
+    ),
     migrasi_izin_staff: {
       tabel_tanpa_update_staff: STAFF_READ_ONLY_TABLE_IDS,
       catatan:
@@ -503,6 +521,23 @@ async function ensureColumn(tableId, col) {
   }
 }
 
+async function syncEnumElements(tableId, col) {
+  const live = await tablesDB.getColumn({ databaseId: DB_ID, tableId, key: col.key });
+  const current = Array.isArray(live.elements) ? live.elements : [];
+  const missing = col.elements.filter((el) => !current.includes(el));
+  if (missing.length === 0) return false;
+  await tablesDB.updateEnumColumn({
+    databaseId: DB_ID,
+    tableId,
+    key: col.key,
+    elements: [...current, ...missing],
+    required: Boolean(col.required),
+    xdefault: col.required ? null : (col.default ?? null),
+  });
+  console.log(`Enum ${tableId}.${col.key} ditambah: ${missing.join(', ')}.`);
+  return true;
+}
+
 async function ensureIndex(tableId, idx) {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
@@ -566,7 +601,11 @@ for (const table of tables) {
     console.log(`Tabel ${table.id} sudah ada, cek kolom/index tambahan...`);
     let addedColumn = false;
     for (const col of table.columns) {
-      if (await ensureColumn(table.id, col)) addedColumn = true;
+      if (await ensureColumn(table.id, col)) {
+        addedColumn = true;
+      } else if (col.type === 'enum' && col.syncElements) {
+        await syncEnumElements(table.id, col);
+      }
     }
     if (addedColumn) await sleep(1500);
     for (const idx of table.indexes) {
@@ -578,7 +617,12 @@ for (const table of tables) {
       databaseId: DB_ID,
       tableId: table.id,
       name: table.name,
-      columns: table.columns,
+      // `syncElements` is a local setup flag, not an Appwrite column field.
+      columns: table.columns.map((col) => {
+        const apiCol = { ...col };
+        delete apiCol.syncElements;
+        return apiCol;
+      }),
       indexes: table.indexes,
       permissions: perms,
       rowSecurity,

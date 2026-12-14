@@ -75,6 +75,7 @@ import {
   TicketPriorityBadge,
   TicketStatusBadge,
 } from './ticket-badges';
+import { TicketBillChip } from './ticket-bill';
 import { TicketCreateDialog } from './ticket-create-dialog';
 import { TicketManageDialog } from './ticket-manage-dialog';
 import { DeleteTicketDialog } from './delete-ticket-dialog';
@@ -267,7 +268,15 @@ export function TicketsView() {
         ),
         columnHelper.accessor('category', {
           header: 'Category',
-          cell: (info) => <TicketCategoryBadge category={info.getValue()} />,
+          cell: (info) => {
+            const row = info.row.original;
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <TicketCategoryBadge category={info.getValue()} />
+                {row.paymentId ? <TicketBillChip period={row.paymentPeriodSnapshot} /> : null}
+              </div>
+            );
+          },
         }),
         columnHelper.accessor('priority', {
           header: 'Priority',

@@ -38,16 +38,35 @@ export async function POST(request: Request) {
 
   const clients = createServerAdminClients(auth.config);
 
+  const NOT_FOUND: Record<typeof lookup.kind, string> = {
+    email: 'No resident login uses that email. Use "Create login" to make one.',
+    loginId: 'No resident login uses that sign-in handle.',
+    userId:
+      'No login account has that ID. Copy it from Appwrite Auth → Users (not from the tenants table), or search by email instead.',
+  };
+
   try {
+    let authUserId: string | null = null;
     let found: Models.User<Models.Preferences> | null = null;
     if (lookup.kind === 'email') {
       const list = await clients.users.list({
         queries: [Query.equal('email', lookup.value), Query.limit(1)],
       });
       found = list.users[0] ?? null;
+    } else if (lookup.kind === 'loginId') {
+      const handles = await clients.tablesDB.listRows<Models.Row & { authUserId?: string }>({
+        databaseId: auth.config.databaseId,
+        tableId: auth.config.userHandlesTableId,
+        queries: [Query.equal('loginId', lookup.value), Query.limit(1)],
+      });
+      authUserId = handles.rows[0]?.authUserId ?? null;
     } else {
+      authUserId = lookup.value;
+    }
+
+    if (!found && authUserId) {
       try {
-        found = await clients.users.get({ userId: lookup.value });
+        found = await clients.users.get({ userId: authUserId });
       } catch (error) {
         if (!(error instanceof AppwriteException && error.code === 404)) {
           throw error;
@@ -56,10 +75,7 @@ export async function POST(request: Request) {
     }
 
     if (!found) {
-      return NextResponse.json(
-        { error: 'No Appwrite Auth user found for that User ID or email.' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: NOT_FOUND[lookup.kind] }, { status: 404 });
     }
 
     const user = await buildVerifiedResidentUser(auth.config, clients, found);

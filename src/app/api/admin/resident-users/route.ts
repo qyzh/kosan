@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       });
       if (taken.rows.length > 0) {
         return NextResponse.json(
-          { error: 'This Login User ID (handle#123) is already taken.', field: 'loginId' },
+          { error: 'This sign-in handle is already taken. Try a different name or number.', field: 'loginId' },
           { status: 409 }
         );
       }

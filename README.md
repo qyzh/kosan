@@ -36,30 +36,38 @@ Highlights:
 
 ## Screenshots
 
-Placeholders to fill in later. Add the PNG files at the paths below.
+All screenshots use demo data.
 
-<!-- TODO: add screenshot -->
+**Dashboard overview:** occupancy, vacant rooms, active tenants, rent roll, and the room directory.
+
 ![Dashboard overview](docs/screenshots/dashboard.png)
 
-<!-- TODO: add screenshot -->
+**Rooms:** status counts, monthly rent with add-ons, and facilities.
+
 ![Rooms](docs/screenshots/rooms.png)
 
-<!-- TODO: add screenshot -->
+**Tenants:** resident directory with portal link status, contact and ID, stay period, and due day.
+
 ![Tenants](docs/screenshots/tenants.png)
 
-<!-- TODO: add screenshot -->
+**Payments:** period totals, collection status, and the bill table.
+
 ![Payments](docs/screenshots/payments.png)
 
-<!-- TODO: add screenshot -->
+**Ticket triage console:** status counts, quick triage filters, and the ticket table.
+
 ![Ticket triage console](docs/screenshots/tickets-triage.png)
 
-<!-- TODO: add screenshot -->
+**Ticket chat page:** the conversation with attachments, plus the reply and internal-note composer.
+
 ![Ticket chat page](docs/screenshots/ticket-chat.png)
 
-<!-- TODO: add screenshot -->
+**Resident portal:** pinned urgent notice, Notice Board, room summary, and User ID settings.
+
 ![Resident portal](docs/screenshots/portal.png)
 
-<!-- TODO: add screenshot -->
+**Login:** sign in with an email or a `handle#123` User ID.
+
 ![Login](docs/screenshots/login.png)
 
 ## Features
@@ -144,6 +152,7 @@ Notes:
 - The UI shows or hides actions from `src/lib/roles.ts`, but the server is the source of truth: Appwrite table and bucket permissions plus API-key server routes enforce every limit above.
 - `kos-staff` has read-only table permissions on `rooms`, `payments`, and `announcements` (Appwrite permissions are per table or row, not per column). Staff room `status`/`note` edits and mark-paid edits (`paidDate`, `method`, `note`, attaching a transfer proof) go through `operator/rooms/[id]` and `operator/payments/[id]`, which write only those whitelisted fields (`src/lib/operator-edit-policy.ts`) and reject anything else, such as `pricePerMonth` or a bill's `amount`, with 403. Staff cannot create or delete bills or rooms, and cannot detach an existing proof.
 - Announcement mutations (`POST /api/operator/announcements`, `PATCH`/`DELETE /api/operator/announcements/[id]`) stamp `createdBy` from the verified caller JWT and enforce staff ownership (`createdBy === callerUserId`). Residents have no direct table read permission on `announcements` and read active, audience-matched notices through `GET /api/portal/announcements`.
+- `tickets` and `ticket_messages` have no table-level `create` for signed-in users: only `kos-admin` and `kos-staff` can write them with a session. Residents create tickets and replies through `POST /api/portal/tickets` and `POST /api/portal/tickets/[id]/messages`, which resolve the tenant, room and reporter from the verified JWT, so a resident cannot forge those fields with the client SDK. `user_handles` is the only table that still grants `create` to all signed-in users (self-service `handle#123`). After pulling a permission change, re-run `npm run setup` (`npm run setup:dry` previews it) so existing tables pick it up.
 - Transfer proofs are uploaded straight to `kos-files` from the browser (`kos-staff` has bucket create and read, but no file delete); only the resulting file id is attached through the payments route.
 - Operations that touch other users' data run in server routes with the API key. Each route verifies the caller's Appwrite JWT and team membership first.
 

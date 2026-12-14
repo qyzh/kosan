@@ -20,6 +20,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { usePortalAnnouncements } from '@/hooks/use-announcements';
+import { useMyBills } from '@/hooks/use-payments';
 import { useCreatePortalTicket, useMyTickets } from '@/hooks/use-tickets';
 import { partitionPortalAnnouncements } from '@/lib/announcements';
 import {
@@ -76,6 +77,7 @@ import {
   TicketStatusBadge,
 } from '@/components/tickets/ticket-badges';
 import { TicketAttachmentPreview } from '@/components/tickets/ticket-attachment-preview';
+import { BillPicker, TicketBillChip } from '@/components/tickets/ticket-bill';
 import { MyUserIdCard } from '@/components/shared/user-handle-self-service';
 import { AccountAvatar } from '@/components/shared/account-avatar';
 import {
@@ -96,6 +98,7 @@ const DEFAULT_FORM_VALUES: TicketCreateFormValues = {
   priority: 'medium',
   room: '',
   tenant: '',
+  paymentId: '',
 };
 
 export function TenantPortalView() {
@@ -104,6 +107,7 @@ export function TenantPortalView() {
   const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
   const portalAnnouncementsQuery = usePortalAnnouncements(Boolean(user?.$id && tenantProfile));
+  const myBillsQuery = useMyBills(Boolean(user?.$id && tenantProfile));
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [values, setValues] = React.useState<TicketCreateFormValues>(DEFAULT_FORM_VALUES);
@@ -160,6 +164,7 @@ export function TenantPortalView() {
   );
 
   const isSubmitting = uploading || createPortalTicket.isPending;
+  const isBillingCategory = values.category === 'billing';
 
   async function handleLogout() {
     setSigningOut(true);
@@ -265,6 +270,7 @@ export function TenantPortalView() {
         description: parsed.data.description,
         priority: parsed.data.priority,
         attachmentFileId,
+        paymentId: parsed.data.paymentId || null,
       });
       toast.success(
         optimizationSummary
@@ -285,6 +291,30 @@ export function TenantPortalView() {
       );
     }
   }
+
+  const billPicker = (
+    <BillPicker
+      id="portal-ticket-bill"
+      bills={myBillsQuery.data ?? []}
+      value={values.paymentId}
+      onChange={(paymentId) => {
+        setValues((prev) => ({ ...prev, paymentId }));
+        if (errors.paymentId) setErrors((prev) => ({ ...prev, paymentId: undefined }));
+      }}
+      disabled={isSubmitting}
+      isLoading={myBillsQuery.isLoading}
+      error={
+        myBillsQuery.isError ? 'Could not load your bills. You can still submit without one.' : null
+      }
+      hint={
+        isBillingCategory
+          ? 'Pick the bill this is about so the office can find it quickly.'
+          : 'Link a bill if this is about a payment.'
+      }
+      emptyText="You have no bills on file yet."
+      fieldError={errors.paymentId}
+    />
+  );
 
   return (
     <div className="kos-page-enter min-h-screen bg-background">
@@ -418,7 +448,8 @@ export function TenantPortalView() {
                 </span>
               </CardTitle>
               <CardDescription>
-                Report broken items, ask for replacements, or request a duplicate room key.
+                Report broken items, ask for replacements, request a duplicate room key, or flag
+                a problem with a bill.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -483,6 +514,8 @@ export function TenantPortalView() {
                   </div>
                 </div>
 
+                {isBillingCategory ? billPicker : null}
+
                 <div className="space-y-1.5">
                   <Label htmlFor="portal-ticket-title">Title *</Label>
                   <Input
@@ -521,6 +554,8 @@ export function TenantPortalView() {
                     <p className="text-xs text-destructive">{errors.description}</p>
                   ) : null}
                 </div>
+
+                {!isBillingCategory ? billPicker : null}
 
                 <div className="space-y-1.5">
                   <Label htmlFor="portal-ticket-file">Photo / Attachment (optional)</Label>
@@ -665,6 +700,9 @@ export function TenantPortalView() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <TicketCategoryBadge category={ticket.category} />
                             <TicketPriorityBadge priority={ticket.priority} />
+                            {ticket.paymentId ? (
+                              <TicketBillChip period={ticket.paymentPeriodSnapshot} />
+                            ) : null}
                             <span className="text-xs text-muted-foreground">
                               · {formatDateTime(ticket.$createdAt)}
                             </span>

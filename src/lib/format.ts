@@ -94,6 +94,7 @@ export const TICKET_CATEGORY_LABELS: Record<TicketCategory, string> = {
   repair: 'Broken / Repair',
   replacement: 'Replacement',
   key_request: 'Duplicate Room Key',
+  billing: 'Payment / Bill Issue',
   other: 'Other',
 };
 

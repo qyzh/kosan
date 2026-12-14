@@ -17,6 +17,14 @@ import {
   TICKET_STATUSES,
 } from './types';
 import { isEmailIdentifier, isValidLoginId } from './user-handles';
+import { isValidBillId } from './bills';
+
+const optionalBillIdSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || isValidBillId(v), 'Select a valid bill')
+  .optional()
+  .default('');
 
 const emailCheckSchema = z.string().email();
 
@@ -106,20 +114,13 @@ export const tenantFormSchema = z
       }, 'Due day must be between 1 and 28'),
     status: z.enum(TENANT_STATUSES, { error: 'Select a valid tenant status' }),
     room: z.string().trim(),
-    userId: z
-      .string()
-      .trim()
-      .max(64, 'Appwrite User ID must be at most 64 characters')
-      .refine(
-        (v) => v === '' || /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(v),
-        'User ID may only contain letters, numbers, dots, hyphens, and underscores'
-      ),
+    userId: z.string().trim(),
     loginId: z
       .string()
       .trim()
       .refine(
         (v) => v === '' || isValidLoginId(v),
-        'Login User ID must follow <handle>#<3-digits> (e.g. budi#482)'
+        'Sign-in handle must look like name#123 (e.g. budi#482)'
       ),
   })
   .superRefine((values, ctx) => {
@@ -233,6 +234,7 @@ export const ticketCreateSchema = z.object({
   priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
   room: z.string().trim(),
   tenant: z.string().trim(),
+  paymentId: optionalBillIdSchema,
 });
 
 export type TicketCreateFormValues = z.infer<typeof ticketCreateSchema>;
@@ -241,6 +243,7 @@ export const ticketManageSchema = z.object({
   status: z.enum(TICKET_STATUSES, { error: 'Select a valid ticket status' }),
   priority: z.enum(TICKET_PRIORITIES, { error: 'Select a valid priority' }),
   adminNotes: z.string().trim().max(4000, 'Admin notes are too long'),
+  paymentId: optionalBillIdSchema,
 });
 
 export type TicketManageFormValues = z.infer<typeof ticketManageSchema>;

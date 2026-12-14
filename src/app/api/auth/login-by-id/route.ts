@@ -6,7 +6,19 @@ import {
   getServerAppwriteConfig,
 } from '@/lib/server/appwrite-admin';
 import type { UserHandleRow } from '@/lib/types';
+import { createRateLimiter, getClientIp } from '@/lib/server/rate-limit';
 import { parseLoginId } from '@/lib/user-handles';
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const failedByLoginId = createRateLimiter({ limit: 5, windowMs: LOGIN_WINDOW_MS });
+const attemptsByIp = createRateLimiter({ limit: 20, windowMs: LOGIN_WINDOW_MS });
+
+function tooManyAttempts(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { error: 'Too many attempts. Try again later.' },
+    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+  );
+}
 
 const INVALID_CREDENTIALS_RESPONSE = { error: 'Invalid credentials.' } as const;
 
@@ -53,6 +65,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const ipKey = getClientIp(request.headers);
+  const ipCheck = attemptsByIp.check(ipKey);
+  const idCheck = failedByLoginId.check(parsed.loginId);
+  if (ipCheck.limited || idCheck.limited) {
+    return tooManyAttempts(Math.max(ipCheck.retryAfterSeconds, idCheck.retryAfterSeconds));
+  }
+  attemptsByIp.hit(ipKey);
+
+  const invalidCredentials = () => {
+    failedByLoginId.hit(parsed.loginId);
+    return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+  };
+
   const { tablesDB, users } = createServerAdminClients(config);
 
   let handleRow: UserHandleRow | undefined;
@@ -89,7 +114,7 @@ export async function POST(request: Request) {
   }
 
   if (!handleRow?.authUserId) {
-    return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+    return invalidCredentials();
   }
 
   let email = '';
@@ -100,7 +125,7 @@ export async function POST(request: Request) {
     userActive = user.status !== false;
   } catch (error) {
     if (error instanceof AppwriteException && error.code === 404) {
-      return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+      return invalidCredentials();
     }
     if (
       error instanceof AppwriteException &&
@@ -113,11 +138,11 @@ export async function POST(request: Request) {
         { status: 503 }
       );
     }
-    return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+    return invalidCredentials();
   }
 
   if (!email || !userActive) {
-    return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+    return invalidCredentials();
   }
 
   const anonAccount = createServerAnonAccount(config);
@@ -129,7 +154,7 @@ export async function POST(request: Request) {
     });
     tempSessionId = session.$id;
   } catch {
-    return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });
+    return invalidCredentials();
   } finally {
     if (tempSessionId) {
       await users
@@ -140,6 +165,7 @@ export async function POST(request: Request) {
 
   try {
     const token = await users.createToken({ userId: handleRow.authUserId });
+    failedByLoginId.reset(parsed.loginId);
     return NextResponse.json({
       userId: token.userId,
       secret: token.secret,

@@ -56,6 +56,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { PaymentLinkedTickets } from './payment-linked-tickets';
 import { PaymentStatusBadge } from './payment-status-badge';
 
 const METHOD_UNSET = '__none__';
@@ -65,6 +66,7 @@ interface PaymentDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   tenantsById: Map<string, TenantRow>;
   roomsById: Map<string, RoomRow>;
+  onReportIssue?: (payment: PaymentRow) => void;
 }
 
 function toFormValues(payment: PaymentRow | null): PaymentManageFormValues {
@@ -80,6 +82,7 @@ export function PaymentDetailDialog({
   onOpenChange,
   tenantsById,
   roomsById,
+  onReportIssue,
 }: PaymentDetailDialogProps) {
   const { capabilities } = useAuth();
   const canRemoveProof = capabilities.canRemoveStoredFiles;
@@ -277,6 +280,11 @@ export function PaymentDetailDialog({
                 after billing.
               </p>
             </div>
+
+            <PaymentLinkedTickets
+              paymentId={payment.$id}
+              onReportIssue={onReportIssue ? () => onReportIssue(payment) : undefined}
+            />
 
             <FormErrorAlert error={submitError} />
 
