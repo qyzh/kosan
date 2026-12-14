@@ -37,14 +37,11 @@ function BillStatus({ bill, today }: { bill: BillSummary; today: string }) {
 interface BillPickerProps {
   id: string;
   bills: BillSummary[];
-  /** Selected bill ID, or `''` for none. */
   value: string;
   onChange: (paymentId: string) => void;
   disabled?: boolean;
   isLoading?: boolean;
-  /** Load error to show under the picker; the form still submits without a bill. */
   error?: string | null;
-  /** Shown when the selected ID is not in `bills` (e.g. the bill was deleted). */
   selectedFallbackPeriod?: string | null;
   label?: string;
   hint?: string;
@@ -52,10 +49,6 @@ interface BillPickerProps {
   fieldError?: string;
 }
 
-/**
- * Optional "Related bill" select: period, amount and paid/unpaid status per
- * bill. Always offers "No related bill", so linking a bill stays optional.
- */
 export function BillPicker({
   id,
   bills,
@@ -83,8 +76,6 @@ export function BillPicker({
         disabled={disabled || isLoading}
       >
         <SelectTrigger id={id} aria-invalid={Boolean(fieldError)}>
-          {/* Plain one-line text in the trigger so narrow panels truncate cleanly;
-              the dropdown keeps the full status badges. */}
           <SelectValue placeholder={isLoading ? 'Loading bills…' : 'No related bill'}>
             {selectedBill
               ? `${formatPeriodLabel(selectedBill.period)} · ${formatIDR(selectedBill.amount)} · ${
@@ -134,14 +125,9 @@ interface TicketBillCardProps {
   bill: BillSummary | null | undefined;
   isLoading: boolean;
   isError?: boolean;
-  /** Operators: opens the bill (payment detail). Residents get no action. */
   onOpenBill?: () => void;
 }
 
-/**
- * The bill pinned on a ticket, with live status. When the bill was deleted it
- * still names the period from the ticket's snapshot.
- */
 export function TicketBillCard({
   paymentId,
   paymentPeriodSnapshot,
@@ -220,7 +206,6 @@ export function TicketBillCard({
   );
 }
 
-/** Small chip for ticket lists: the ticket has a related bill. */
 export function TicketBillChip({ period }: { period: string | null | undefined }) {
   return (
     <Badge variant="outline" weight="normal">

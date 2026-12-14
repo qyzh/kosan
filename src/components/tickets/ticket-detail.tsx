@@ -352,8 +352,6 @@ export function TicketDetail({ ticketId, mode }: TicketDetailProps) {
   const ticket = ticketQuery.data;
   const rooms = roomsQuery.data ?? [];
 
-  // The pinned bill: operators read `payments` directly; residents go through
-  // the portal route, which only returns their own bill.
   const linkedPaymentId = ticket?.paymentId ?? null;
   const operatorBillQuery = usePayment(linkedPaymentId, isOperator);
   const residentBillQuery = useMyBill(linkedPaymentId, !isOperator);

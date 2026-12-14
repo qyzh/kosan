@@ -9,11 +9,9 @@ import { TicketStatusBadge } from '@/components/tickets/ticket-badges';
 
 interface PaymentLinkedTicketsProps {
   paymentId: string;
-  /** Opens the ticket create dialog prefilled for this bill. */
   onReportIssue?: () => void;
 }
 
-/** Tickets whose related bill is this payment, newest first. */
 export function PaymentLinkedTickets({ paymentId, onReportIssue }: PaymentLinkedTicketsProps) {
   const ticketsQuery = useTicketsForPayment(paymentId);
   const tickets = ticketsQuery.data ?? [];

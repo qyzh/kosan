@@ -143,7 +143,6 @@ export function PaymentsView() {
   const [managingPayment, setManagingPayment] = React.useState<PaymentRow | null>(null);
   const [deletingPayment, setDeletingPayment] = React.useState<PaymentRow | null>(null);
   const [reportingPayment, setReportingPayment] = React.useState<PaymentRow | null>(null);
-  // "Report issue": a billing ticket for this bill's tenant, with the bill linked.
   const reportTicketPrefill = React.useMemo<Partial<TicketCreateFormValues> | undefined>(
     () =>
       reportingPayment

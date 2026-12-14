@@ -66,7 +66,6 @@ interface PaymentDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   tenantsById: Map<string, TenantRow>;
   roomsById: Map<string, RoomRow>;
-  /** Payments page: open the ticket create dialog prefilled for this bill. */
   onReportIssue?: (payment: PaymentRow) => void;
 }
 

@@ -3,10 +3,6 @@ import { isValidBillId } from '@/lib/bills';
 import { createServerAdminClients, requireResidentRequest } from '@/lib/server/appwrite-admin';
 import { getResidentBill, residentBillErrorResponse } from '@/lib/server/resident-bills';
 
-/**
- * One of the signed-in resident's own bills, for the pinned "Related bill"
- * card on a ticket. Another tenant's bill answers 404, like a deleted one.
- */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireResidentRequest(request);
   if (!auth.ok) {

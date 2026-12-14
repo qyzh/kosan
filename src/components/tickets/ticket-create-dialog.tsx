@@ -104,11 +104,9 @@ export function TicketCreateDialog({
       setErrors({});
       setSubmitError(null);
     }
-    // Prefill is read when the dialog opens; later prop changes must not reset typing.
   }, [open]);
 
   const isPending = uploading || createTicket.isPending;
-  // Staff and admin can read `payments`, so the picker lists the chosen tenant's bills.
   const tenantBills = useTenantBills(values.tenant || null, open);
 
   function handleRoomChange(nextRoomId: string) {
@@ -131,7 +129,6 @@ export function TicketCreateDialog({
   function handleTenantChange(nextTenantId: string) {
     const tenantId = nextTenantId === UNSELECTED ? '' : nextTenantId;
     setValues((prev) => {
-      // A bill belongs to one tenant: changing the tenant clears it.
       if (!tenantId) {
         return { ...prev, tenant: '', paymentId: '' };
       }

@@ -38,7 +38,6 @@ export function ticketsForPaymentQueryKey(paymentId: string) {
   return ['tickets', 'for-payment', paymentId] as const;
 }
 
-/** Tickets linked to one bill (operators). */
 export function useTicketsForPayment(paymentId: string | null | undefined, enabled = true) {
   return useQuery({
     queryKey: ticketsForPaymentQueryKey(paymentId ?? 'none'),

@@ -30,11 +30,6 @@ async function listPages(
   return rows;
 }
 
-/**
- * Lists one tenant's bills with the server key, as resident-safe summaries.
- * Filters by the `tenant` relationship; if the live project rejects that query,
- * scans all bills instead. Either way every row is checked for ownership again.
- */
 export async function listResidentBills(
   tablesDB: TablesDB,
   config: ServerAppwriteConfig,
@@ -52,11 +47,6 @@ export async function listResidentBills(
   );
 }
 
-/**
- * Reads one bill with the server key and returns its summary only when it
- * belongs to `tenantId`. A missing bill and another tenant's bill both give
- * `null`, so callers cannot tell them apart.
- */
 export async function getResidentBill(
   tablesDB: TablesDB,
   config: ServerAppwriteConfig,

@@ -107,7 +107,6 @@ export function TenantPortalView() {
   const createPortalTicket = useCreatePortalTicket();
   const myTicketsQuery = useMyTickets(user?.$id);
   const portalAnnouncementsQuery = usePortalAnnouncements(Boolean(user?.$id && tenantProfile));
-  // Own bills for the optional "Related bill" picker only (no bills list on the portal).
   const myBillsQuery = useMyBills(Boolean(user?.$id && tenantProfile));
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -515,7 +514,6 @@ export function TenantPortalView() {
                   </div>
                 </div>
 
-                {/* Billing tickets ask for the bill first; otherwise it sits below. */}
                 {isBillingCategory ? billPicker : null}
 
                 <div className="space-y-1.5">

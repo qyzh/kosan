@@ -179,10 +179,6 @@ export function TenantFormDialog({
     values.userId.trim() !== '' &&
     (values.userId.trim() === savedUserId || verifiedUser?.$id === values.userId.trim());
 
-  /**
-   * Resolves whatever the admin typed (email, handle#123, or account ID) to an
-   * Auth user, fills the form with its $id, and reports problems on the field.
-   */
   async function lookUpResident(query: string): Promise<VerifiedResidentUser | null> {
     if (tenant && query === tenant.$id) {
       setErrors((prev) => ({
@@ -320,9 +316,6 @@ export function TenantFormDialog({
 
     setErrors({});
 
-    // Only touch portal access when the admin changed it: a status-only edit
-    // must never be blocked by this section. A changed value is resolved here,
-    // so pressing Verify first is optional.
     let linkedUserId = parsed.data.userId;
     let linkedLoginId = parsed.data.loginId;
     if (linkedUserId && linkedUserId !== savedUserId && verifiedUser?.$id !== linkedUserId) {
