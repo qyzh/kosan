@@ -19,7 +19,6 @@ import {
 import { isEmailIdentifier, isValidLoginId } from './user-handles';
 import { isValidBillId } from './bills';
 
-/** Optional related bill (`payments` row ID); empty means no bill. */
 const optionalBillIdSchema = z
   .string()
   .trim()
@@ -115,8 +114,6 @@ export const tenantFormSchema = z
       }, 'Due day must be between 1 and 28'),
     status: z.enum(TENANT_STATUSES, { error: 'Select a valid tenant status' }),
     room: z.string().trim(),
-    // Free text (email, handle#123, or account ID): the form resolves it to an
-    // Auth user $id through the verify endpoint before saving.
     userId: z.string().trim(),
     loginId: z
       .string()

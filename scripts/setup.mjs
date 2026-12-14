@@ -195,7 +195,6 @@ const tables = [
         type: 'enum',
         elements: ['repair', 'replacement', 'key_request', 'billing', 'other'],
         required: true,
-        // Existing projects were created before `billing`; add missing elements in place.
         syncElements: true,
       },
       { key: 'title', type: 'varchar', size: 160, required: true },
@@ -212,9 +211,6 @@ const tables = [
         elements: ['admin', 'staff', 'tenant'],
         required: false,
       },
-      // Related bill: a plain `payments` row ID, not a relationship. Residents
-      // cannot read `payments`, and a relationship would break their reads of
-      // their own ticket. The period snapshot labels the bill if it is deleted.
       { key: 'paymentId', type: 'varchar', size: 64, required: false },
       { key: 'paymentPeriodSnapshot', type: 'varchar', size: 7, required: false },
     ],
@@ -525,11 +521,6 @@ async function ensureColumn(tableId, col) {
   }
 }
 
-/**
- * `ensureColumn` never changes a column that already exists. For enum columns
- * marked `syncElements`, add any planned elements the live column is missing.
- * Elements are only ever added here, never removed.
- */
 async function syncEnumElements(tableId, col) {
   const live = await tablesDB.getColumn({ databaseId: DB_ID, tableId, key: col.key });
   const current = Array.isArray(live.elements) ? live.elements : [];

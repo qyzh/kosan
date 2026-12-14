@@ -1,4 +1,3 @@
-// Simple fixed-window in-memory rate limiter.
 // NOTE: state lives in this server process only. Limits are per server
 // instance (each serverless instance / replica counts separately and a restart
 // resets them), so this is a best-effort brake against bots, not a hard guarantee.
@@ -9,9 +8,7 @@ export interface RateLimitResult {
 }
 
 export interface RateLimiter {
-  /** Returns whether the key is already at/over its limit (does not count). */
   check(key: string): RateLimitResult;
-  /** Records one attempt for the key. */
   hit(key: string): void;
   reset(key: string): void;
 }
@@ -42,7 +39,6 @@ export function createRateLimiter(options: {
     for (const [key, bucket] of buckets) {
       if (bucket.resetAt <= t) buckets.delete(key);
     }
-    // Still full of live keys: drop the oldest so memory stays bounded.
     while (buckets.size >= maxKeys) {
       const oldest = buckets.keys().next().value;
       if (oldest === undefined) break;
@@ -74,7 +70,6 @@ export function createRateLimiter(options: {
   };
 }
 
-/** Best-effort client IP from proxy headers; 'unknown' if none are present. */
 export function getClientIp(headers: Headers): string {
   const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   if (forwarded) return forwarded.slice(0, 64);

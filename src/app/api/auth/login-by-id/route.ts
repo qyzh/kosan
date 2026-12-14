@@ -9,7 +9,6 @@ import type { UserHandleRow } from '@/lib/types';
 import { createRateLimiter, getClientIp } from '@/lib/server/rate-limit';
 import { parseLoginId } from '@/lib/user-handles';
 
-// In-memory limits are per server instance (not shared across replicas/restarts).
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const failedByLoginId = createRateLimiter({ limit: 5, windowMs: LOGIN_WINDOW_MS });
 const attemptsByIp = createRateLimiter({ limit: 20, windowMs: LOGIN_WINDOW_MS });
@@ -74,7 +73,6 @@ export async function POST(request: Request) {
   }
   attemptsByIp.hit(ipKey);
 
-  // Count every uniform "Invalid credentials." outcome against this loginId.
   const invalidCredentials = () => {
     failedByLoginId.hit(parsed.loginId);
     return NextResponse.json(INVALID_CREDENTIALS_RESPONSE, { status: 401 });

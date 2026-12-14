@@ -195,7 +195,6 @@ export interface TicketCreateInput {
   status?: TicketStatus;
   attachmentFileId?: string | null;
   adminNotes?: string | null;
-  /** Related bill; only written when set, so tickets still save before setup re-runs. */
   paymentId?: string | null;
   paymentPeriodSnapshot?: string | null;
 }

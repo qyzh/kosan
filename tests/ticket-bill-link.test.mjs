@@ -37,8 +37,6 @@ function paymentRow(overrides = {}) {
   };
 }
 
-// ---------- ownership check ----------
-
 test('a bill belongs only to the tenant its relationship points at', () => {
   assert.equal(isBillOwnedByTenant(paymentRow({ tenant: 'tenant-a' }), 'tenant-a'), true);
   assert.equal(
@@ -67,7 +65,6 @@ test('portal ticket create checks the bill against the resolved tenant and answe
   assert.match(route, /parseOptionalBillId\(raw\.paymentId\)/);
   assert.match(route, /getResidentBill\(tablesDB, config, tenant\.\$id, billId\.paymentId\)/);
   assert.match(route, /That bill is not one of yours\.'[\s\S]{0,80}status: 400/);
-  // The stored link comes from the checked bill, not from the request body.
   assert.match(route, /paymentId: bill\.\$id, paymentPeriodSnapshot: bill\.period/);
 });
 
@@ -82,8 +79,6 @@ test('portal bill routes resolve the tenant from the session and check ownership
   assert.match(helper, /isBillOwnedByTenant\(row, tenantId\) \? toBillSummary\(row\) : null/);
   assert.match(helper, /rows\.filter\(\(row\) => isBillOwnedByTenant\(row, tenantId\)\)/);
 });
-
-// ---------- resident-safe summary ----------
 
 test('bill summary hides proof file IDs, notes and the tenant link', () => {
   const summary = toBillSummary(
@@ -131,8 +126,6 @@ test('bills sort newest period first', () => {
   );
 });
 
-// ---------- request parsing ----------
-
 test('paymentId is optional and must look like a row ID', () => {
   assert.deepEqual(parseOptionalBillId(undefined), { ok: true, paymentId: null });
   assert.deepEqual(parseOptionalBillId(null), { ok: true, paymentId: null });
@@ -144,8 +137,6 @@ test('paymentId is optional and must look like a row ID', () => {
   assert.equal(isValidBillId('6750f1a2c3d4e5f60718'), true);
   assert.equal(isValidBillId('_leading'), false);
 });
-
-// ---------- set, change, clear ----------
 
 test('picker changes map to keep, set, change and clear', () => {
   const bills = [
@@ -163,11 +154,8 @@ test('picker changes map to keep, set, change and clear', () => {
     paymentPeriodSnapshot: '2026-10',
   });
   assert.equal(resolveBillChange('pay-1', '', bills), null);
-  // A bill outside the tenant's list is never newly linked.
   assert.equal(resolveBillChange(null, 'pay-other', bills), undefined);
 });
-
-// ---------- pinned card ----------
 
 test('card falls back to the period snapshot when the bill was deleted', () => {
   assert.deepEqual(
@@ -222,8 +210,6 @@ test('card states for no bill, loading, found and load errors', () => {
     { kind: 'error', label: 'Could not load the bill for 2026-11.' }
   );
 });
-
-// ---------- category enum and labels ----------
 
 test('billing is a ticket category with a label', () => {
   assert.ok(TICKET_CATEGORIES.includes('billing'));

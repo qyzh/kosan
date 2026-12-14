@@ -62,7 +62,6 @@ export async function listPayments(): Promise<PaymentRow[]> {
   return allRows;
 }
 
-/** Operators: one bill by ID, or `null` when it was deleted. */
 export async function getPaymentById(rowId: string): Promise<PaymentRow | null> {
   try {
     return await tablesDB.getRow<PaymentRow>({
@@ -78,13 +77,11 @@ export async function getPaymentById(rowId: string): Promise<PaymentRow | null> 
   }
 }
 
-/** Residents: their own bills, as summaries, through the portal route. */
 export async function listMyBills(): Promise<BillSummary[]> {
   const { bills } = await getWithAppwriteJwt<{ bills: BillSummary[] }>('/api/portal/payments');
   return bills;
 }
 
-/** Residents: one of their own bills, or `null` when it is gone (or not theirs). */
 export async function getMyBill(rowId: string): Promise<BillSummary | null> {
   try {
     const { bill } = await getWithAppwriteJwt<{ bill: BillSummary }>(

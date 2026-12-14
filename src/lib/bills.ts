@@ -1,10 +1,4 @@
-/**
- * Pure rules for linking a payment bill to a ticket: request parsing, the
- * resident ownership check, the resident-safe bill summary, and the pinned
- * card state.
- *
- * Kept free of `@/` and value imports so `node --test` can load it directly.
- */
+/** Kept free of `@/` and value imports so `node --test` can load it directly. */
 import type {
   BillSummary,
   PaymentMethod,
@@ -21,10 +15,6 @@ export function isValidBillId(value: unknown): value is string {
   return typeof value === 'string' && ROW_ID_REGEX.test(value);
 }
 
-/**
- * Reads an optional `paymentId` from a request body. Missing, null or empty
- * means "no bill"; anything else must look like a row ID.
- */
 export function parseOptionalBillId(
   value: unknown
 ): { ok: true; paymentId: string | null } | { ok: false; error: string } {
@@ -36,7 +26,6 @@ export function parseOptionalBillId(
   return { ok: false, error: 'Invalid bill reference.' };
 }
 
-/** A bill belongs to a tenant only when its `tenant` relationship points at that tenant row. */
 export function isBillOwnedByTenant(
   payment: Pick<PaymentRow, 'tenant'> | null | undefined,
   tenantId: string
@@ -77,7 +66,6 @@ export function toBillSummary(payment: PaymentRow): BillSummary {
   };
 }
 
-/** Newest period first, then latest due date. */
 export function sortBillsNewestFirst<T extends Pick<BillSummary, 'period' | 'dueDate'>>(
   bills: T[]
 ): T[] {
@@ -92,14 +80,6 @@ export function toTicketBillLink(bill: Pick<BillSummary, '$id' | 'period'>): Tic
   return { paymentId: bill.$id, paymentPeriodSnapshot: bill.period };
 }
 
-/**
- * What the pinned "Related bill" card shows for a ticket:
- * - `none`: the ticket has no related bill
- * - `loading`: the bill is being fetched
- * - `found`: the live bill
- * - `missing`: the bill was deleted (or is not the resident's); label it from the snapshot
- * - `error`: the bill could not be loaded right now
- */
 export type TicketBillCardState =
   | { kind: 'none' }
   | { kind: 'loading' }
@@ -131,11 +111,6 @@ export function missingBillLabel(period: string | null | undefined): string {
   return period ? `Bill for ${period} no longer exists` : 'This bill no longer exists';
 }
 
-/**
- * Turns a picker change into the ticket update's `bill` field:
- * `undefined` keeps the current link, `null` clears it, a link sets or changes it.
- * A bill that is not in `bills` (unknown or deleted) is never newly linked.
- */
 export function resolveBillChange(
   currentPaymentId: string | null | undefined,
   nextPaymentId: string,

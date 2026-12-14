@@ -37,7 +37,6 @@ export function myBillQueryKey(rowId: string) {
   return ['my-bills', 'detail', rowId] as const;
 }
 
-/** Operators: one bill read directly from `payments` (`null` when deleted). */
 export function usePayment(rowId: string | null | undefined, enabled = true) {
   return useQuery({
     queryKey: paymentQueryKey(rowId ?? 'none'),
@@ -49,10 +48,6 @@ export function usePayment(rowId: string | null | undefined, enabled = true) {
 
 const NO_BILLS: BillSummary[] = [];
 
-/**
- * Operators: one tenant's bills as picker options, from the cached
- * `payments` list (staff and admin can read it).
- */
 export function useTenantBills(tenantId: string | null | undefined, enabled = true) {
   const query = usePayments(enabled);
   const bills = React.useMemo(() => {
@@ -64,7 +59,6 @@ export function useTenantBills(tenantId: string | null | undefined, enabled = tr
   return { bills, isLoading: query.isLoading, isError: query.isError };
 }
 
-/** Residents: own bills through `/api/portal/payments`. */
 export function useMyBills(enabled = true) {
   return useQuery({
     queryKey: MY_BILLS_QUERY_KEY,
@@ -74,7 +68,6 @@ export function useMyBills(enabled = true) {
   });
 }
 
-/** Residents: one own bill through `/api/portal/payments/[id]` (`null` when gone). */
 export function useMyBill(rowId: string | null | undefined, enabled = true) {
   return useQuery({
     queryKey: myBillQueryKey(rowId ?? 'none'),

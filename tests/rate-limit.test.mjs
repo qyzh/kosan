@@ -41,7 +41,7 @@ test('reset clears a key', () => {
 test('bounded key count', () => {
   const rl = createRateLimiter({ limit: 1, windowMs: 60_000, maxKeys: 3 });
   for (const k of ['a', 'b', 'c', 'd']) rl.hit(k);
-  assert.equal(rl.check('a').limited, false); // oldest evicted
+  assert.equal(rl.check('a').limited, false);
   assert.equal(rl.check('d').limited, true);
 });
 

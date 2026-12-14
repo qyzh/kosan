@@ -18,7 +18,6 @@ export interface PortalTicketCreateInput {
   description: string;
   priority: TicketPriority;
   attachmentFileId?: string | null;
-  /** One of the resident's own bills; the server checks ownership. */
   paymentId?: string | null;
 }
 
@@ -140,7 +139,6 @@ export async function createTicket(input: TicketCreateInput): Promise<TicketRow>
     attachmentFileId: input.attachmentFileId ?? null,
     adminNotes: input.adminNotes ?? null,
     resolvedAt: null,
-    // Only sent with a bill, so tickets still save before setup adds the columns.
     ...(input.paymentId
       ? {
           paymentId: input.paymentId,
@@ -202,7 +200,6 @@ export async function updateTicket(rowId: string, input: TicketUpdateInput): Pro
       status: input.status,
       adminNotes: input.adminNotes,
       resolvedAt: input.resolvedAt,
-      // `undefined` keeps the current link; `null` clears it.
       ...(input.bill !== undefined
         ? {
             paymentId: input.bill?.paymentId ?? null,

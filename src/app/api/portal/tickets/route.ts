@@ -48,7 +48,6 @@ export async function POST(request: Request) {
 
   const { tablesDB } = createServerAdminClients(config);
 
-  // Never trust a client-supplied bill: it must be one of this tenant's own.
   let billLink: { paymentId: string; paymentPeriodSnapshot: string } | null = null;
   if (billId.paymentId) {
     try {
@@ -112,7 +111,6 @@ export async function POST(request: Request) {
         attachmentFileId,
         adminNotes: null,
         resolvedAt: null,
-        // Only sent with a bill, so tickets still save before setup adds the columns.
         ...(billLink ?? {}),
       },
     });

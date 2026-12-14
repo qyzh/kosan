@@ -73,7 +73,6 @@ export function TicketManageDialog({
   tenantsById,
 }: TicketManageDialogProps) {
   const updateTicket = useUpdateTicket();
-  // The bill picker is limited to the ticket's own tenant.
   const ticketTenantId = ticket ? extractTenantId(ticket.tenant) : null;
   const tenantBills = useTenantBills(ticketTenantId, Boolean(ticket));
   const [values, setValues] = React.useState<TicketManageFormValues>(() => toFormValues(ticket));
