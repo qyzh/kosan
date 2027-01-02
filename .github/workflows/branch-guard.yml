@@ -38,10 +38,10 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           case "$HEAD_REF" in
-            feature/*|fix/*|hotfix/*|chore/*|refactor/*|docs/*)
+            feature/*|fix/*|hotfix/*|chore/*|refactor/*|docs/*|dependabot/*)
               ;;
             *)
-              echo "::error::Branch '$HEAD_REF' is not allowed into 'dev'. Use feature/*, fix/*, hotfix/*, chore/*, refactor/*, or docs/*."
+              echo "::error::Branch '$HEAD_REF' is not allowed into 'dev'. Use feature/*, fix/*, hotfix/*, chore/*, refactor/*, docs/*, or dependabot/*."
               exit 1
               ;;
           esac
